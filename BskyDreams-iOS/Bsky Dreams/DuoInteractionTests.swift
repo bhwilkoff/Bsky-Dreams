@@ -372,4 +372,35 @@ final class DuoInteractionTests: XCTestCase {
         confirm.tap(); sleep(5)
         print("[DuoTest] after delete, navBars=\(app.navigationBars.allElementsBoundByIndex.map { $0.identifier })")
     }
+
+    /// Inline reply from Home (phone-style: One Column, so Reply opens the box in the feed),
+    /// on the run's test post, found by its text.
+    func testInlineReply() throws {
+        let app = launch(["BSKY_START_VIEW": "home", "BSKY_SECOND_COLUMN": "single"])
+        sleep(4)
+        // Following, newest first: the test post is at the top.
+        app.buttons["Following"].firstMatch.tap(); sleep(6)
+        let replies = app.buttons.matching(NSPredicate(format: "label == 'Reply'"))
+        print("[DuoTest] reply buttons=\(replies.count)")
+        let firstPostText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bsky Dreams test'")).firstMatch
+        print("[DuoTest] test post visible=\(firstPostText.waitForExistence(timeout: 5))")
+        guard firstPostText.exists else { XCTFail("Test post not at top"); return }
+        replies.firstMatch.tap(); sleep(2)
+        let field = app.textFields.firstMatch
+        print("[DuoTest] inline field=\(field.waitForExistence(timeout: 4))")
+        field.tap(); field.typeText("Bsky Dreams test \(stamp): an inline reply from Home.")
+        tapPost(app); sleep(6)
+        print("[DuoTest] inline box closed=\(!app.textFields.firstMatch.exists)")
+    }
+
+    /// An article link post (a real news article), the card fetched from the page.
+    func testArticlePost() throws {
+        let app = launch(["BSKY_START_VIEW": "home"])
+        sleep(5)
+        btn(app, "New Post").tap(); sleep(2)
+        type(into: app, "Bsky Dreams test \(stamp): sharing an article. https://www.npr.org/sections/science/")
+        sleep(6)
+        tapPost(app); sleep(8)
+        print("[DuoTest] article compose closed=\(!app.textViews.firstMatch.exists)")
+    }
 }

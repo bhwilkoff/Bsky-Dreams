@@ -1386,3 +1386,9 @@ Also: the first image run picked the first photo in the library, a personal phot
 deleted through the app's own Delete (verified gone). The image test now only uses a
 picture labelled Screenshot. Not tested: mute, block, report, follow and DMs (they act on
 other people).
+
+**Update 2026-11-28 — inline reply, article and two-column checks; 1.51 (59).** Also
+tested on the owner's account: an inline reply from Home (One Column, so Reply opens the
+box in the feed) and an article link post (npr.org, card fetched with its image), both
+verified on the AppView. Two-column views on the open Duo: Home beside Search, Gallery and
+Reader, all laid out correctly. 1.50 (58) is live; this is 1.51 (59), built in the cloud.
