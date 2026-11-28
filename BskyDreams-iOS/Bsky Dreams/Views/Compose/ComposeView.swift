@@ -330,7 +330,7 @@ struct ComposeView: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.white)
-                                .background(Color.nbBlack)
+                                .background(Color.black.opacity(0.6))
                                 .clipShape(.circle)
                         }
                         .offset(x: 4, y: -4)

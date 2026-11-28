@@ -608,7 +608,7 @@ struct InlineReplyView: View {
                         Button { images.removeAll { $0.id == img.id } } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.white)
-                                .background(Color.nbBlack)
+                                .background(Color.black.opacity(0.6))   // nbBlack is near-white in dark: the ✕ vanished
                                 .clipShape(.circle)
                                 .font(.system(size: 14))
                         }
@@ -784,7 +784,7 @@ struct ShareOptionsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(20)
 
-                Divider().background(Color.nbBlack)
+                Divider()
 
                 VStack(spacing: 0) {
                     shareOption(

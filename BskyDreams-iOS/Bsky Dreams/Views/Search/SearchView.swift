@@ -334,21 +334,17 @@ struct SearchView: View {
             NBTextField(placeholder: "en", text: $filterLang, label: "Language")
 
             // Hide adult content toggle
-            HStack(spacing: 12) {
+            Toggle(isOn: $hideAdult) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("HIDE ADULT CONTENT")
-                        .font(.syne(11, weight: .bold))
-                        .tracking(0.5)
+                    Text("Hide adult content")
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.nbBlack)
-                    Text("Hides posts labeled explicit or adult")
-                        .font(.inter(11))
+                    Text("Skips posts labeled explicit or adult.")
+                        .font(.footnote)
                         .foregroundStyle(Color.nbTextSecondary)
                 }
-                Spacer()
-                Toggle("", isOn: $hideAdult)
-                    .tint(Color.nbAccent)
-                    .labelsHidden()
             }
+            .tint(Color.nbAccent)
             .padding(10)
             .background(Color.nbWhite)
             .nbBorder()

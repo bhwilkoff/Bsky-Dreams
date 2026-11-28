@@ -190,7 +190,7 @@ struct ConstellationView: View {
         .padding(12)
         .background(Color.nbWhite)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Color.nbBlack).frame(height: 2)
+            Rectangle().fill(Color.nbBorder).frame(height: 1)   // hairline (audit 2026-11-28)
         }
     }
 
@@ -725,7 +725,7 @@ private struct SelectedNodePanel: View {
                 AvatarView(url: node.avatar, size: 48)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(node.displayName ?? "@\(node.handle)")
+                    Text((node.displayName ?? "").isEmpty ? "@\(node.handle)" : node.displayName!)
                         .font(.syne(16, weight: .bold))
                         .foregroundStyle(Color.nbBlack)
                         .lineLimit(1)
@@ -759,33 +759,18 @@ private struct SelectedNodePanel: View {
 
             HStack(spacing: 8) {
                 if !node.isSeed {
+                    // System bordered buttons, sentence case (audit 2026-11-28).
                     Button { onExplore(node.handle) } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "network").font(.system(size: 11, weight: .semibold))
-                            Text("EXPLORE").font(.syne(11, weight: .bold)).tracking(0.5)
-                        }
-                        .foregroundStyle(Color.nbBlack)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
-                        .background(Color.nbWhite)
-                        .nbBorder()
-                        .nbShadow(size: 2)
+                        Label("Explore", systemImage: "network").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
+                    .tint(Color.nbAccentLegible)
                 }
                 Button(action: onViewProfile) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "person").font(.system(size: 11, weight: .semibold))
-                        Text("VIEW PROFILE").font(.syne(11, weight: .bold)).tracking(0.5)
-                    }
-                    .foregroundStyle(Color.nbWhite)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
-                    .background(Color.nbAccent)
-                    .nbBorder()
-                    .nbShadow(size: 2)
+                    Label("View Profile", systemImage: "person").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderedProminent)
+                .tint(Color.nbAccent)
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -793,7 +778,7 @@ private struct SelectedNodePanel: View {
         }
         .background(Color.nbWhite)
         .overlay(alignment: .top) {
-            Rectangle().fill(Color.nbBlack).frame(height: 2.5)
+            Rectangle().fill(Color.nbBorder).frame(height: 1)
         }
         .task {
             if let p = try? await ATProtocolClient.shared.getProfile(actor: node.handle) {

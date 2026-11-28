@@ -195,7 +195,7 @@ struct TimelineScrubberView: View {
                 .padding(.vertical, 8)
             }
 
-            Divider().background(Color.nbBlack)
+            Divider()   // a hairline, not a near-white bar in dark mode (audit)
         }
         .background(Color.nbWhite)
     }
@@ -653,6 +653,36 @@ struct TimelineScrubberView: View {
         startDate = windowStart
         endDate = windowEnd
         await fetchPosts()
+        // An empty first look isn't an answer: most people didn't post in the last day,
+        // and opening Timeline on yourself said "Nothing turned up" (audit 2026-11-28).
+        // Fit the window to where the posts are.
+        if allPosts.isEmpty, errorMessage == nil {
+            if q.hasPrefix("@") { await fitToRecentPosts(handle: String(q.dropFirst())) }
+            else if zoomIndex != 0 { setWindow(zoom: 0, end: .now); await fetchPosts() }
+        }
+    }
+
+    /// The window that holds a person's ten most recent posts, at the closest zoom level.
+    @MainActor
+    private func fitToRecentPosts(handle: String) async {
+        guard let resp = try? await ATProtocolClient.shared.getAuthorFeed(
+            actor: handle, limit: 30, cursor: nil, filter: "posts_no_replies") else { return }
+        let dates = resp.feed.filter { $0.reason == nil }
+            .map { tlParseDate($0.post.record.createdAt) }.sorted(by: >)
+        guard let newest = dates.first else { return }
+        let tenth = dates[min(9, dates.count - 1)]
+        let needed = max(newest.timeIntervalSince(tenth) * 1.15, 3600)
+        let level = kTLZoomLevels.lastIndex(where: { $0.seconds >= needed }) ?? 0
+        setWindow(zoom: level, end: newest.addingTimeInterval(kTLZoomLevels[level].seconds * 0.05))
+        await fetchPosts()
+    }
+
+    private func setWindow(zoom: Int, end: Date) {
+        zoomIndex = zoom
+        windowEnd = end
+        windowStart = end.addingTimeInterval(-kTLZoomLevels[zoom].seconds)
+        startDate = windowStart
+        endDate = windowEnd
     }
 
     @MainActor

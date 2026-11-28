@@ -465,15 +465,28 @@ struct ExploreView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)   // the app's paper shows (was system black, audit)
         .navigationTitle("More")
     }
 }
 
 /// Channels — regular width: a sidebar place listing the saved channels.
 struct ChannelsView: View {
+    @Query private var savedSearches: [SavedSearch]
     var body: some View {
-        List { ChannelsSection() }
-            .navigationTitle("Channels")
+        Group {
+            if savedSearches.isEmpty {
+                // A real empty state, not a grey row alone on black (audit 2026-11-28).
+                NBEmptyState(icon: "number",
+                             title: "No channels yet",
+                             message: "Save a search or a timeline with its bookmark button and it lives here, one tap away.")
+            } else {
+                List { ChannelsSection() }
+                    .scrollContentBackground(.hidden)
+            }
+        }
+        .navigationTitle("Channels")
+        .navigationBarTitleDisplayMode(.inline)   // like every other place
     }
 }
 
@@ -788,7 +801,8 @@ struct SettingsView: View {
                 Text("Bsky Dreams is an independent app. It is not affiliated with or endorsed by Bluesky Social, PBC.")
             }
         }
-        .tint(Color.nbAccent)
+        .tint(Color.nbAccentLegible)   // Picker values are text: the legible accent (§3.3)
+        .scrollContentBackground(.hidden)
         .nbNavBar(title: "SETTINGS", leading: { NBHamburger() })
         .alert("Clear Seen Posts?", isPresented: $showClearSeenConfirm) {
             Button("Clear All", role: .destructive) { clearSeenPosts() }

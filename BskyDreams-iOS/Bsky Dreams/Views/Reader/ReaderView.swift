@@ -548,9 +548,14 @@ struct ArticleReaderSheet: View {
     @State private var readableProgress: String? = nil
 
     enum ReadMode: String, CaseIterable {
-        case direct = "Direct"
         case reader = "Readable"
+        case direct = "Original"
         case archive = "Archive"
+    }
+
+    private var host: String {
+        let h = URL(string: card.uri)?.host?.lowercased() ?? "Article"
+        return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
     }
 
     var archiveURL: URL? {
@@ -596,45 +601,25 @@ struct ArticleReaderSheet: View {
     private var articleStack: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Neubrutalist mode toggle
-                HStack(spacing: 0) {
-                    ForEach(ReadMode.allCases, id: \.self) { m in
-                        Button {
-                            mode = m
-                            readableProgress = nil
-                        } label: {
-                            Text(m.rawValue.uppercased())
-                                .font(.syne(11, weight: .bold))
-                                .tracking(0.5)
-                                .foregroundStyle(mode == m ? Color.white : Color.nbBlack)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 9)
-                                .background(mode == m ? Color.nbAccent : Color.nbWhite)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                // Readable / Original / Archive: a system segmented picker (§12.4). Was a
+                // square neubrutalist toggle in caps, left over from before Editorial Native.
+                Picker("View", selection: Binding(get: { mode }, set: { mode = $0; readableProgress = nil })) {
+                    ForEach(ReadMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                .nbBorder()
-                .padding(8)
-                .background(Color.nbWhite)
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: 520)
 
-                // Progress bar for Readable mode
                 if mode == .reader, let progress = readableProgress {
                     HStack(spacing: 8) {
-                        ProgressView()
-                            .scaleEffect(0.7)
-                            .tint(Color.nbAccent)
+                        ProgressView().controlSize(.small)
                         Text(progress)
                             .font(.inter(12))
                             .foregroundStyle(Color.nbTextSecondary)
-                        Spacer()
                     }
-                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
-                    .background(Color.nbAccent.opacity(0.08))
-                    .overlay(alignment: .bottom) { Divider() }
-                } else {
-                    Divider()
                 }
 
                 // WebView
@@ -643,7 +628,7 @@ struct ArticleReaderSheet: View {
                     case .direct:
                         ArticleWebView(url: directURL, mode: .direct, onProgress: nil)
                     case .reader:
-                        ArticleWebView(url: directURL, mode: .reader) { status in
+                        ArticleWebView(url: directURL, mode: .reader, card: card) { status in
                             readableProgress = status
                         }
                     case .archive:
@@ -653,8 +638,11 @@ struct ArticleReaderSheet: View {
                     }
                 }
             }
+            // The page runs to the bottom edge (a black strip sat under it, device 2026-11-28).
+            .ignoresSafeArea(.container, edges: .bottom)
+            .background(Color.nbBackground.ignoresSafeArea())
             .nbNavBar(
-                title: URL(string: card.uri)?.host?.uppercased() ?? "ARTICLE",
+                title: host,   // lowercase, as a site name is written (was "Share.newsbreak.com")
                 leading: { NBBackButton() },
                 trailing: {
                     Button {
@@ -711,14 +699,19 @@ private final class OpenInSafariActivity: UIActivity {
 struct ArticleWebView: UIViewRepresentable {
     let url: URL
     let mode: ArticleReaderSheet.ReadMode
+    var card: ExternalCard? = nil
     let onProgress: ((String?) -> Void)?
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(url: url, isReaderMode: mode == .reader, onProgress: onProgress)
+        Coordinator(url: url, isReaderMode: mode == .reader, card: card, onProgress: onProgress)
     }
 
     func makeUIView(context: Context) -> WKWebView {
         let webView = WKWebView(frame: .zero)
+        // Transparent, over the app's paper: no white or black flash before the page draws.
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
         context.coordinator.mainWebView = webView
@@ -733,6 +726,7 @@ struct ArticleWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         let url: URL
         let isReaderMode: Bool
+        let card: ExternalCard?
         let onProgress: ((String?) -> Void)?
         weak var mainWebView: WKWebView?
         // Keep extractor alive until JS finishes
@@ -752,9 +746,10 @@ struct ArticleWebView: UIViewRepresentable {
             decisionHandler(.allow, preferences)
         }
 
-        init(url: URL, isReaderMode: Bool, onProgress: ((String?) -> Void)?) {
+        init(url: URL, isReaderMode: Bool, card: ExternalCard?, onProgress: ((String?) -> Void)?) {
             self.url = url
             self.isReaderMode = isReaderMode
+            self.card = card
             self.onProgress = onProgress
         }
 
@@ -817,11 +812,6 @@ struct ArticleWebView: UIViewRepresentable {
                 ("<script[^>]*/?>", ""),                     // self-closing scripts
                 ("<link[^>]*/?>", ""),                       // <link> (stylesheets, preload, prefetch)
                 ("<link[^>]*>", ""),
-                ("<img[^>]*/?>", ""),                        // img tags
-                ("<img[^>]*>", ""),
-                ("<source[^>]*/?>", ""),                     // source (picture, audio, video)
-                ("<source[^>]*>", ""),
-                ("<picture[^>]*>[\\s\\S]*?</picture>", ""), // picture elements
                 ("<iframe[^>]*>[\\s\\S]*?</iframe>", ""),   // iframes
                 ("<iframe[^>]*/?>", ""),
                 ("<video[^>]*>[\\s\\S]*?</video>", ""),     // video
@@ -830,7 +820,26 @@ struct ArticleWebView: UIViewRepresentable {
                 ("<audio[^>]*/?>", ""),
                 ("<style[^>]*>[\\s\\S]*?</style>", ""),     // inline style blocks
             ]
+            // Images stay (articles had none at all), but can't load in the extractor:
+            // their addresses move to data-bd-* and come back in the rendered page.
             var result = html
+            if let imgTag = try? NSRegularExpression(pattern: "<(img|source)\\b[^>]*>", options: [.caseInsensitive]) {
+                let ns = result as NSString
+                var out = ""
+                var last = 0
+                for m in imgTag.matches(in: result, range: NSRange(location: 0, length: ns.length)) {
+                    out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+                    var tag = ns.substring(with: m.range)
+                    for attr in ["srcset", "src"] {
+                        tag = tag.replacingOccurrences(of: " \(attr)=", with: " data-bd-\(attr)=",
+                                                       options: .caseInsensitive)
+                    }
+                    out += tag
+                    last = m.range.location + m.range.length
+                }
+                out += ns.substring(from: last)
+                result = out
+            }
             for (pattern, replacement) in patterns {
                 guard let regex = try? NSRegularExpression(
                     pattern: pattern,
@@ -842,82 +851,102 @@ struct ArticleWebView: UIViewRepresentable {
             return result
         }
 
+        /// Mozilla's Readability (the engine behind Firefox Reader View; Apache 2.0), bundled
+        /// from the web app's copy. The old extractor took the first matching container,
+        /// which brought bylines, Follow buttons and a repeated headline with it.
+        private static let readabilitySource: String? = {
+            guard let url = Bundle.main.url(forResource: "Readability", withExtension: "txt") else { return nil }
+            return try? String(contentsOf: url, encoding: .utf8)
+        }()
+
         // After extractor finishes loading, run JS to pull out article content
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard webView === extractorWebView else { return }
 
-            let js = """
+            let runner = """
             (function() {
-                var title = document.title || '';
-                var content = '';
-                var candidates = [
-                    'article',
-                    '[role="main"]',
-                    'main',
-                    '.post-content',
-                    '.entry-content',
-                    '.article-content',
-                    '.article-body',
-                    '.story-body',
-                    '.post-body',
-                    '.td-post-content',
-                    '.articleBody',
-                    '#article-body',
-                    '#article-content',
-                    '#main-content',
-                    '.main-content',
-                    '#content'
-                ];
-                for (var i = 0; i < candidates.length; i++) {
-                    var el = document.querySelector(candidates[i]);
-                    if (el && el.innerText.trim().length > 200) {
-                        var clone = el.cloneNode(true);
-                        var junk = clone.querySelectorAll(
-                            'nav, header, footer, aside, .ad, .ads, .advertisement, .advert, ' +
-                            '.social-share, .social-sharing, .share-bar, .share-buttons, ' +
-                            '.sharing-buttons, .share-links, .share-tools, .share-box, ' +
-                            '[class*="share-"], [class*="-share"], [class*="social-icon"], ' +
-                            '[class*="follow-us"], [class*="follow-btn"], ' +
-                            '.related-articles, .related-posts, .related-content, .sidebar, ' +
-                            '#comments, .comments, .comment-section, .comment-form, ' +
-                            '.newsletter, .newsletter-signup, .subscribe, .subscription-box, .paywall, ' +
-                            '.author-bio, .author-box, .contributor-bio, ' +
-                            '.cookie-banner, .gdpr, .consent-banner, ' +
-                            'script, style, iframe, object, embed, ' +
-                            'svg[class*="icon"], svg[aria-hidden="true"]'
-                        );
-                        junk.forEach(function(j) { j.remove(); });
-                        content = clone.innerHTML;
-                        break;
+                var out = null;
+                try {
+                    if (typeof Readability !== 'undefined') {
+                        var r = new Readability(document.cloneNode(true), { charThreshold: 300 }).parse();
+                        if (r && r.content && r.textContent && r.textContent.trim().length > 300) out = r;
                     }
-                }
-                if (!content) {
-                    var body = document.body ? document.body.cloneNode(true) : null;
-                    if (body) {
-                        var junk = body.querySelectorAll('nav, header, footer, aside, script, style, iframe, object, embed, .ad, .ads, .social-share, [class*="share-"], svg[aria-hidden="true"]');
-                        junk.forEach(function(j) { j.remove(); });
-                        content = body.innerHTML;
+                } catch (e) {}
+                if (!out) {
+                    var candidates = ['article','[role="main"]','main','.post-content','.entry-content',
+                        '.article-content','.article-body','.story-body','.post-body','.articleBody',
+                        '#article-body','#article-content','#main-content','.main-content','#content'];
+                    var content = '';
+                    for (var i = 0; i < candidates.length; i++) {
+                        var el = document.querySelector(candidates[i]);
+                        if (el && el.innerText.trim().length > 200) {
+                            var clone = el.cloneNode(true);
+                            clone.querySelectorAll('nav, header, footer, aside, script, style, iframe, object, embed, ' +
+                                '.ad, .ads, .advertisement, [class*="share"], [class*="social"], [class*="follow"], ' +
+                                '[class*="related"], [class*="newsletter"], [class*="subscribe"], .comments, #comments, ' +
+                                'svg').forEach(function(j) { j.remove(); });
+                            content = clone.innerHTML;
+                            break;
+                        }
                     }
+                    out = { title: document.title || '', content: content };
                 }
-                return JSON.stringify({ title: title, content: content });
+                var d = document.createElement('div');
+                d.innerHTML = out.content || '';
+                var t = (out.title || '').trim().toLowerCase();
+                // A heading that repeats the title (the reader prints the title once, above).
+                var hs = d.querySelectorAll('h1, h2');
+                for (var k = 0; k < Math.min(hs.length, 2); k++) {
+                    var ht = hs[k].textContent.trim().toLowerCase();
+                    if (ht && (ht === t || t.indexOf(ht) === 0)) hs[k].remove();
+                }
+                // Images come back: the addresses moved aside so the extractor couldn't load them.
+                d.querySelectorAll('[data-bd-src]').forEach(function(e) {
+                    e.setAttribute('src', e.getAttribute('data-bd-src')); e.removeAttribute('data-bd-src'); });
+                d.querySelectorAll('[data-bd-srcset]').forEach(function(e) {
+                    e.setAttribute('srcset', e.getAttribute('data-bd-srcset')); e.removeAttribute('data-bd-srcset'); });
+                d.querySelectorAll('img').forEach(function(e) {
+                    if (!e.getAttribute('src')) {
+                        var lazy = e.getAttribute('data-src') || e.getAttribute('data-lazy-src') || e.getAttribute('data-original');
+                        if (lazy) e.setAttribute('src', lazy); else e.remove();
+                    }
+                    e.removeAttribute('width'); e.removeAttribute('height'); e.removeAttribute('style');
+                    e.setAttribute('loading', 'lazy');
+                });
+                // Leftover page furniture that survives extraction.
+                d.querySelectorAll('p, li, a, span, div').forEach(function(p) {
+                    if (p.children.length > 1) return;
+                    var tx = p.textContent.trim();
+                    if (/^(follow|share|share this|subscribe|sign up|advertisement|read more|skip to content|comments?)$/i.test(tx)) p.remove();
+                });
+                d.querySelectorAll('[style]').forEach(function(e) { e.removeAttribute('style'); });
+                return JSON.stringify({ title: out.title || '', byline: out.byline || '', site: out.siteName || '',
+                                        published: out.publishedTime || '', content: d.innerHTML });
             })();
             """
+            let js = (Self.readabilitySource.map { $0 + "\n" } ?? "") + runner
 
             webView.evaluateJavaScript(js) { [weak self] result, error in
                 guard let self else { return }
-
-                var extractedTitle = ""
-                var extractedContent = ""
-
+                var info: [String: String] = [:]
                 if let jsonStr = result as? String,
                    let data = jsonStr.data(using: .utf8),
                    let json = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
-                    extractedTitle = json["title"] ?? ""
-                    extractedContent = json["content"] ?? ""
+                    info = json
                 }
-
-                let styledHTML = self.buildReaderHTML(title: extractedTitle, content: extractedContent)
-                DispatchQueue.main.async { self.onProgress?("Rendering…") }
+                let content = info["content"] ?? ""
+                guard content.count > 200 else {
+                    // Nothing readable came out: show the page itself rather than an empty reader.
+                    DispatchQueue.main.async { self.onProgress?(nil) }
+                    self.mainWebView?.load(URLRequest(url: self.url))
+                    self.extractorWebView = nil
+                    return
+                }
+                let title = (info["title"] ?? "").isEmpty ? (self.card?.title ?? "") : (info["title"] ?? "")
+                let styledHTML = self.buildReaderHTML(title: title, byline: info["byline"] ?? "",
+                                                      site: info["site"] ?? "", published: info["published"] ?? "",
+                                                      content: content)
+                DispatchQueue.main.async { self.onProgress?("Laying it out…") }
                 self.renderingExtractedHTML = true
                 self.mainWebView?.loadHTMLString(styledHTML, baseURL: self.url)
                 self.extractorWebView = nil
@@ -941,101 +970,105 @@ struct ArticleWebView: UIViewRepresentable {
             }
         }
 
-        // MARK: Reader HTML template (matches web app reader style)
+        // MARK: Reader page (iOS-DESIGN §11.1, §3.3)
 
-        private func buildReaderHTML(title: String, content: String) -> String {
-            // The person's reading face (Settings → Reading): New York via WebKit's ui-serif,
-            // or the system sans (§11).
+        /// The app's own colours, resolved for light and dark, so the article sits on the
+        /// same paper as everything else (it was hard-coded white / #1C1C1E with a fixed
+        /// #0047FF link colour and neubrutalist black rules).
+        private static func hex(_ color: Color, dark: Bool) -> String {
+            let c = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+        }
+
+        private func esc(_ s: String) -> String {
+            s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+        }
+
+        private func buildReaderHTML(title: String, byline: String, site: String, published: String,
+                                     content: String) -> String {
             let serif = (UserDefaults.standard.string(forKey: "reading_typeface") ?? "serif") == "serif"
-            let bodyFace = serif ? "ui-serif, 'New York', Georgia, serif" : "-apple-system, 'Helvetica Neue', sans-serif"
-            let escapedTitle = title
-                .replacingOccurrences(of: "&", with: "&amp;")
-                .replacingOccurrences(of: "<", with: "&lt;")
-                .replacingOccurrences(of: ">", with: "&gt;")
+            let bodyFace = serif ? "ui-serif, 'New York', Georgia, serif" : "-apple-system, system-ui, sans-serif"
+            func pal(_ dark: Bool) -> [String: String] {
+                ["paper": Self.hex(.nbBackground, dark: dark), "ink": Self.hex(.nbBlack, dark: dark),
+                 "muted": Self.hex(.nbTextSecondary, dark: dark), "faint": Self.hex(.nbTextTertiary, dark: dark),
+                 "accent": Self.hex(.nbAccentLegible, dark: dark), "rule": Self.hex(.nbBorder, dark: dark),
+                 "card": Self.hex(.nbWhite, dark: dark)]
+            }
+            let l = pal(false), d = pal(true)
+            let host: String = {
+                let h = url.host?.lowercased() ?? ""
+                return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
+            }()
+            let kicker = site.isEmpty ? host : site
+            var dateText = ""
+            if !published.isEmpty {
+                let iso = ISO8601DateFormatter()
+                iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+                let date = iso.date(from: published) ?? ISO8601DateFormatter().date(from: published)
+                if let date { dateText = date.formatted(date: .long, time: .omitted) }
+            }
+            let meta = [byline.trimmingCharacters(in: .whitespacesAndNewlines), dateText]
+                .filter { !$0.isEmpty }.map(esc).joined(separator: " · ")
+            // A lead picture from the link card when the article brought none of its own.
+            let lead = (!content.lowercased().contains("<img") && card?.thumb != nil)
+                ? "<img class=\"lead\" src=\"\(esc(card?.thumb ?? ""))\" alt=\"\">" : ""
             return """
             <!DOCTYPE html>
             <html>
             <head>
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <meta charset="UTF-8">
+            <meta name="color-scheme" content="light dark">
             <style>
-            * { box-sizing: border-box; -webkit-text-size-adjust: 100%; }
-            body {
-                font-family: \(bodyFace);
-                font-size: 19px;
-                line-height: 1.75;
-                max-width: 680px;
-                margin: 0 auto;
-                padding: 20px 20px 80px;
-                color: #0A0A0A;
-                background: #FFFFFF;
-            }
+            :root { --paper: \(l["paper"]!); --ink: \(l["ink"]!); --muted: \(l["muted"]!); --faint: \(l["faint"]!);
+                    --accent: \(l["accent"]!); --rule: \(l["rule"]!); --card: \(l["card"]!); }
             @media (prefers-color-scheme: dark) {
-                body { color: #EFEFEF; background: #1C1C1E; }
-                h1.reader-title { border-bottom-color: #EFEFEF; }
-                a { color: #6BA3FF; }
-                blockquote { border-left-color: #EFEFEF; color: #CCCCCC; }
-                code, pre { background: #2C2C2E; color: #EFEFEF; }
-                hr { border-color: #3A3A3A; }
+              :root { --paper: \(d["paper"]!); --ink: \(d["ink"]!); --muted: \(d["muted"]!); --faint: \(d["faint"]!);
+                      --accent: \(d["accent"]!); --rule: \(d["rule"]!); --card: \(d["card"]!); }
             }
-            h1.reader-title {
-                font-family: \(bodyFace);
-                font-size: 30px;
-                font-weight: 800;
-                line-height: 1.25;
-                margin: 0 0 20px;
-                padding-bottom: 14px;
-                border-bottom: 3px solid #0A0A0A;
-                letter-spacing: -0.5px;
-            }
-            h2, h3, h4 {
-                font-family: -apple-system, 'Helvetica Neue', sans-serif;
-                font-weight: 700;
-                margin-top: 28px;
-                margin-bottom: 8px;
-                line-height: 1.3;
-            }
-            p { margin: 0 0 18px; }
-            img {
-                max-width: 100%;
-                height: auto;
-                display: block;
-                margin: 20px 0;
-                border: 2px solid #0A0A0A;
-            }
-            a { color: #0047FF; text-decoration: underline; }
-            blockquote {
-                border-left: 4px solid #0047FF;
-                margin: 20px 0;
-                padding: 10px 16px;
-                background: #F5F5F5;
-                font-style: italic;
-                color: #333;
-            }
-            code { font-family: monospace; background: #F5F5F5; padding: 2px 6px; font-size: 0.9em; }
-            pre { background: #F5F5F5; padding: 16px; overflow-x: auto; font-size: 0.85em; }
-            ul, ol { padding-left: 24px; margin-bottom: 18px; }
-            li { margin-bottom: 6px; }
-            figure { margin: 20px 0; }
-            figcaption { font-size: 14px; color: #666; margin-top: 6px; font-family: -apple-system, sans-serif; }
-            table { border-collapse: collapse; width: 100%; margin: 20px 0; }
-            th, td { border: 1px solid #E0E0E0; padding: 8px 12px; text-align: left; }
-            th { background: #F5F5F5; font-weight: 700; }
-            /* Hide noisy elements */
-            nav, .nav, header, .header, footer, .footer,
-            .ad, .ads, .advertisement, .promo,
-            .social-share, .share-buttons,
-            .related-articles, .recommended,
-            .newsletter-signup, .subscribe,
-            .cookie-notice, .popup,
-            [class*="sidebar"], [id*="sidebar"],
-            [class*="widget"], [id*="widget"] {
-                display: none !important;
-            }
+            * { box-sizing: border-box; -webkit-text-size-adjust: 100%; }
+            html { background: var(--paper); }
+            body { font: 19px/1.62 \(bodyFace); color: var(--ink); background: var(--paper);
+                   max-width: 660px; margin: 0 auto; padding: 18px 22px 96px;
+                   overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+            .kicker { font: 700 11px/1.3 -apple-system, system-ui, sans-serif; letter-spacing: 0.12em;
+                      text-transform: uppercase; color: var(--accent); margin: 6px 0 10px; }
+            h1.title { font: 700 30px/1.18 \(bodyFace); letter-spacing: -0.01em; margin: 0 0 10px; }
+            .meta { font: 14px/1.4 -apple-system, system-ui, sans-serif; color: var(--muted); margin: 0 0 22px; }
+            .rule { height: 1px; background: var(--rule); margin: 0 0 24px; }
+            h1, h2, h3, h4, h5 { font-family: \(bodyFace); line-height: 1.25; margin: 30px 0 10px; }
+            h2 { font-size: 24px; } h3 { font-size: 21px; } h4, h5 { font-size: 19px; }
+            p, ul, ol, dl { margin: 0 0 18px; }
+            li { margin-bottom: 6px; } ul, ol { padding-left: 24px; }
+            a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px;
+                text-underline-offset: 3px; }
+            img, video, picture { display: block; max-width: 100%; height: auto; margin: 22px auto;
+                                  border-radius: 14px; }
+            img.lead { margin-top: 0; }
+            figure { margin: 24px 0; } figure img { margin-bottom: 8px; }
+            figcaption, .caption { font: 14px/1.45 -apple-system, system-ui, sans-serif; color: var(--muted); }
+            blockquote { margin: 24px 0; padding: 2px 0 2px 18px; border-left: 3px solid var(--accent);
+                         color: var(--muted); font-style: italic; }
+            hr { border: 0; height: 1px; background: var(--rule); margin: 28px 0; }
+            code { font: 0.88em ui-monospace, Menlo, monospace; background: var(--card); padding: 2px 5px;
+                   border-radius: 5px; }
+            pre { font: 0.85em/1.5 ui-monospace, Menlo, monospace; background: var(--card); padding: 14px;
+                  border-radius: 10px; overflow-x: auto; }
+            table { border-collapse: collapse; width: 100%; margin: 22px 0; font-size: 16px; display: block;
+                    overflow-x: auto; }
+            th, td { border-bottom: 1px solid var(--rule); padding: 8px 10px; text-align: left; }
+            nav, aside, footer, form, button, input, select, [hidden] { display: none !important; }
             </style>
             </head>
             <body>
-            \(title.isEmpty ? "" : "<h1 class=\"reader-title\">\(escapedTitle)</h1>")
+            <div class="kicker">\(esc(kicker))</div>
+            \(title.isEmpty ? "" : "<h1 class=\"title\">\(esc(title))</h1>")
+            \(meta.isEmpty ? "" : "<div class=\"meta\">\(meta)</div>")
+            <div class="rule"></div>
+            \(lead)
             \(content)
             </body>
             </html>

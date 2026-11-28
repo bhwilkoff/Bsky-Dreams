@@ -2536,7 +2536,7 @@ private struct StreamSceneView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 AvatarView(url: quote.author.avatar, size: 24)
-                Text(quote.author.displayName ?? quote.author.handle)
+                Text(quote.author.name)
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
             }
@@ -2551,7 +2551,7 @@ private struct StreamSceneView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: actions.explore)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Quoting \(quote.author.displayName ?? quote.author.handle): \(quote.record.text)")
+        .accessibilityLabel("Quoting \(quote.author.name): \(quote.record.text)")
     }
 
     @ViewBuilder

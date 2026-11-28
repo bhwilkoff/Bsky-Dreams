@@ -15,7 +15,12 @@ struct ActorProfile: Codable, Identifiable, Hashable {
     let viewer: ActorViewer?
     let labels: [BskyLabel]?
 
-    var name: String { displayName ?? handle }
+    /// The display name, or the handle when there isn't one. An EMPTY display name counts
+    /// as none: it left a chat with no title at all (audit 2026-11-28).
+    var name: String {
+        let d = displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return d.isEmpty ? handle : d
+    }
 
     static func == (lhs: ActorProfile, rhs: ActorProfile) -> Bool { lhs.did == rhs.did }
     func hash(into hasher: inout Hasher) { hasher.combine(did) }

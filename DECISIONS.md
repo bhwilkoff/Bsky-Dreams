@@ -1297,3 +1297,48 @@ competing with the content). Not changed: Stream's looks (its own themed palette
 Analytics and Constellation (categorical data colours), the semantic banners (§2.2).
 Verified on the Duo in dark mode: Home, Search, Notifications, Reader. Light mode checked
 by measurement only.
+
+---
+
+## [iOS] Surface audit: the article reader rebuilt, and what else was broken
+*2026-11-28*
+
+Owner: *"audit every surface for design issues and functionality that doesn't function as
+it should. For example, the article reading interface looks terrible and broken."* Every
+place was opened on the Duo (debug launch doors) and screenshotted; each finding fixed and
+re-shot.
+
+- **Article reader.** Extraction took the first matching container, so bylines, "Follow"
+  links and a second copy of the headline came through, and every `<img>` was deleted
+  before extraction, so articles had no pictures. Now Mozilla Readability (the web app's
+  copy, bundled as `Bsky Dreams/Readability.txt`: a `.js` file isn't copied as a resource,
+  and the `Resources/` folder isn't a synchronized group) with the old selectors as the
+  fallback; images kept by moving their addresses to `data-bd-*` for extraction and back
+  for rendering; a leading heading that repeats the title is dropped; leftover one-word
+  furniture removed; nothing readable → the page itself. The page: the app's paper, ink,
+  muted and legible-accent colours resolved for light and dark (was hard-coded white /
+  #1C1C1E with #0047FF links and a 3px black rule), the reading face, a site kicker, byline
+  and date, a lead picture when the article has none. Chrome: a system segmented picker
+  (Readable / Original / Archive; was a square caps toggle), the site name in lowercase
+  (was title-cased "Share.newsbreak.com"), a transparent web view over the paper running
+  to the bottom edge (a black strip sat under it).
+- **Timeline** opened on your own profile said "Nothing turned up": a fixed 1-day window.
+  Now an empty first look fits the window to the person's ten latest posts (topics widen
+  to a week).
+- **Near-white 2pt rules** under Timeline's and Constellation's controls (nbBlack is
+  near-white in dark) → hairlines. Remove-image ✕ buttons were white on near-white in dark.
+- **Channels, Settings, More** drew the system's black grouped background over the paper;
+  Channels' empty state was a grey row → `NBEmptyState`.
+- **TV setup**: caps chips with offset shadows, a black-outlined field, a caps toggle row
+  and a Start button that cut off the content above it → capsules, a hairline field, a
+  system toggle row, a pinned capsule button on its own band; title "TV".
+- **Profile**: caps Follow box → capsule; banner on `CachedImage` (was `AsyncImage`, §7.1).
+- **Analytics**: a field that kept its placeholder while showing YOUR numbers, caps HANDLE,
+  LOAD and MY ANALYTICS, a hand-built caps sort toggle → one row (field, Look, Mine; the
+  field shows whose numbers they are) and a system picker.
+- **Constellation / Search**: caps buttons and toggle rows → system bordered buttons and
+  toggles.
+- **Names**: an empty display name produced a chat with no title; `ActorProfile.name` now
+  treats empty as missing (also Stream quotes, Constellation labels).
+Not done: the sign-in screen (seen only signed out; not restyled blind); posting, liking and
+replying were not exercised (they would act on the owner's real account).

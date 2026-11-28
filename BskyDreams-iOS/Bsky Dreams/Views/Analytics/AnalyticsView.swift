@@ -101,7 +101,7 @@ struct AnalyticsView: View {
                     NBEmptyState(
                         icon: "chart.bar.xaxis",
                         title: "Pick an account",
-                        message: "Type a handle above and tap LOAD. Or tap MY ANALYTICS to see your own."
+                        message: "Type a handle above and tap Look. Or tap Mine to see your own."
                     )
                     .frame(maxWidth: .infinity, minHeight: 200)
                 } else if posts.isEmpty {
@@ -151,53 +151,39 @@ struct AnalyticsView: View {
 
     // MARK: - Actor selector
 
+    /// One row: whose numbers, Look, or Mine (audit 2026-11-28: was a caps "HANDLE" label,
+    /// a field that kept its placeholder while showing YOUR stats, and two caps buttons).
     private var actorSelectorSection: some View {
-        VStack(spacing: 8) {
-            // Label above the row, so LOAD can stretch to EXACTLY the field's height
-            // (.fixedSize vertical + maxHeight .infinity) — padding-matching was ~3pt off.
-            VStack(alignment: .leading, spacing: 6) {
-                Text("HANDLE")
-                    .font(.syne(11, weight: .bold))
-                    .tracking(1)
-                    .foregroundStyle(Color.nbBlack)
-                HStack(spacing: 8) {
-                    NBTextField(placeholder: "handle.bsky.social", text: $searchActor)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-
-                    let canLoad = !searchActor.trimmingCharacters(in: .whitespaces).isEmpty
-                    Text("LOAD")
-                        .font(.syne(12, weight: .bold))
-                        .tracking(0.5)
-                        .foregroundStyle(canLoad ? Color.nbLabel(on: .nbAccent) : Color.nbTextSecondary)
-                        .padding(.horizontal, 14)
-                        .frame(maxHeight: .infinity)
-                        .background(canLoad ? Color.nbAccent : Color.nbWhite)
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(canLoad ? Color.nbBlack : Color.nbTextSecondary, lineWidth: 2))
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            guard canLoad else { return }
-                            let handle = searchActor.trimmingCharacters(in: .whitespaces)
-                            Task { await load(actor: handle) }
-                        }
-                        .accessibilityLabel("Load analytics")
-                        .accessibilityAddTraits(.isButton)
-                }
-                .fixedSize(horizontal: false, vertical: true)
+        let canLoad = !searchActor.trimmingCharacters(in: .whitespaces).isEmpty
+        return HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "at").foregroundStyle(Color.nbTextTertiary)
+                TextField("Anyone's handle", text: $searchActor)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.go)
+                    .onSubmit {
+                        guard canLoad else { return }
+                        Task { await load(actor: searchActor.trimmingCharacters(in: .whitespaces)) }
+                    }
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color.nbWhite, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.nbBorder, lineWidth: 1))
 
-            // Quick-load own profile
-            Text("MY ANALYTICS")
-                .font(.syne(12, weight: .bold))
-                .tracking(0.5)
-                .foregroundStyle(Color.nbBlack)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(Color.nbWhite)
-                .nbBorder()
-                .contentShape(Rectangle())
-                .onTapGesture { Task { await loadSelf() } }
+            Button("Look") {
+                Task { await load(actor: searchActor.trimmingCharacters(in: .whitespaces)) }
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Color.nbAccent)
+            .disabled(!canLoad)
+
+            Button("Mine") { Task { await loadSelf() } }
+                .buttonStyle(.bordered)
+                .tint(Color.nbAccentLegible)
         }
+        .font(.subheadline.weight(.semibold))
     }
 
     // MARK: - Profile strip
@@ -395,27 +381,13 @@ struct AnalyticsView: View {
             HStack {
                 sectionTitle("TOP POSTS")
                 Spacer()
-                // Neubrutalist segmented toggle — white text on accent when active
-                HStack(spacing: 0) {
-                    ForEach(SortOption.allCases, id: \.self) { opt in
-                        Text(opt.rawValue.uppercased())
-                            .font(.syne(10, weight: .bold))
-                            .tracking(0.3)
-                            .foregroundStyle(sortBy == opt ? Color.white : Color.nbBlack)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(sortBy == opt ? Color.nbAccent : Color.nbWhite)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                guard sortBy != opt else { return }
-                                Haptics.selection()
-                                sortBy = opt
-                            }
-                            .accessibilityLabel("Sort by \(opt.rawValue)")
-                            .accessibilityAddTraits(sortBy == opt ? [.isButton, .isSelected] : .isButton)
-                    }
+                // A system segmented picker (§12.4), was a hand-built caps toggle.
+                Picker("Sort", selection: Binding(get: { sortBy },
+                                                  set: { Haptics.selection(); sortBy = $0 })) {
+                    ForEach(SortOption.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                .nbBorder()
+                .pickerStyle(.segmented)
+                .fixedSize()
             }
 
             ForEach(Array(sortedPosts.prefix(15).enumerated()), id: \.offset) { i, post in
@@ -471,7 +443,7 @@ struct AnalyticsView: View {
 
     private func loadSelf() async {
         guard let did = auth.session?.did else { return }
-        searchActor = ""
+        searchActor = auth.session?.handle ?? ""   // say whose numbers these are
         await load(actor: did)
     }
 

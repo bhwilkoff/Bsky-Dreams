@@ -209,16 +209,18 @@ struct TVView: View {
                                         selectedTopic = selectedTopic == topic ? nil : topic
                                         customSearch = ""
                                     } label: {
-                                        Text(topic.uppercased())
-                                            .font(.syne(11, weight: .bold))
-                                            .tracking(0.5)
+                                        // Sentence-case capsules (§12.4); the caps, boxes and
+                                        // offset shadows were the retired style (audit 2026-11-28).
+                                        Text(topic.capitalized)
+                                            .font(.subheadline.weight(.semibold))
                                             .foregroundStyle(selectedTopic == topic ? Color.nbLabel(on: .nbAccent) : Color.nbBlack)
-                                            .padding(.vertical, 9)
+                                            .padding(.vertical, 10)
                                             .frame(maxWidth: .infinity)
-                                            .background(selectedTopic == topic ? Color.nbAccent : Color.nbWhite)
-                                            .nbBorder()
-                                            .nbShadow(size: 2)
+                                            .background(selectedTopic == topic ? Color.nbAccent : Color.nbWhite, in: Capsule())
+                                            .overlay(Capsule().strokeBorder(Color.nbBorder, lineWidth: selectedTopic == topic ? 0 : 1))
                                     }
+                                    .buttonStyle(.plain)
+                                    .accessibilityAddTraits(selectedTopic == topic ? .isSelected : [])
                                 }
                             }
                         }
@@ -259,36 +261,30 @@ struct TVView: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(Color.nbWhite)
-                            .nbBorder(customSearch.isEmpty ? Color.nbBlack : Color.nbAccent)
-                            .nbShadow()
+                            .background(Color.nbWhite, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(customSearch.isEmpty ? Color.nbBorder : Color.nbAccent, lineWidth: 1))
                         }
 
-                        // Adult content toggle
-                        HStack(spacing: 12) {
+                        // Adult content: a plain system toggle row.
+                        Toggle(isOn: $hideAdult) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("HIDE ADULT CONTENT")
-                                    .font(.syne(12, weight: .bold))
-                                    .tracking(0.5)
+                                Text("Hide adult content")
+                                    .font(.body.weight(.semibold))
                                     .foregroundStyle(Color.nbBlack)
-                                Text("Hides posts labeled explicit or adult")
-                                    .font(.inter(11))
-                                    .foregroundStyle(Color.nbTextTertiary)
+                                Text("Skips videos labeled explicit or adult.")
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.nbTextSecondary)
                             }
-                            Spacer()
-                            // Empty-label Toggle stretches and squeezed the title onto 2 lines.
-                            Toggle("Hide adult content", isOn: $hideAdult)
-                                .labelsHidden()
-                                .fixedSize()
-                                .tint(Color.nbAccent)
                         }
-                        .padding(12)
-                        .background(Color.nbWhite)
-                        .nbBorder()
-                        .nbShadow()
+                        .tint(Color.nbAccent)
+                        .padding(14)
+                        .background(Color.nbWhite, in: RoundedRectangle(cornerRadius: NBMetrics.corner, style: .continuous))
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 20)
+                    .frame(maxWidth: 720)          // readable width on the open Duo
+                    .frame(maxWidth: .infinity)
                 }
 
                 if let err = errorMessage {
@@ -306,23 +302,27 @@ struct TVView: View {
                         } else {
                             Image(systemName: "play.fill").font(.system(size: 13))
                         }
-                        Text(isLoading ? "LOADING…" : "START TV")
-                            .font(.syne(15, weight: .bold))
-                            .tracking(2)
+                        Text(isLoading ? "Loading…" : "Start TV")
+                            .font(.syne(16, weight: .bold))
                     }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(Color.nbAccent)
-                    .nbBorder()
+                    .foregroundStyle(Color.nbLabel(on: .nbAccent))
+                    .frame(maxWidth: 480)
+                    .padding(.vertical, 15)
+                    .background(Color.nbAccent, in: Capsule())
+                    .nbShadow()
                 }
+                .buttonStyle(.plain)
                 .disabled(isLoading)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 44)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity)
+                // Its own band: the list scrolls under it instead of being cut off by it.
+                .background(Color.nbBackground.shadow(.drop(color: .black.opacity(0.12), radius: 8, y: -2)))
             }
 
         }
-        .nbNavBar(title: "BSKY TV", leading: { NBHamburger() })
+        .nbNavBar(title: "TV", leading: { NBHamburger() })
     }
 
     // MARK: - Video Feed
