@@ -14,8 +14,20 @@ struct ThreadView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var width: CGFloat = 0
     @State private var fold = FoldGeometry()
+    @Environment(\.dismiss) private var dismissThread
 
     var body: some View {
+        content
+            // The post this conversation is about was just deleted: leave it.
+            .onChange(of: store.deletedPostURIs.contains(uri)) { _, gone in
+                guard gone else { return }
+                // The Duo's right pane isn't a pushed screen: close it there.
+                if store.detailPane?.id == "post:\(uri)" { store.closeDetailPane() } else { dismissThread() }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         Group {
             // Full-screen loading only on FIRST load — pull-to-refresh keeps content.
             if isLoading && thread == nil {

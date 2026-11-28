@@ -1355,3 +1355,34 @@ fill took the system tint (compose's link "Add": blue on blue); (4) disabled con
 (6) the raw accent as text in Timeline's empty state; raw coral as the error banner's icon.
 All now go through `nbOnAccent` / `nbLabel(on:)` or the legible tones (iOS-DESIGN §3.3).
 Verified: a chat (white on blue), the reply box, Stream, TV, Settings.
+
+---
+
+## [iOS] Account functions tested on the owner's account
+*2026-11-28*
+
+Owner: *"You can investigate posting, liking, replying, and all other functions on my real
+account. Simply reply to my own posts and post things that claim to be Bsky dream tests."*
+Driven with real taps (`DuoInteractionTests`: testComposePost, testInteractOnOwnPost,
+testUndoAndSave, testGifAndMention, testImagePost, testDeleteOwnPost), each result checked
+on the public AppView. Interaction tests run in One Column and refuse to tap unless exactly
+the test post's buttons are on screen (a first run in the pane layout found ten "Repost"
+buttons, Home's feed being visible beside the conversation, and stopped).
+Worked: post with hashtag + link facets and a link card; like / unlike; repost / undo;
+quote; reply; Save for Later; GIF from the Klipy picker (Bluesky's exact embed format,
+`ALT:` description, thumb blob); @mention resolved to a DID; image post; delete.
+Bugs found and fixed:
+1. **Link cards were for a half-typed URL.** Detection fired on the first keystroke that
+   looked like a link: typing https://bskydreams.com posted a card for "https://b" titled
+   "b". Now it waits for a 0.9s pause, follows the link if it changes, drops an auto card
+   when the link is removed, and re-checks at Post.
+2. **Images and videos were posted without `aspectRatio`**, so every client (this one
+   included, §7.4) laid them out blind until they loaded. Read from the image header
+   (orientation-aware) in `createPost`; video from its first frame.
+3. **A deleted post stayed on screen** (feed and its conversation) until a reload. Now
+   `store.deletedPostURIs` hides its cards and closes its conversation (or the Duo pane).
+4. GIF picker cells had no accessibility label.
+Also: the first image run picked the first photo in the library, a personal photo; it was
+deleted through the app's own Delete (verified gone). The image test now only uses a
+picture labelled Screenshot. Not tested: mute, block, report, follow and DMs (they act on
+other people).

@@ -256,6 +256,11 @@ final class AppStore {
     }
     private var parkedPanes: [AppTab: (DetailPaneItem, NavigationPath)] = [:]
 
+    /// Posts deleted this session: their cards vanish at once and an open conversation of
+    /// one closes, instead of a deleted post staying on screen until a reload (found
+    /// testing on the owner's account, 2026-11-28).
+    var deletedPostURIs: Set<String> = []
+
     // Unread badge
     var unreadNotificationCount: Int = 0
     var unreadDMCount: Int = 0

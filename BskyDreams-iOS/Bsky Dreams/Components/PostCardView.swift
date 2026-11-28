@@ -55,6 +55,14 @@ struct PostCardView: View {
     }
 
     var body: some View {
+        if store.deletedPostURIs.contains(post.uri) {
+            EmptyView()
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Parent preview for replies
             if showParentPreview, let parent = post.reply?.parent?.postView {
@@ -385,6 +393,7 @@ struct PostCardView: View {
             do {
                 try await ATProtocolClient.shared.deletePost(uri: post.uri, did: did)
                 Haptics.success()
+                store.deletedPostURIs.insert(post.uri)
             } catch {
                 showActionError("Couldn't delete post.")
             }
@@ -752,6 +761,7 @@ struct InlineReplyView: View {
                 reply: replyRef,
                 images: uploadedBlobs,
                 imageAlts: altTexts,
+                imageSizes: images.compactMap { ATProtocolClient.pixelSize(of: $0.imageData) },
                 linkEmbed: effectiveEmbed
             )
             onDismiss()
