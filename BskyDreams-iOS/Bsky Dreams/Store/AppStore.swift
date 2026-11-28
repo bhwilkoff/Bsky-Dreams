@@ -240,10 +240,21 @@ final class AppStore {
         if !active { secondaryPath = NavigationPath() }
     }
 
-    /// Tab switch: the detail pane belongs to the tab it was opened from.
-    func detailPaneTabChanged() {
-        closeDetailPane()
+    /// Tab switch: the detail pane belongs to the tab it was opened from, so it's put
+    /// away with that tab and comes back when you return, instead of being thrown away
+    /// (owner, 2026-11-28: "better remember where you were when you switch views").
+    func detailPaneTabChanged(from old: AppTab?, to new: AppTab?) {
+        if let old {
+            parkedPanes[old] = detailPane.map { ($0, detailPanePath) }
+        }
+        if let new, let parked = parkedPanes.removeValue(forKey: new), detailPaneAvailable {
+            detailPane = parked.0
+            detailPanePath = parked.1
+        } else {
+            closeDetailPane()
+        }
     }
+    private var parkedPanes: [AppTab: (DetailPaneItem, NavigationPath)] = [:]
 
     // Unread badge
     var unreadNotificationCount: Int = 0
@@ -969,3 +980,76 @@ enum DebugLaunchDoors {
     }
 }
 #endif
+
+
+// MARK: - View memory (iOS-DESIGN §1.8)
+//
+// Where you were in each view, kept for the life of the app. A view can be rebuilt
+// for reasons the person never sees: a place opened from More is a fresh screen each
+// time, the open Duo's sidebar places are torn down when it closes, the second column is
+// rebuilt when the left column changes, and switching Following → Trending threw the
+// Following feed away. Owner (2026-11-28): "I'd like the app to better remember where you
+// were when you switch different views (from stream to home, etc.)."
+//
+// Each view saves a snapshot of what it loaded (posts, cursors) under a key that names
+// the view, its column and its mode, and restores it instead of reloading. The scroll
+// spot is the id of the item at the top, kept by `.nbRemembersScroll(_:ready:)`.
+// Deliberately not persisted to disk: after a relaunch, fresh content is the right
+// default. Not @Observable: nothing renders from it.
+
+@MainActor
+final class ViewMemory {
+    static let shared = ViewMemory()
+    private var snapshots: [String: Any] = [:]
+    private var anchors: [String: String] = [:]
+
+    func save<T>(_ value: T, for key: String) { snapshots[key] = value }
+    func restore<T>(_ type: T.Type = T.self, for key: String) -> T? { snapshots[key] as? T }
+    func forget(_ key: String) { snapshots[key] = nil; anchors[key] = nil }
+
+    func anchor(for key: String) -> String? { anchors[key] }
+    func setAnchor(_ id: String?, for key: String) { if let id { anchors[key] = id } }
+
+    /// Sign-out: nothing of one account may show for the next.
+    func clear() { snapshots.removeAll(); anchors.removeAll() }
+}
+
+extension AppStore.NavColumn {
+    /// For memory keys: two columns showing the same view keep separate places.
+    var memoryKey: String { "\(self)" }
+}
+
+/// Keeps the scroll spot of a lazy list under `key` and returns to it when the view is
+/// rebuilt or the key changes (a different feed). `ready` = the content is on screen.
+/// The list's items must be direct children of a `.scrollTargetLayout()` container with
+/// String ids.
+struct NBRemembersScroll: ViewModifier {
+    let key: String
+    let ready: Bool
+    @State private var position: String?
+    @State private var restoredKey: String?
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition(id: $position, anchor: .top)
+            .onChange(of: position) { _, id in
+                // Only after this key's spot has been put back, or the first item
+                // reporting itself would overwrite the remembered one.
+                if restoredKey == key { ViewMemory.shared.setAnchor(id, for: key) }
+            }
+            .onChange(of: key) { _, _ in restore() }
+            .onChange(of: ready, initial: true) { _, _ in restore() }
+    }
+
+    private func restore() {
+        guard ready, restoredKey != key else { return }
+        restoredKey = key
+        position = ViewMemory.shared.anchor(for: key)
+    }
+}
+
+extension View {
+    func nbRemembersScroll(_ key: String, ready: Bool) -> some View {
+        modifier(NBRemembersScroll(key: key, ready: ready))
+    }
+}

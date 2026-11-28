@@ -229,7 +229,7 @@ struct ComposeView: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(canPost ? Color.nbAccent : Color.nbBlue.opacity(0.4))
+                .background(canPost ? Color.nbAccent : Color.nbAccent.opacity(0.4))
                 .nbBorder()
                 .contentShape(Rectangle())
                 .onTapGesture { if canPost && !isPosting { post() } }
@@ -271,7 +271,7 @@ struct ComposeView: View {
                 matching: .images
             ) {
                 Image(systemName: "photo")
-                    .foregroundStyle((images.count >= 4 || composeVideo != nil) ? Color.nbBorder : Color.nbBlue)
+                    .foregroundStyle((images.count >= 4 || composeVideo != nil) ? Color.nbBorder : Color.nbAccentLegible)
             }
             .disabled(images.count >= 4 || composeVideo != nil)
             .accessibilityLabel("Attach image")
@@ -282,7 +282,7 @@ struct ComposeView: View {
                 matching: .videos
             ) {
                 Image(systemName: "film")
-                    .foregroundStyle((!images.isEmpty || composeVideo != nil) ? Color.nbBorder : Color.nbBlue)
+                    .foregroundStyle((!images.isEmpty || composeVideo != nil) ? Color.nbBorder : Color.nbAccentLegible)
             }
             .disabled(!images.isEmpty || composeVideo != nil)
             .accessibilityLabel("Attach video")
@@ -303,7 +303,7 @@ struct ComposeView: View {
                     .foregroundStyle(Color.nbLinkColor)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.nbBlue, lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.nbAccentLegible, lineWidth: 1.5))
             }
             .accessibilityLabel("Attach GIF")
 

@@ -168,8 +168,8 @@ struct MainAppView: View {
                 BskyDreamsApp.scheduleBackgroundRefresh()
             }
         }
-        .onChange(of: store.selectedTab) { _, _ in
-            store.detailPaneTabChanged()
+        .onChange(of: store.selectedTab) { old, new in
+            store.detailPaneTabChanged(from: old, to: new)
         }
     }
 

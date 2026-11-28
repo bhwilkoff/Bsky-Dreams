@@ -247,7 +247,9 @@ struct NotificationGroupRowView: View {
         switch notification.reason {
         case .like, .likeViaRepost: return .nbAccent
         case .repost, .repostViaRepost: return .nbLime
-        case .follow, .starterpackJoined: return .nbBlue
+        // Follows: a quiet neutral, so like (accent) and follow don't share a colour
+        // when the accent is blue (audit 2026-11-28).
+        case .follow, .starterpackJoined: return Color(.systemGray)
         default: return .nbBlack
         }
     }

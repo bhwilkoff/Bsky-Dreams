@@ -93,8 +93,13 @@ struct FeedView: View {
                 let descriptor = FetchDescriptor<SeenPost>()
                 seenURISet = Set((try? modelContext.fetch(descriptor))?.map { $0.uri } ?? [])
             }
-            if items.isEmpty { await loadFeed() }
+            if items.isEmpty, !restoreSnapshot() { await loadFeed() }
         }
+        // Where you were (§1.8): kept per feed and column, so leaving Home (or switching
+        // Following → Trending and back) returns you to the same posts at the same spot.
+        .onChange(of: items.count) { _, _ in saveSnapshot() }
+        .onChange(of: cursor) { _, _ in saveSnapshot() }
+        .onDisappear { saveSnapshot() }
         .sheet(isPresented: $showCompose) {
             ComposeView()
         }
@@ -226,8 +231,10 @@ struct FeedView: View {
                             .padding()
                     }
                 }
+                .scrollTargetLayout()
                 .nbReadableWidth()
             }
+            .nbRemembersScroll(memoryKey, ready: !items.isEmpty)
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -260,6 +267,41 @@ struct FeedView: View {
         }
     }
 
+    // MARK: - Where you were (§1.8)
+
+    private struct Snapshot {
+        var items: [FeedItem]
+        var cursor, cursorWithFriends, cursorBestOf, cursorForYou: String?
+        var whyReasons: [String: String]
+        var discoverLooped: Bool
+        var autoFetchCount: Int
+    }
+
+    private var memoryKey: String { "home.\(navColumn.memoryKey).\(feedMode.rawValue)" }
+
+    private func saveSnapshot() {
+        guard !items.isEmpty else { return }
+        ViewMemory.shared.save(Snapshot(items: items, cursor: cursor,
+                                        cursorWithFriends: cursorWithFriends,
+                                        cursorBestOf: cursorBestOf, cursorForYou: cursorForYou,
+                                        whyReasons: whyReasons, discoverLooped: discoverLooped,
+                                        autoFetchCount: autoFetchCount),
+                               for: memoryKey)
+    }
+
+    /// Puts back this feed's posts and cursors. False when there's nothing to put back.
+    private func restoreSnapshot() -> Bool {
+        guard let snap = ViewMemory.shared.restore(Snapshot.self, for: memoryKey),
+              !snap.items.isEmpty else { return false }
+        items = snap.items
+        cursor = snap.cursor; cursorWithFriends = snap.cursorWithFriends
+        cursorBestOf = snap.cursorBestOf; cursorForYou = snap.cursorForYou
+        whyReasons = snap.whyReasons
+        discoverLooped = snap.discoverLooped
+        autoFetchCount = snap.autoFetchCount
+        return true
+    }
+
     /// Headline and deck per feed, in Ben's voice (§13).
     private var feedMasthead: (headline: String, deck: String) {
         switch feedMode {
@@ -277,6 +319,7 @@ struct FeedView: View {
             set: { mode in
                 guard mode != feedMode else { return }
                 Haptics.selection()
+                saveSnapshot()   // keep this feed's place before leaving it
                 feedMode = mode
                 items = []
                 whyReasons.removeAll()
@@ -285,7 +328,7 @@ struct FeedView: View {
                 autoFetchCount = 0
                 loadGeneration += 1
                 isLoading = false
-                Task { await loadFeed() }
+                if !restoreSnapshot() { Task { await loadFeed() } }
             }
         )) {
             ForEach(AppStore.FeedMode.allCases, id: \.self) { mode in

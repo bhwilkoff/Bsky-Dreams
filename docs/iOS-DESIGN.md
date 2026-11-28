@@ -62,6 +62,20 @@ Tab bar = the first four + More (`AppTab.phoneTabs`); the rest are sidebar
 places at regular width and rows in More at compact width (`AppTab.sidebarPlaces`).
 Go anywhere with `store.select(_:)`, which knows where a destination lives.
 
+1.8 **Every view remembers where you were.** Leaving a view and coming back (another
+tab, a place in More, the open Duo's columns, opening or closing the Duo, Following →
+Trending and back) returns you to the same content at the same spot. A view that loads a
+list saves a snapshot of it (items + cursors) in `ViewMemory.shared` under a key naming
+the view, its column (`navColumn.memoryKey`) and its mode, restores it instead of
+reloading, and keeps its scroll spot with `.nbRemembersScroll(key, ready:)` (items in a
+`.scrollTargetLayout()` with String ids). New content comes from pull to refresh, never
+from coming back. Each tab's open conversation in the Duo's right pane is put away with
+the tab and returns with it. TV picks up the same video at the same moment. Memory lasts
+for the app's life only (cleared on sign-out); after a relaunch, fresh is right. Owner
+(2026-11-28): "better remember where you were when you switch different views."
+Never reload in `.task`/`.onAppear` without checking for content first: both fire again
+on every return.
+
 ---
 
 ## 2. The Four Required Feature States
@@ -115,6 +129,26 @@ both makes links nearly invisible in dark mode.
 
 3.2 **Semantic colors are reserved.** Lime and coral carry the offline/error
 meanings above. Don't repurpose them for decoration.
+
+3.3 **One accent, and grounds that don't fight it** (colour audit 2026-11-28, the Human
+Shaped method; `tools/color_audit.py` measures it). Owner: "make sure the colors are well
+designed and do not clash."
+- **Grounds stay near neutral** (OKLCH chroma ≤ ~0.02) and lean, faintly, toward the
+  accent's own hue (`nbDarkNeutral`): never a fixed tinted ground. A ground near-opposite
+  its accent on the wheel reads as a clash at any contrast (the old navy dark card sat
+  113–162° from Coral, Orange, Lime, Pink and Teal).
+- **Links, mentions and hashtags are the accent** (`nbLinkColor` = `nbAccentLegible`),
+  never a second fixed blue/teal beside it.
+- **Accent as text is always `nbAccentLegible`**: the accent moved toward black or white
+  only as far as WCAG 4.5:1 on white / 7.5:1 on the dark card (≈ APCA Lc 60). Raw
+  `nbAccent` is for fills only.
+- **Text tones pass AA everywhere**: secondary ≥ APCA Lc 70, tertiary (time, metadata
+  only) ≥ WCAG 5:1. Check APCA as well as WCAG for small text.
+- **A colour means one thing.** Liked = the accent, everywhere (TV too). Reposted =
+  `nbRepost` (lime, darkened to #4A7300 in light mode where lime is 1.5:1). Reply depth =
+  the accent fading by level, not a rainbow. Follows = neutral grey. The hint banner keeps
+  its own blue box AND blue ink. Data visualisation (Analytics, Constellation) may use its
+  own categorical colours.
 
 ---
 
@@ -182,7 +216,46 @@ wrong image in recycled `Lazy*` cells.
 `.frame(maxWidth: .infinity, minHeight: H, maxHeight: H)` then `.clipped()`.
 `scaledToFill()` without a width constraint overflows the column bounds.
 
-7.3 `CachedImage.clearCache()` backs the Settings "Clear Image Cache" action.
+7.3 `CachedImage.clearCache()` backs the Settings "Clear Image Cache" action. The
+decoded cache is keyed by URL AND requested size: keyed by URL alone, whichever surface
+decoded an image first won, and a 200pt thumb showed soft in a full-width post.
+
+7.4 **Post media takes its own shape, on every surface** (owner, 2026-11-28: "Every
+image and video should display well on every surface"). All in `ImageGridView.swift`;
+Gallery uses `ImageGridView` too.
+- **The frame IS the media's shape** (`AspectBox`, a Layout), from the aspect ratio the
+  API sends (or, for a single image without one, the decoded image's): reserved before
+  the pixels arrive, so nothing jumps on load or on play. Between 1:2 and 3:1
+  (`MediaAspect.clamp`); taller is cropped from the top, wider from the centre; the
+  lightbox has the whole thing.
+- **Height is capped by the column you're in** (`\.nbColumnHeight`, measured with the
+  width by `.nbColumnWidthReader()`): two thirds of it in a post, a third in a quote,
+  four fifths in Gallery (`MediaAspect.maxHeight`). A tall photo, video or GIF that hits
+  the cap gets NARROWER at its own shape (`shrinks: true`) and sits centred. Never a
+  full-width box with blurred or black bands: a first pass did that and a screenshot
+  became a sliver between two blurs (owner, device).
+- **Link, article and YouTube images keep the card's full width** (1.91:1, 16:9) and crop
+  at their cap (`shrinks: false`): the words under them are full width.
+- **Bluesky's arrangements** for 2–4 images (side by side; one tall + two stacked; 2×2),
+  centre-cropped cells decoded at the size a cell can show.
+- **ALT** badge on described images (tap shows the description over the image);
+  **GIF** badge on GIFs. VoiceOver reads the description and "Image 2 of 3".
+- **GIFs** (Klipy/Tenor/Giphy external embeds) take their `ww`/`hh` shape and loop; tap
+  pauses. **Videos marked `presentation: "gif"`** (an uploaded GIF) loop silently in
+  place (`LoopingVideoView`, muted), never behind a play button. Reduce Motion starts
+  both paused.
+- **A `CachedImage` must always draw something** (a colour while loading): one whose
+  loading branch is empty never runs its load. Backdrops and fills go in an overlay of
+  `Color.clear`, so a scaled-to-fill image can't stretch the stack it's in.
+
+7.5 **Articles are tiles** (owner, 2026-11-28: "article previews show correctly as a well
+designed tile"). One design wherever a link appears (posts, conversations, Reader; a
+compact row inside a quoted post): `ArticleImage` at 1.91:1, full width; the site as an
+accent kicker (`ArticleKicker`, Syne small caps); the headline in the reading face; one
+or two lines of description. A real picture fills the image; a logo or small square
+(≤ 1.3:1 or under 400px wide: what sites without a share image send) is shown whole,
+centred on a soft wash of its own colours, never cropped to a strip. No image, or one
+that fails: the site's initial (`SiteInitial`) stands in so the tile is still a tile.
 
 ---
 
@@ -518,7 +591,11 @@ SYSTEM with rules, not decoration. Owner chose **magazine typography**.
 13.1 **Magazine typography.** Personality is typographic. `NBMasthead` = `NBKicker`
 (accent rule + Syne small caps: the place, and the mode) + Syne headline (≤ 6 words) +
 serif deck (one sentence, Ben's voice). One per screen, at the top of the content,
-scrolling away with it; never sticky. Used on Home (per feed), Reader, Gallery,
+scrolling away with it; never sticky. **Shown once:** the first time a place (or Home
+feed) is opened, then never again; the bar title carries the name after that
+(`NBMastheadMemory`; Settings → Reset All Tips brings them back). Owner (2026-11-28):
+"get rid of the header text like 'where the talk is' or at least not have it appear
+after the first time you use the app." Used on Home (per feed), Reader, Gallery,
 Notifications, Saved; the Duo's empty pane is a cover built from the same parts.
 Counts that matter are `NBStat` (big Syne numeral + small caps label): profile stats,
 the conversation's replies/reposts/likes.

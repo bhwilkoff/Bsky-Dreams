@@ -98,7 +98,11 @@ struct ReaderView: View {
                 let descriptor = FetchDescriptor<SeenPost>()
                 seenURISet = Set((try? modelContext.fetch(descriptor))?.map { $0.uri } ?? [])
             }
-            await load()
+            // Coming back to Reader used to reload page one and drop you at the top.
+            // Load once; after that, put back what was here (§1.8). Pull down for new.
+            if !hasLoaded {
+                if restoreSnapshot() { hasLoaded = true } else { await load() }
+            }
             #if DEBUG
             // Device-test door: open the first article (see DebugLaunchDoors, AppStore.swift).
             if ProcessInfo.processInfo.environment["BSKY_OPEN_FIRST_ARTICLE"] != nil, navColumn == .primary {
@@ -180,8 +184,13 @@ struct ReaderView: View {
                         .padding()
                 }
             }
+            .scrollTargetLayout()
             .nbReadableWidth()
         }
+        .nbRemembersScroll(memoryKey, ready: !articlesWithCards.isEmpty)
+        .onChange(of: articles.count) { _, _ in saveSnapshot() }
+        .onChange(of: readURLs) { _, _ in saveSnapshot() }
+        .onDisappear { saveSnapshot() }
         .scrollIndicators(.hidden)
         .refreshable {
             // Re-sync seen set from SwiftData so cloud-merged posts are respected
@@ -226,6 +235,36 @@ struct ReaderView: View {
         }
         .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Where you were (§1.8)
+
+    private struct Snapshot {
+        var articles: [PostView]
+        var timelineCursor, discoverCursor, newsCursor: String?
+        var readURLs: Set<String>
+        var autoFetchCount: Int
+    }
+    private var memoryKey: String { "reader.\(navColumn.memoryKey)" }
+
+    private func saveSnapshot() {
+        guard !articles.isEmpty else { return }
+        ViewMemory.shared.save(Snapshot(articles: articles, timelineCursor: timelineCursor,
+                                        discoverCursor: discoverCursor, newsCursor: newsCursor,
+                                        readURLs: readURLs, autoFetchCount: autoFetchCount),
+                               for: memoryKey)
+    }
+
+    private func restoreSnapshot() -> Bool {
+        guard let snap = ViewMemory.shared.restore(Snapshot.self, for: memoryKey),
+              !snap.articles.isEmpty else { return false }
+        articles = snap.articles
+        timelineCursor = snap.timelineCursor
+        discoverCursor = snap.discoverCursor
+        newsCursor = snap.newsCursor
+        readURLs = snap.readURLs
+        autoFetchCount = snap.autoFetchCount
+        return true
     }
 
     private func load(loadMore: Bool = false) async {
@@ -371,14 +410,9 @@ struct ArticleCardView: View {
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 0) {
                     if let thumb = card.thumb, let url = URL(string: thumb) {
-                        CachedImage(url: url, maxPixelSize: 500) { phase in
-                            switch phase {
-                            case .success(let img): img.resizable().scaledToFill()
-                            default: Color.nbBorder.opacity(0.3)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 180)
-                        .clipped()
+                        // The same article image as every link tile (§7.5): a picture
+                        // fills the share-image shape; a logo sits whole on its own colours.
+                        ArticleImage(url: url, maxHeight: 300)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -432,7 +466,7 @@ struct ArticleCardView: View {
                         .font(.inter(12))
                         .lineLimit(1)
                         .fixedSize()
-                        .foregroundStyle(isReposted ? Color.nbLime : Color.nbTextSecondary)
+                        .foregroundStyle(isReposted ? Color.nbRepost : Color.nbTextSecondary)
                 }
                 .buttonStyle(.plain)
                     .accessibilityLabel(isReposted ? "Undo repost, \(repostCount) reposts" : "Repost, \(repostCount) reposts")

@@ -74,7 +74,16 @@ struct SearchView: View {
             }
         }
         .onAppear {
+            if navColumn == .primary, store.pendingChannelQuery != nil {
+                // handled below: a channel tap always runs its search
+            } else if query.isEmpty, restoreSnapshot() {
+                // Rebuilt (second column, More): back to the same search and results (§1.8).
+                return
+            }
             if !initialQuery.isEmpty {
+                // Only the first time: onAppear fires again on coming Back from a post,
+                // and re-searching then threw away the results and your place in them.
+                guard query.isEmpty else { return }
                 query = initialQuery
                 performSearch()
             } else if navColumn == .primary, let q = store.pendingChannelQuery {
@@ -295,8 +304,13 @@ struct SearchView: View {
                     }
                 }
             }
+            .scrollTargetLayout()
             .nbReadableWidth()
         }
+        .nbRemembersScroll("\(memoryKey).\(mode.rawValue).\(sort).\(query)",
+                           ready: !posts.isEmpty || !actors.isEmpty)
+        .onChange(of: posts.count) { _, _ in saveSnapshot() }
+        .onChange(of: actors.count) { _, _ in saveSnapshot() }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .refreshable { performSearch() }
@@ -341,6 +355,34 @@ struct SearchView: View {
         }
         .padding(12)
         .background(Color.nbBorder.opacity(0.2))
+    }
+
+    // MARK: Where you were (§1.8)
+
+    private struct Snapshot {
+        var query: String
+        var mode: AppStore.SearchMode
+        var sort: String
+        var posts: [PostView]
+        var actors: [ActorProfile]
+        var cursor: String?
+    }
+    private var memoryKey: String {
+        "search.\(navColumn.memoryKey)" + (initialQuery.isEmpty ? "" : ".\(initialQuery)")
+    }
+
+    private func saveSnapshot() {
+        guard !query.isEmpty, !posts.isEmpty || !actors.isEmpty else { return }
+        ViewMemory.shared.save(Snapshot(query: query, mode: mode, sort: sort, posts: posts,
+                                        actors: actors, cursor: cursor), for: memoryKey)
+    }
+
+    private func restoreSnapshot() -> Bool {
+        guard let snap = ViewMemory.shared.restore(Snapshot.self, for: memoryKey),
+              !snap.posts.isEmpty || !snap.actors.isEmpty else { return false }
+        query = snap.query; mode = snap.mode; sort = snap.sort
+        posts = snap.posts; actors = snap.actors; cursor = snap.cursor
+        return true
     }
 
     private func performSearch() {

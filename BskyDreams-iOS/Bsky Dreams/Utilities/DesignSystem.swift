@@ -20,8 +20,59 @@ extension Color {
     static var nbAccentLegible: Color {
         Color(UIColor { traits in
             let hex = UserDefaults.standard.string(forKey: "nb_accent_color_hex") ?? "#0047FF"
-            let base = UIColor(Color(hex: hex))
-            return traits.userInterfaceStyle == .dark ? base.nbLightened(by: 0.28) : base
+            return nbLegible(UIColor(Color(hex: hex)), dark: traits.userInterfaceStyle == .dark)
+        })
+    }
+
+    /// The accent moved toward black (light mode) or white (dark mode) only as far as it
+    /// takes to read as text: WCAG 4.5:1 on white; 7.5:1 on the dark card (≈ APCA Lc 60,
+    /// since dark grounds need more). Colour audit, 2026-11-28: as a foreground, Lime was
+    /// 1.5:1 on white, Orange and Teal 2.2:1, Coral 3.1:1; dark Blue was Lc 36. Mixing
+    /// with black or white keeps the hue (checked: within 1.3° in OKLCH for all seven).
+    static func nbLegible(_ base: UIColor, dark: Bool) -> UIColor {
+        let ground = dark ? UIColor(red: 0.11, green: 0.114, blue: 0.125, alpha: 1) : .white
+        let target: CGFloat = dark ? 7.5 : 4.5
+        var t: CGFloat = 0
+        var c = base
+        while nbContrast(c, ground) < target && t < 1 {
+            t += 0.02
+            c = dark ? base.nbLightened(by: t) : base.nbDarkened(by: t)
+        }
+        return c
+    }
+
+    /// WCAG 2 contrast ratio.
+    static func nbContrast(_ a: UIColor, _ b: UIColor) -> CGFloat {
+        func lum(_ c: UIColor) -> CGFloat {
+            var r: CGFloat = 0, g: CGFloat = 0, bl: CGFloat = 0, al: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &bl, alpha: &al)
+            func lin(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(bl)
+        }
+        let x = lum(a), y = lum(b)
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    /// Dark-mode neutrals take a breath of the accent's own hue instead of a fixed navy.
+    /// Colour audit, 2026-11-28 (the Human Shaped method): the dark card was navy (OKLCH
+    /// chroma 0.049 at hue 261), so Coral, Orange, Lime, Pink and Teal sat 113–162° from
+    /// their own ground, near opposite: the case that reads as a clash at any contrast.
+    /// Grounds now stay near neutral (chroma ≤ 0.02) on the accent's side of the wheel.
+    fileprivate static func nbDarkNeutral(_ base: (CGFloat, CGFloat, CGFloat), tint: CGFloat) -> UIColor {
+        let hex = UserDefaults.standard.string(forKey: "nb_accent_color_hex") ?? "#0047FF"
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(Color(hex: hex)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return UIColor(red: base.0 + (r - base.0) * tint, green: base.1 + (g - base.1) * tint,
+                       blue: base.2 + (b - base.2) * tint, alpha: 1)
+    }
+
+    /// "Reposted": a legible green-lime. Lime itself is 1.5:1 on white (invisible); the
+    /// dark shade keeps the hue. Lime stays for fills and dark mode.
+    static var nbRepost: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.722, green: 0.878, blue: 0.290, alpha: 1)   // #B8E04A
+                : UIColor(red: 0.290, green: 0.451, blue: 0.0, alpha: 1)     // #4A7300, 5.6:1
         })
     }
     static let nbBlue    = Color(hex: "#0047FF")  // Electric blue — links, mentions
@@ -43,7 +94,7 @@ extension Color {
     static var nbWhite: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.10, green: 0.16, blue: 0.25, alpha: 1)  // #1A2840 card surface
+                ? Color.nbDarkNeutral((0.110, 0.114, 0.125), tint: 0.035)  // ≈ #1C1D20 + accent
                 : UIColor.white
         })
     }
@@ -60,10 +111,7 @@ extension Color {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
             UIColor(Color(hex: hex)).getRed(&r, green: &g, blue: &b, alpha: &a)
             if traits.userInterfaceStyle == .dark {
-                let base: (CGFloat, CGFloat, CGFloat) = (0.05, 0.07, 0.11)
-                let t: CGFloat = 0.07
-                return UIColor(red: base.0 + (r - base.0) * t, green: base.1 + (g - base.1) * t,
-                               blue: base.2 + (b - base.2) * t, alpha: 1)
+                return Color.nbDarkNeutral((0.059, 0.063, 0.071), tint: 0.05)  // ≈ #0F1012 + accent
             }
             let t: CGFloat = 0.06
             return UIColor(red: 1 - (1 - r) * t, green: 1 - (1 - g) * t, blue: 1 - (1 - b) * t, alpha: 1)
@@ -75,7 +123,7 @@ extension Color {
     static var nbTextSecondary: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.545, green: 0.627, blue: 0.710, alpha: 1)  // #8BA0B5
+                ? UIColor(red: 0.761, green: 0.780, blue: 0.804, alpha: 1)  // #C2C7CD, Lc 70 (was #8BA0B5, Lc 46)
                 : UIColor(red: 0.353, green: 0.353, blue: 0.353, alpha: 1)  // #5A5A5A
         })
     }
@@ -85,8 +133,8 @@ extension Color {
     static var nbTextTertiary: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.427, green: 0.518, blue: 0.600, alpha: 1)  // #6D8499
-                : UIColor(red: 0.478, green: 0.478, blue: 0.478, alpha: 1)  // #7A7A7A
+                ? UIColor(red: 0.604, green: 0.627, blue: 0.655, alpha: 1)  // #9AA0A7, 6.3:1 (was 3.8:1)
+                : UIColor(red: 0.420, green: 0.420, blue: 0.420, alpha: 1)  // #6B6B6B, 5.3:1 (was 4.3:1)
         })
     }
 
@@ -94,7 +142,7 @@ extension Color {
     static var nbBorder: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.251, green: 0.333, blue: 0.439, alpha: 1)  // #405570 visible slate
+                ? UIColor(red: 0.227, green: 0.239, blue: 0.259, alpha: 1)  // #3A3D42 neutral (was navy)
                 : UIColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)     // #E0E0E0
         })
     }
@@ -104,18 +152,17 @@ extension Color {
     static var nbShadowColor: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.25, green: 0.35, blue: 0.47, alpha: 1)  // #405578 for button shadows
+                ? UIColor(red: 0.227, green: 0.239, blue: 0.259, alpha: 1)  // #3A3D42 neutral
                 : UIColor(red: 0.04, green: 0.04, blue: 0.04, alpha: 1)  // #0A0A0A
         })
     }
 
     /// Link text in post bodies. Light: #0047FF (nbBlue). Dark: #5DB8D0 (muted teal — readable on #1A2840).
+    /// Links, mentions, hashtags: the person's accent, legible. Was a fixed blue (light)
+    /// and teal (dark) whatever the accent: with Coral, Orange or Pink chosen, links sat
+    /// 131–177° from the accent, two loud hues fighting in every post (audit 2026-11-28).
     static var nbLinkColor: Color {
-        Color(UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.365, green: 0.722, blue: 0.816, alpha: 1)  // #5DB8D0 muted teal
-                : UIColor(red: 0.00,  green: 0.278, blue: 1.00,  alpha: 1)  // #0047FF electric blue
-        })
+        nbAccentLegible
     }
 
     /// Received DM message bubble background.
@@ -123,8 +170,8 @@ extension Color {
     static var nbMessageBubble: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.141, green: 0.188, blue: 0.251, alpha: 1)  // #243040
-                : UIColor(red: 0.910, green: 0.933, blue: 0.957, alpha: 1)  // #E8EEF4
+                ? Color.nbDarkNeutral((0.149, 0.157, 0.173), tint: 0.04)   // ≈ #26282C + accent (was navy)
+                : UIColor(red: 0.925, green: 0.929, blue: 0.937, alpha: 1)  // #ECEDEF neutral
         })
     }
 
@@ -133,7 +180,7 @@ extension Color {
     static var nbHeatmapZero: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.118, green: 0.176, blue: 0.251, alpha: 1)  // #1E2D40
+                ? UIColor(red: 0.137, green: 0.141, blue: 0.157, alpha: 1)  // #232428 neutral
                 : UIColor(red: 0.922, green: 0.929, blue: 0.941, alpha: 1)  // #EBEDF0
         })
     }
@@ -312,6 +359,14 @@ struct DiagonalStripeBackground: View {
 extension UIColor {
     /// Returns a copy lightened toward white by `amount` (0…1). Used for dark-mode
     /// accent legibility (see `Color.nbAccentLegible`).
+    /// Toward black by `amount` (0…1): keeps the hue (the light-mode legible accent).
+    func nbDarkened(by amount: CGFloat) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard getRed(&r, green: &g, blue: &b, alpha: &a) else { return self }
+        let k = 1 - max(0, min(1, amount))
+        return UIColor(red: r * k, green: g * k, blue: b * k, alpha: a)
+    }
+
     func nbLightened(by amount: CGFloat) -> UIColor {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         guard getRed(&r, green: &g, blue: &b, alpha: &a) else { return self }
@@ -572,6 +627,7 @@ final class HintsManager {
     func resetAll() {
         dismissed.removeAll()
         UserDefaults.standard.removeObject(forKey: key)
+        NBMastheadMemory.reset()   // the once-only screen headers come back too
     }
 }
 
@@ -587,7 +643,10 @@ struct HintBanner: View {
         if hints.isVisible(id) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: icon)
-                    .foregroundStyle(Color.nbLinkColor)
+                    // The hint's own blue (its box is blue), not the accent (§2.2).
+                    .foregroundStyle(Color(UIColor { t in
+                        Color.nbLegible(UIColor(Color.nbBlue), dark: t.userInterfaceStyle == .dark)
+                    }))
                     .accessibilityHidden(true)
                 Text(text)
                     .font(.inter(13))
@@ -628,16 +687,25 @@ struct HintBanner: View {
 // decodes/downsamples OFF the main actor, and re-checks the URL after every await.
 
 /// Thread-safe (NSCache is documented thread-safe) shared decoded-image cache.
-nonisolated(unsafe) private let nbImageCache: NSCache<NSURL, UIImage> = {
-    let c = NSCache<NSURL, UIImage>()
+nonisolated(unsafe) private let nbImageCache: NSCache<NSString, UIImage> = {
+    let c = NSCache<NSString, UIImage>()
     c.countLimit = 600
     c.totalCostLimit = 60 * 1024 * 1024   // ~60 MB of decoded bitmaps
     return c
 }()
 
 enum NBImageLoader {
-    /// Synchronous cache peek for the exact URL — lets the view render instantly on a hit.
-    static func cached(_ url: URL) -> UIImage? { nbImageCache.object(forKey: url as NSURL) }
+    /// Synchronous cache peek for the exact URL AND size — lets the view render instantly
+    /// on a hit. Keyed by size too: a URL was keyed alone, so whichever surface decoded it
+    /// first won, and a 200pt grid thumb (or a 120pt palette sample) showed up soft in a
+    /// full-width post that asked for 800 (owner: media looked blurry, 2026-11-28).
+    static func cached(_ url: URL, maxPixel: CGFloat? = nil) -> UIImage? {
+        nbImageCache.object(forKey: key(url, maxPixel))
+    }
+
+    nonisolated static func key(_ url: URL, _ maxPixel: CGFloat?) -> NSString {
+        "\(url.absoluteString)|\(Int(maxPixel ?? 0))" as NSString
+    }
 
     /// Empties the in-memory decoded-image cache and the shared URL response cache.
     /// Exposed to Settings → "Clear Image Cache".
@@ -651,8 +719,9 @@ enum NBImageLoader {
     /// `scale` is the view's `displayScale` — never `UIScreen.main.scale`, which is
     /// ambiguous on a two-display device (iPhone Duo) and slated for deprecation.
     static func load(_ url: URL, maxPixel: CGFloat?, scale: CGFloat) async -> UIImage? {
-        if let hit = cached(url) { return hit }
+        if let hit = cached(url, maxPixel: maxPixel) { return hit }
         guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+        let cacheKey = key(url, maxPixel)
         return await Task.detached(priority: .utility) { () -> UIImage? in
             let image: UIImage?
             if let maxPixel, let downsampled = NBImageLoader.downsample(data, maxPixel: maxPixel * scale) {
@@ -662,7 +731,7 @@ enum NBImageLoader {
             }
             if let image {
                 let cost = Int(image.size.width * image.size.height * image.scale * image.scale * 4)
-                nbImageCache.setObject(image, forKey: url as NSURL, cost: cost)
+                nbImageCache.setObject(image, forKey: cacheKey, cost: cost)
             }
             return image
         }.value
@@ -707,7 +776,7 @@ struct CachedImage<Content: View>: View {
         self.maxPixelSize = maxPixelSize
         self.content = content
         // Seed synchronously from cache so a cache hit renders on first frame (no flash).
-        if let url, let hit = NBImageLoader.cached(url) {
+        if let url, let hit = NBImageLoader.cached(url, maxPixel: maxPixelSize) {
             _phase = State(initialValue: .success(Image(uiImage: hit)))
         }
     }
@@ -719,7 +788,7 @@ struct CachedImage<Content: View>: View {
 
     private func reload() async {
         guard let url else { phase = .failure; return }
-        if case .success = phase, NBImageLoader.cached(url) != nil { return }
+        if case .success = phase, NBImageLoader.cached(url, maxPixel: maxPixelSize) != nil { return }
         let target = url
         if let img = await NBImageLoader.load(url, maxPixel: maxPixelSize, scale: displayScale) {
             guard target == url else { return }   // parameter changed mid-flight (fast scroll)
@@ -877,7 +946,15 @@ extension EnvironmentValues {
         get { self[NBColumnWidthKey.self] }
         set { self[NBColumnWidthKey.self] = newValue }
     }
+    /// The measured height of that column (0 = unknown). Media caps its height by it, so
+    /// a tall photo never fills more of the screen than it should (iOS-DESIGN §7.4).
+    var nbColumnHeight: CGFloat {
+        get { self[NBColumnHeightKey.self] }
+        set { self[NBColumnHeightKey.self] = newValue }
+    }
 }
+
+private struct NBColumnHeightKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 
 /// The reading size for a column: phone-width columns keep the base; the open Duo's wide
 /// columns (One Column, landscape) step up so lines aren't tiny and endless.
@@ -903,11 +980,12 @@ private struct NBReadingFont: ViewModifier {
 }
 
 private struct NBColumnWidthReader: ViewModifier {
-    @State private var width: CGFloat = 0
+    @State private var size: CGSize = .zero
     func body(content: Content) -> some View {
         content
-            .environment(\.nbColumnWidth, width)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .environment(\.nbColumnWidth, size.width)
+            .environment(\.nbColumnHeight, size.height)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
     }
 }
 
@@ -1237,9 +1315,26 @@ struct NBMasthead: View {
     @Environment(\.nbColumnWidth) private var columnWidth
     @Environment(\.nbReadingSerif) private var serif
 
+    /// Shown the first time a place is opened, then never again (owner, 2026-11-28: "get
+    /// rid of the header text like 'where the talk is' or at least not have it appear
+    /// after the first time you use the app"). It stays for the rest of that launch so it
+    /// doesn't vanish under you; Settings → Reset All Tips brings them back.
     var body: some View {
+        Group {
+            if NBMastheadMemory.shouldShow(kicker) {
+                content
+            } else {
+                // No masthead: the bar carries the screen's name instead (§13.11).
+                Color.clear.frame(height: 0)
+                    .onAppear { onVisibleChange?(false) }
+            }
+        }
+        .onAppear { NBMastheadMemory.markShown(kicker) }
+    }
+
+    private var content: some View {
         let wide = columnWidth >= 560
-        VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
             NBKicker(text: kicker)
             Text(headline)
                 .font(.syne(wide ? 38 : 30))
@@ -1258,6 +1353,31 @@ struct NBMasthead: View {
         .padding(.top, 10)
         .padding(.bottom, 6)
         .onScrollVisibilityChange(threshold: 0.35) { visible in onVisibleChange?(visible) }
+    }
+}
+
+/// Which mastheads have been seen (per kicker, so each Home feed gets its own once).
+@MainActor
+enum NBMastheadMemory {
+    private static let key = "nb.mastheads.seen"
+    private static var shownThisLaunch: Set<String> = []
+
+    static func shouldShow(_ kicker: String) -> Bool {
+        if shownThisLaunch.contains(kicker) { return true }
+        return !(UserDefaults.standard.stringArray(forKey: key) ?? []).contains(kicker)
+    }
+
+    static func markShown(_ kicker: String) {
+        var seen = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        guard !seen.contains(kicker) else { return }
+        shownThisLaunch.insert(kicker)
+        seen.insert(kicker)
+        UserDefaults.standard.set(Array(seen), forKey: key)
+    }
+
+    static func reset() {
+        UserDefaults.standard.removeObject(forKey: key)
+        shownThisLaunch.removeAll()
     }
 }
 

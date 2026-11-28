@@ -110,4 +110,88 @@ final class DuoInteractionTests: XCTestCase {
         let gifs = app.descendants(matching: .any).matching(identifier: "gif").count
         print("[DuoTest] gif elements now: \(gifs)")
     }
+
+    /// Place memory (iOS-DESIGN §1.8): scroll Home, go to another view and to another feed,
+    /// come back; the same posts should be on screen.
+    func testHomeRemembersPlace() throws {
+        let app = launch(["BSKY_START_VIEW": "home", "BSKY_SECOND_COLUMN": "single"])
+        sleep(10)
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<4 { scroll.swipeUp(); sleep(1) }
+        sleep(2)
+        report(app, "home-scrolled")
+        print("[DuoTest] home scrolled top labels: \(topLabels(app))")
+        // Another view, then back.
+        tapTab(app, "Search"); sleep(3); report(app, "away-search")
+        tapTab(app, "Home"); sleep(3)
+        report(app, "home-after-search")
+        print("[DuoTest] home after Search top labels: \(topLabels(app))")
+        // Another feed, then back. The picker scrolled away, so return to it with the logo.
+        for _ in 0..<12 { scroll.swipeDown() }; sleep(2)
+        print("[DuoTest] conversations at top: \(topLabels(app))")
+        for _ in 0..<3 { scroll.swipeUp(); sleep(1) }
+        sleep(2)
+        print("[DuoTest] conversations scrolled again: \(topLabels(app))")
+        for _ in 0..<12 { scroll.swipeDown() }; sleep(2)
+        app.buttons["Trending"].firstMatch.tap(); sleep(6); report(app, "trending")
+        print("[DuoTest] trending: \(topLabels(app))")
+        app.buttons["Conversations"].firstMatch.tap(); sleep(3)
+        report(app, "home-after-trending")
+        print("[DuoTest] conversations after Trending top labels: \(topLabels(app))")
+    }
+
+    /// Media shapes: a search full of pictures and videos, scrolled.
+    func testMediaShapes() throws {
+        for q in ["photo", "video", "gif"] {
+            let app = launch(["BSKY_SEARCH_QUERY": q, "BSKY_SECOND_COLUMN": "single"])
+            sleep(10)
+            report(app, "media-\(q)-0")
+            let scroll = app.scrollViews.firstMatch
+            for i in 1...4 { scroll.swipeUp(); sleep(6); report(app, "media-\(q)-\(i)") }
+            app.terminate()
+        }
+    }
+
+    private func tapTab(_ app: XCUIApplication, _ name: String) {
+        let b = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        if b.waitForExistence(timeout: 5) { b.tap() } else { print("[DuoTest] no tab \(name)") }
+    }
+
+    private func topLabels(_ app: XCUIApplication) -> [String] {
+        app.staticTexts.allElementsBoundByIndex.prefix(60)
+            .filter { $0.frame.minY > 0 && $0.frame.minY < 1000 && $0.label.hasPrefix("@") }
+            .map { "\($0.label)@\(Int($0.frame.minY))" }
+    }
+
+    /// A 9:16 video in a post: shown whole over its blur, play button centred.
+    func testVerticalVideo() throws {
+        let app = launch(["BSKY_OPEN_POST": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3myi2ihquwk26"])
+        sleep(12)
+        let views = app.scrollViews.allElementsBoundByIndex
+        print("[DuoTest] scroll views: \(views.map { $0.frame })")
+        if let left = views.min(by: { $0.frame.minX < $1.frame.minX }) { left.swipeUp(velocity: .slow) }
+        sleep(10)
+        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play video")).firstMatch
+        print("[DuoTest] play button exists=\(play.exists) frame=\(play.frame)")
+        if play.exists { play.tap(); sleep(10) }
+    }
+
+    /// Scroll a surface slowly so every kind of media passes by (captured from outside).
+    func testScrollSurfaces() throws {
+        for view in ["home", "gallery", "reader"] {
+            let app = launch(["BSKY_START_VIEW": view])
+            sleep(10)
+            let scroll = app.scrollViews.firstMatch
+            for _ in 0..<7 { scroll.swipeUp(velocity: .slow); sleep(4) }
+            app.terminate()
+        }
+    }
+
+    /// Second launch: Home without its masthead; a scroll past tall media.
+    func testHomeSecondLaunch() throws {
+        let app = launch(["BSKY_START_VIEW": "home"])
+        sleep(10)
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<5 { scroll.swipeUp(velocity: .slow); sleep(4) }
+    }
 }

@@ -1671,7 +1671,7 @@ struct StreamView: View {
             }
             if let t = scene.video?.thumbnail, let u = URL(string: t) { urls.append((u, streamMediaMaxPixel)) }
             if let t = scene.link?.thumb, let u = URL(string: t) { urls.append((u, streamMediaMaxPixel)) }
-            for (url, px) in urls where NBImageLoader.cached(url) == nil {
+            for (url, px) in urls where NBImageLoader.cached(url, maxPixel: px) == nil {
                 Task { _ = await NBImageLoader.load(url, maxPixel: px, scale: scale) }
             }
             loadPalette(scene, scale: scale)

@@ -1180,3 +1180,120 @@ into an animated UIImage in a UIImageView, cached by URL. Verified on the iPhone
 list of Klipy GIF posts (`domain:static.klipy.com`), scrolling down and back:
 `DuoInteractionTests/testGifsInList`. Also 2026-11-16: the GitHub default branch was a stale
 `claude/…` branch; it is now `main`, like the other repos.
+
+---
+
+## [iOS] Media in its own shape; every view remembers where you were
+*2026-11-28*
+
+Owner: *"improve the way that images, videos, gifs, and other media display … Also, I'd
+like the app to better remember where you were when you switch different views (from
+stream to home, etc.)."* Rules: iOS-DESIGN §1.8, §7.3, §7.4.
+
+**Media — what was wrong:** every embed had a fixed height (single image 100–480 fit,
+grids 140/180, GIF 220 in black, video ≤300 then a fixed 300 player, link 160), so space
+was wrong until the image loaded, playing a video jumped, vertical video and tall photos
+were cropped to strips, and GIFs sat letterboxed. Grid cells decoded at 200pt (soft at
+3x). The decoded-image cache was keyed by URL only, so a small decode from one surface
+(grid, palette sampler) was served to a large one. The API already sends `aspectRatio`
+for images and videos, and Klipy/Tenor GIF URLs carry `ww`/`hh`, so layout can be exact
+up front. **Chosen:** `AspectBox` (a Layout: width offered → height from aspect, capped)
+everywhere; whole-media-over-its-own-blur for shapes outside 4:5–3:1 (rather than
+cropping, which hides what the author posted, or black bars); Bluesky's own 2/3/4
+arrangements so a post looks as its author saw it; ALT/GIF badges; tap-to-pause GIFs;
+`presentation: "gif"` videos loop silently (field verified in third-party lexicon
+bindings; official lexicon not re-checked). Cache key now URL + size. Rejected: muted
+autoplay for every video in feeds (one AVPlayer per cell in a lazy list, and the app's
+values favour reading over passive watching; TV is the place for that).
+
+**Place memory — what was wrong:** views keep state in `@State`, which dies whenever the
+view is rebuilt: places opened from More (every iPhone), sidebar places on Duo
+open/close, the second column on every left-column change. And some views threw their
+place away even when alive: Reader reloaded page one in `.task` on every return; the
+feed picker discarded Following when you looked at Trending; a #hashtag search re-ran on
+coming Back from a post; TV started its video over on every appear; the Duo's right pane
+was closed on every tab switch. **Chosen:** `ViewMemory.shared` (in-memory snapshots +
+scroll anchors keyed by view·column·mode) restored instead of reloading;
+`.nbRemembersScroll` on `scrollPosition(id:)`; parked detail panes per tab. Wired into
+Home, Gallery, Reader, Search and TV. Notifications already merges new items into what
+it has, so it was left as is. Rejected: moving every view's state into `AppStore`
+(observable, so every snapshot write would re-render observers; and a much bigger
+change); persisting to disk (after a relaunch, fresh content is the better default).
+
+**Verified on the Duo's inner display** (`DuoInteractionTests` testHomeRemembersPlace /
+testMediaShapes / testVerticalVideo, screenshots via `devicectl capture --display-unique-id`
+because XCTest's own screenshots come back black on the Duo): Home → Search → Home lands
+on the same post at the same y; Conversations → Trending → Conversations restores the
+same posts; single photos whole with ALT; Klipy GIFs at their own shape; Bluesky's
+`presentation: "gif"` videos (2800×1610 and 381×800) loop with the GIF badge; a 9:16
+video's poster is 244×434pt centred in its 4:5 frame, plays without a layout jump.
+Two bugs found on device and fixed: (1) a `CachedImage` whose loading branch draws
+nothing never runs its `.task`, so the video poster never loaded; always draw a
+`Color.clear`. (2) A scaled-to-fill backdrop reports its filled size and stretched its
+ZStack, pushing the poster and play button off centre; backdrops live in an overlay of
+`Color.clear`. Not checked: GIF-videos and the person's music (muted, by design);
+More-hosted places on the closed Duo (outer display can't be driven by machine).
+
+**Update 2026-11-28 — media takes its own shape; mastheads once.** Owner, after the first
+pass: *"Are you noticing how different aspect ratios aren't working well in the feed?
+Every image and video should display well on every surface."* Device captures of Home,
+Gallery and Reader showed why: the first pass framed anything taller than 4:5 in a
+full-width 4:5 box over a blur of itself, at a fixed 560pt cap, so a tall screenshot was
+a narrow strip of unreadable text between two blurred bands taking most of the screen;
+Gallery still had its own code (200pt grid decodes, three pictures in a 2×2 with an empty
+cell, no height limit on a single picture) and Reader cropped every article image to a
+180pt strip. **Chosen:** the frame is the media's own shape (1:2 to 3:1); the height cap
+comes from the measured column (2/3 in a post, 1/3 in a quote, 4/5 in Gallery); media that
+hits the cap shrinks in WIDTH and sits centred (Bluesky's and Ivory's approach); link and
+article images stay full width; Gallery uses `ImageGridView`. Rejected: keeping the blur
+bands (they read as filler and made the media small), and cropping tall photos to a fixed
+shape (hides what the author posted). Also: *"get rid of the header text like 'where the
+talk is' or at least not have it appear after the first time"*: mastheads show once per
+place (per Home feed), then the bar title takes over; Reset All Tips restores them.
+Verified on the Duo: tall screenshots and vertical video at their shape and centred;
+Gallery and Reader whole; Home's masthead absent on the second launch.
+
+---
+
+## [iOS] Article tiles; colour audit (the Human Shaped method)
+*2026-11-28*
+
+**Article tiles.** Owner: *"ensure that the article previews show correctly as a well
+designed tile. The idea is that all media is well displayed across all surfaces."* Link
+cards cropped whatever image a site sent to 1.91:1, so sites that send a square logo
+showed an unreadable strip of its middle; links without an image were a bare line of text;
+quoted links were a domain chip; the Reader had its own card. Now one tile (iOS-DESIGN
+§7.5) with `ArticleImage` deciding picture (fill) vs logo (whole, on a wash of its own
+colours) from the decoded image. Verified on the Duo: a square Wikipedia logo whole and
+centred; GitHub's 2:1 card filled; Reader tiles.
+
+**Colour audit.** Owner: *"do a color audit using the skills we pioneered in the Human
+Shaped app/repo. I need to make sure the colors are well designed and do not clash."*
+Method from Human Shaped (DECISIONS "A green-black ground in dark mode"): measure grounds in
+OKLCH, check each ground's hue against each accent, and check text with APCA as well as
+WCAG. Findings, all seven accents × light/dark (`tools/color_audit.py`):
+1. **Dark grounds were navy** (card #1A2840, chroma 0.049 at hue 261; border, bubble,
+   heatmap and grey text all navy too). Coral, Orange, Lime, Pink and Teal sat 113–162°
+   from their own ground: the near-opposite case Human Shaped found reads as a clash
+   whatever the contrast. Now neutral graphite leaning faintly toward the accent's hue
+   (chroma 0.006–0.019, within 40° of the accent).
+2. **Accent text was unreadable for half the accents in light mode**: `nbAccentLegible`
+   returned the raw accent, so Lime was 1.5:1 on white, Orange and Teal 2.2:1, Coral 3.1:1;
+   dark Blue was APCA Lc 36. Now moved toward black/white just to WCAG 4.5:1 (light) /
+   7.5:1 on the dark card; hue kept within 1.3°.
+3. **Links were a second fixed hue** (blue light, teal dark) regardless of accent: with
+   Coral, Orange or Pink they sat 131–177° from it in every post. Now the accent.
+4. **Grey text**: dark secondary was Lc 46 and dark tertiary 3.8:1 (fails AA); light
+   tertiary 4.3:1 (fails AA). Now Lc 70 / 6.4:1 / 5.3:1.
+5. **Colours with two meanings or none**: reposted was lime text (1.5:1 on white; now
+   `nbRepost`); reply depth cycled all eight brand colours (now the accent fading); like
+   and follow badges were both blue with the default accent (follow now grey); TV's liked
+   heart was a fixed pink while every other heart is the accent (now the accent); compose
+   used fixed blue for its tools (now the accent); the hint icon had become the accent
+   inside a blue box (now the box's blue).
+Rejected: dropping the accent choice to one brand colour (the choice is the person's), and
+tinting dark grounds more strongly with the accent (above chroma ~0.02 the ground starts
+competing with the content). Not changed: Stream's looks (its own themed palettes),
+Analytics and Constellation (categorical data colours), the semantic banners (§2.2).
+Verified on the Duo in dark mode: Home, Search, Notifications, Reader. Light mode checked
+by measurement only.
