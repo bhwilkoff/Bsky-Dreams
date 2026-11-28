@@ -176,6 +176,7 @@ struct AnalyticsView: View {
                 Task { await load(actor: searchActor.trimmingCharacters(in: .whitespaces)) }
             }
             .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Color.nbOnAccent)   // white failed on light accents
             .tint(Color.nbAccent)
             .disabled(!canLoad)
 
@@ -422,7 +423,7 @@ struct AnalyticsView: View {
 
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Color.nbBlack.opacity(0.2))
+                            .foregroundStyle(Color.nbTextTertiary)
                     }
                     .padding(.vertical, 6)
                 }

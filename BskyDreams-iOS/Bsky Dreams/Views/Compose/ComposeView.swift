@@ -223,17 +223,15 @@ struct ComposeView: View {
 
             characterCounter
 
-            Text(isUploadingVideo ? "Processing..." : isPosting ? "Posting..." : "POST")
-                .font(.syne(13, weight: .bold))
-                .tracking(1)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(canPost ? Color.nbAccent : Color.nbAccent.opacity(0.4))
-                .nbBorder()
+            Text(isUploadingVideo ? "Processing…" : isPosting ? "Posting…" : "Post")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(canPost ? Color.nbOnAccent : Color.nbTextSecondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 7)
+                .background(canPost ? Color.nbAccent : Color.nbBorder.opacity(0.6), in: Capsule())
                 .contentShape(Rectangle())
                 .onTapGesture { if canPost && !isPosting { post() } }
-                .accessibilityLabel(isPosting ? "Posting" : "POST")
+                .accessibilityLabel(isPosting ? "Posting" : "Post")
                 .accessibilityAddTraits(.isButton)
         }
         .padding(.horizontal, 16)
@@ -271,7 +269,7 @@ struct ComposeView: View {
                 matching: .images
             ) {
                 Image(systemName: "photo")
-                    .foregroundStyle((images.count >= 4 || composeVideo != nil) ? Color.nbBorder : Color.nbAccentLegible)
+                    .foregroundStyle((images.count >= 4 || composeVideo != nil) ? Color.nbTextTertiary : Color.nbAccentLegible)
             }
             .disabled(images.count >= 4 || composeVideo != nil)
             .accessibilityLabel("Attach image")
@@ -282,7 +280,7 @@ struct ComposeView: View {
                 matching: .videos
             ) {
                 Image(systemName: "film")
-                    .foregroundStyle((!images.isEmpty || composeVideo != nil) ? Color.nbBorder : Color.nbAccentLegible)
+                    .foregroundStyle((!images.isEmpty || composeVideo != nil) ? Color.nbTextTertiary : Color.nbAccentLegible)
             }
             .disabled(!images.isEmpty || composeVideo != nil)
             .accessibilityLabel("Attach video")
@@ -357,6 +355,7 @@ struct ComposeView: View {
                 Task { await fetchLinkPreview() }
             }
             .font(.inter(14, weight: .semibold))
+            .foregroundStyle(Color.nbOnAccent)   // was the system tint: blue on the blue fill
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Color.nbAccent)

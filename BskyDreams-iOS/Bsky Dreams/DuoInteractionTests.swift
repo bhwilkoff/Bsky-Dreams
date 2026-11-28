@@ -41,6 +41,7 @@ final class DuoInteractionTests: XCTestCase {
         let field = app.textFields["Message..."]
         print("[DuoTest] chat field exists=\(field.exists)")
         XCTAssertTrue(field.exists, "Tapping a chat row should open the chat")
+        sleep(10)   // held open for an outside capture (dark-text audit)
     }
 
     /// Messages: switch between chats (pane layout, then One Column).

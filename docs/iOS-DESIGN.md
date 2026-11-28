@@ -144,6 +144,12 @@ designed and do not clash."
   `nbAccent` is for fills only.
 - **Text tones pass AA everywhere**: secondary ≥ APCA Lc 70, tertiary (time, metadata
   only) ≥ WCAG 5:1. Check APCA as well as WCAG for small text.
+- **Text on a coloured fill is `nbOnAccent` / `nbLabel(on:)`** (black or white by measured
+  contrast). Never `.white` (fails on Lime, Orange, Teal), never `nbWhite` or `nbBlack` as
+  ink on a fill: they flip with the mode (`nbWhite` is the DARK card in dark mode, so it put
+  near-black on blue; `nbBlack` is near-white, so it put white on lime). Disabled controls
+  get their own readable pair (`nbTextSecondary` on a faint fill), not system dimming of the
+  enabled colours. Dim text is `nbTextTertiary`, never `nbBorder` or a low-opacity ink.
 - **A colour means one thing.** Liked = the accent, everywhere (TV too). Reposted =
   `nbRepost` (lime, darkened to #4A7300 in light mode where lime is 1.5:1). Reply depth =
   the accent fading by level, not a rainbow. Follows = neutral grey. The hint banner keeps
@@ -656,6 +662,7 @@ under the post).
 
 ## Anti-Patterns (never)
 
+- ❌ `.white`, `nbWhite` or `nbBlack` as the ink on an accent or lime fill — use `nbOnAccent` / `nbLabel(on:)` (§3.3).
 - ❌ Bare `catch {}` that only logs — always surface `NBErrorBanner` + `Haptics.error`.
 - ❌ `fullScreenCover(isPresented:)` + separate `@State` data arrays — use `item:`.
 - ❌ Bare `.custom(_, size:)` custom fonts — always `relativeTo:`.

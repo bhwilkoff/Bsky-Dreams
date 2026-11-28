@@ -770,6 +770,7 @@ private struct SelectedNodePanel: View {
                     Label("View Profile", systemImage: "person").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Color.nbOnAccent)   // white failed on light accents
                 .tint(Color.nbAccent)
             }
             .padding(.horizontal, 16)

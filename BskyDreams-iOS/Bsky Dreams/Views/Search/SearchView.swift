@@ -117,12 +117,14 @@ struct SearchView: View {
                         performSearch()
                     } label: {
                         HStack(spacing: 4) {
+                            let active = query == channel.query
+                            // On the lime of the active chip, fixed ink: nbBlack is near-white in dark.
                             Text("#")
                                 .font(.syne(11, weight: .bold))
-                                .foregroundStyle(Color.nbLinkColor)
+                                .foregroundStyle(active ? Color.nbLabel(on: .nbLime) : Color.nbLinkColor)
                             Text(channel.name)
                                 .font(.inter(13, weight: .semibold))
-                                .foregroundStyle(Color.nbBlack)
+                                .foregroundStyle(active ? Color.nbLabel(on: .nbLime) : Color.nbBlack)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)

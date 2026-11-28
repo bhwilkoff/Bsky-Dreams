@@ -649,19 +649,19 @@ struct InlineReplyView: View {
                     .font(.inter(10))
                     .foregroundStyle(remaining < 0 ? .red : Color.nbTextSecondary)
             }
-            Button(isPosting ? "…" : "POST") {
+            // Disabled has its own readable pair; the system's dimming of white on the
+            // grey fill was dark on dark (audit 2026-11-28).
+            Button(isPosting ? "Posting…" : "Post") {
                 Task { await submitReply() }
             }
             .buttonStyle(.plain)
-            .font(.syne(12, weight: .bold))
-            .tracking(0.5)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(canPost ? Color.nbAccent : Color.nbBorder)
-            .nbBorder()
-            .nbShadow(size: 2)
-            .disabled(!canPost)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(canPost ? Color.nbOnAccent : Color.nbTextSecondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(canPost ? Color.nbAccent : Color.nbBorder.opacity(0.6), in: Capsule())
+            .allowsHitTesting(canPost)
+            .accessibilityAddTraits(canPost ? [] : .isStaticText)
         }
     }
 
@@ -674,7 +674,7 @@ struct InlineReplyView: View {
             ) {
                 Image(systemName: "photo")
                     .font(.system(size: 15))
-                    .foregroundStyle(images.count >= 4 ? Color.nbBorder : Color.nbAccentLegible)
+                    .foregroundStyle(images.count >= 4 ? Color.nbTextTertiary : Color.nbAccentLegible)
             }
             .disabled(images.count >= 4)
             Button { showGifPicker = true } label: {

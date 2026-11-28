@@ -110,7 +110,7 @@ struct DMsView: View {
                         Spacer()
                         Text("\(requests.count)")
                             .font(.inter(11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.nbOnAccent)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Color.nbAccent)
@@ -288,7 +288,7 @@ struct ConversationRowView: View {
                     if conversation.unreadCount > 0 {
                         Text("\(conversation.unreadCount)")
                             .font(.inter(11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.nbOnAccent)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Color.nbAccent)
@@ -529,7 +529,7 @@ struct ChatView: View {
             Button(action: sendMessage) {
                 Image(systemName: "arrow.up.circle.fill")
                     .font(.system(size: 32))
-                    .foregroundStyle(canSend ? Color.nbAccentLegible : Color.nbBorder)
+                    .foregroundStyle(canSend ? Color.nbAccentLegible : Color.nbTextTertiary)
             }
             .disabled(!canSend)
             .accessibilityLabel("Send message")
@@ -577,7 +577,7 @@ struct ChatView: View {
                         Text(value).scaledSystemFont(12)
                         Text("\(group.count)")
                             .font(.inter(11, weight: .bold))
-                            .foregroundStyle(mine ? Color.nbWhite : Color.nbBlack)
+                            .foregroundStyle(mine ? Color.nbOnAccent : Color.nbBlack)
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
@@ -866,7 +866,7 @@ struct MessageBubbleView: View {
                 } else {
                     Text(message.text ?? "")
                         .scaledSystemFont(15)    // system font for emoji fallback
-                        .foregroundStyle(isOwn ? Color.white : Color.nbBlack)
+                        .foregroundStyle(isOwn ? Color.nbOnAccent : Color.nbBlack)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                         .background(isOwn ? Color.nbAccent : Color.nbMessageBubble)
@@ -1067,7 +1067,7 @@ struct NewConversationView: View {
                     else {
                         Image(systemName: "arrow.right")
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Color.nbWhite)
+                            .foregroundStyle(Color.nbOnAccent)
                     }
                 }
                 .frame(width: 44, height: 44)
@@ -1430,7 +1430,7 @@ struct GroupSheetView: View {
                         ShareLink(item: url) {
                             Label("Share", systemImage: "square.and.arrow.up")
                                 .font(.syne(13, weight: .bold))
-                                .foregroundStyle(Color.nbWhite)
+                                .foregroundStyle(Color.nbOnAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                                 .background(Color.nbAccent)

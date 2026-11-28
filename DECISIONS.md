@@ -1342,3 +1342,16 @@ re-shot.
   treats empty as missing (also Stream quotes, Constellation labels).
 Not done: the sign-in screen (seen only signed out; not restyled blind); posting, liking and
 replying were not exercised (they would act on the owner's real account).
+
+**Update 2026-11-28 — dark text on dark grounds.** Owner: *"There are still instances of dark
+text showing on dark backgrounds. Make sure all of those are solved for too."* Searched by
+cause, then checked on the Duo in dark mode: (1) `nbWhite` used as ink on accent fills (it
+is the dark card colour in dark mode): your own chat bubbles, DM badges, the join-link and
+new-chat buttons; (2) `.white` on accent fills, unreadable on light accents: Stream setup,
+compose and reply Post buttons, prominent buttons; (3) a button with no ink on an accent
+fill took the system tint (compose's link "Add": blue on blue); (4) disabled controls in
+`nbBorder` (#3A3D42 on the dark card) or system-dimmed white on grey (the reply box's Post);
+(5) `nbBlack` (near-white in dark) on lime: the offline banner and the active channel chip;
+(6) the raw accent as text in Timeline's empty state; raw coral as the error banner's icon.
+All now go through `nbOnAccent` / `nbLabel(on:)` or the legible tones (iOS-DESIGN §3.3).
+Verified: a chat (white on blue), the reply box, Stream, TV, Settings.

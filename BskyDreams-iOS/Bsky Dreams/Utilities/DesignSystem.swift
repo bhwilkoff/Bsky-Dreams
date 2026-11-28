@@ -465,6 +465,7 @@ struct NBEmptyState: View {
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Color.nbOnAccent)   // white failed on light accents
                     .tint(Color.nbAccent)
             }
         }
@@ -490,7 +491,10 @@ struct NBErrorBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Color(hex: "#FF5C35"))
+                // Coral as ink, legible on either ground (raw coral is 3.1:1 on white).
+                .foregroundStyle(Color(UIColor { t in
+                    Color.nbLegible(UIColor(Color(hex: "#FF5C35")), dark: t.userInterfaceStyle == .dark)
+                }))
                 .accessibilityHidden(true)
             Text(message)
                 .font(.inter(13))
@@ -533,7 +537,7 @@ struct NBOfflineBanner: View {
             Text("You're offline. Showing what was already here.")
                 .font(.inter(12, weight: .medium))
         }
-        .foregroundStyle(Color.nbBlack)
+        .foregroundStyle(Color.nbLabel(on: .nbLime))   // fixed ink on lime, both modes
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
@@ -862,6 +866,12 @@ extension Color {
     /// Near-black OR white, whichever contrasts more with `fill`. Black on the iOS
     /// DEFAULT accent #0047FF is ~3.35:1 (fails AA); white is ~6.3:1. Lime/coral/teal
     /// accents keep black. Use for any text/icon sitting on an accent-colored fill.
+    /// Text or icons on an accent fill: near-black or white by measured contrast, so it
+    /// reads on every accent in both modes. `.white` failed on Lime, Orange and Teal, and
+    /// `nbWhite` is the DARK card colour in dark mode, so it put near-black on blue
+    /// (dark-text audit 2026-11-28).
+    static var nbOnAccent: Color { nbLabel(on: .nbAccent) }
+
     static func nbLabel(on fill: Color) -> Color {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(fill).getRed(&r, green: &g, blue: &b, alpha: &a)

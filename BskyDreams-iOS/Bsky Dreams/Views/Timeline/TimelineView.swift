@@ -400,7 +400,7 @@ struct TimelineScrubberView: View {
                     .opacity(0.5)
                 Image(systemName: "chart.xyaxis.line")
                     .font(.system(size: 52, weight: .ultraLight))
-                    .foregroundStyle(Color.nbAccent.opacity(0.6))
+                    .foregroundStyle(Color.nbAccentLegible.opacity(0.8))
             }
             .frame(width: 110, height: 110)
             .nbBorder()
