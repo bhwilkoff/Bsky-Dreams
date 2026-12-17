@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support — Bsky Dreams</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent:     #FF5C35;
+            --blue:       #0047FF;
+            --lime:       #B8E04A;
+            --black:      #0A0A0A;
+            --white:      #FFFFFF;
+            --bg:         #FFFDF8;
+            --border:     #E0E0E0;
+            --shadow:     3px 3px 0 var(--black);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            line-height: 1.7;
+            background: var(--bg);
+            color: var(--black);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        header {
+            background: var(--white);
+            border-bottom: 3px solid var(--black);
+            padding: 0 24px;
+        }
+
+        .header-inner {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px 0;
+        }
+
+        .logo-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .logo-cloud {
+            width: 36px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .logo-wordmark {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--black);
+        }
+
+        /* ── Hero ── */
+        .hero {
+            background: var(--blue);
+            border-bottom: 3px solid var(--black);
+            padding: 40px 24px;
+        }
+
+        .hero-inner {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: clamp(28px, 5vw, 40px);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--white);
+            margin-bottom: 8px;
+        }
+
+        .hero .updated {
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            color: rgba(255,255,255,0.85);
+            font-weight: 600;
+        }
+
+        /* ── Main ── */
+        main {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 48px 24px 80px;
+        }
+
+        /* ── Summary card ── */
+        .summary-card {
+            background: var(--lime);
+            border: 3px solid var(--black);
+            box-shadow: var(--shadow);
+            padding: 24px 28px;
+            margin-bottom: 48px;
+        }
+
+        .summary-card h2 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            color: var(--black);
+        }
+
+        .summary-card ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .summary-card li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .summary-card li::before {
+            content: "✓";
+            font-weight: 800;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* ── Sections ── */
+        section {
+            margin-bottom: 48px;
+        }
+
+        section h2 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--black);
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--black);
+            margin-bottom: 20px;
+        }
+
+        section h3 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--black);
+            margin: 24px 0 8px;
+        }
+
+        p {
+            margin-bottom: 14px;
+            color: #222;
+        }
+
+        p:last-child { margin-bottom: 0; }
+
+        ul, ol {
+            padding-left: 20px;
+            margin-bottom: 14px;
+        }
+
+        li { margin-bottom: 6px; }
+
+        a {
+            color: var(--blue);
+            text-decoration: underline;
+        }
+
+        /* ── Data table ── */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0 24px;
+            font-size: 14px;
+        }
+
+        .data-table th {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--black);
+            color: var(--white);
+            border: 2px solid var(--black);
+        }
+
+        .data-table td {
+            padding: 10px 12px;
+            border: 2px solid var(--black);
+            background: var(--white);
+            vertical-align: top;
+        }
+
+        .data-table tr:nth-child(even) td {
+            background: #f9f9f9;
+        }
+
+        .yes { color: #1a7a1a; font-weight: 600; }
+        .no  { color: #888;    font-weight: 600; }
+
+        /* ── Callout box ── */
+        .callout {
+            background: var(--white);
+            border: 3px solid var(--black);
+            box-shadow: var(--shadow);
+            padding: 20px 24px;
+            margin: 20px 0;
+        }
+
+        .callout.accent {
+            border-left: 6px solid var(--accent);
+        }
+
+        .callout p { margin: 0; }
+
+        /* ── Footer ── */
+        footer {
+            background: var(--black);
+            color: var(--white);
+            text-align: center;
+            padding: 28px 24px;
+            font-size: 13px;
+        }
+
+        footer a { color: var(--lime); }
+
+        /* ── Responsive ── */
+        @media (max-width: 600px) {
+            .data-table { font-size: 12px; }
+            .data-table th, .data-table td { padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+    <div class="header-inner">
+        <a class="logo-link" href="https://bskydreams.com">
+            <svg class="logo-cloud" viewBox="0 0 80 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M66 44H14C8.5 44 4 39.5 4 34C4 28.8 8.1 24.5 13.3 24.1C12.5 22.5 12 20.8 12 19C12 12.4 17.4 7 24 7C26.5 7 28.8 7.8 30.7 9.1C33.3 5.4 37.6 3 42.5 3C50.5 3 57 9.5 57 17.5C57 18.2 56.9 18.9 56.8 19.6C57.2 19.5 57.6 19.5 58 19.5C62.4 19.5 66 23.1 66 27.5V44Z" fill="#0047FF"/>
+                <path d="M66 44H14C8.5 44 4 39.5 4 34C4 28.8 8.1 24.5 13.3 24.1C12.5 22.5 12 20.8 12 19C12 12.4 17.4 7 24 7C26.5 7 28.8 7.8 30.7 9.1C33.3 5.4 37.6 3 42.5 3C50.5 3 57 9.5 57 17.5C57 18.2 56.9 18.9 56.8 19.6C57.2 19.5 57.6 19.5 58 19.5C62.4 19.5 66 23.1 66 27.5V44Z" stroke="#0A0A0A" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+            <span class="logo-wordmark">Bsky Dreams</span>
+        </a>
+    </div>
+</header>
+
+<!-- Hero -->
+<div class="hero">
+    <div class="hero-inner">
+        <h1>Support</h1>
+        <p class="updated">Help for the web app and the iOS app</p>
+    </div>
+</div>
+
+<!-- Main -->
+<main>
+    <section>
+        <h2>Write to us</h2>
+        <p>The quickest way to reach a person is email: <a href="mailto:support@bskydreams.com">support@bskydreams.com</a>. It helps to say where you use Bsky Dreams (the web app, or the iOS app on an iPhone or iPad), what you were doing, and what happened instead.</p>
+        <p>If you would rather not use email, you can also message <a href="https://bsky.app/profile/laserdiscleftist.bsky.social">@laserdiscleftist.bsky.social</a> on Bluesky, or open an issue on <a href="https://github.com/bhwilkoff/Bsky-Dreams/issues">GitHub</a>. Anything you write in a GitHub issue or a public post is public, so keep your handle details and any password out of it.</p>
+    </section>
+
+    <section>
+        <h2>Where Bsky Dreams runs</h2>
+        <ul>
+            <li><strong>Web:</strong> <a href="https://bskydreams.com">bskydreams.com</a>, in any browser, with nothing to install.</li>
+            <li><strong>iOS:</strong> the App Store app, for iPhone and iPad, with a layout made for iPhone Duo.</li>
+        </ul>
+        <p>Both work the same way and use the same kind of login.</p>
+    </section>
+
+    <section>
+        <h2>Signing in</h2>
+        <p>Bsky Dreams signs in with an App Password, not your main Bluesky password. To make one:</p>
+        <ol>
+            <li>Sign in at <a href="https://bsky.app">bsky.app</a>.</li>
+            <li>Open Settings, then Privacy and Security, then App Passwords.</li>
+            <li>Add an App Password, and copy it.</li>
+            <li>In Bsky Dreams, enter your Bluesky handle and that App Password.</li>
+        </ol>
+        <p>If sign-in fails, check that you used the App Password and not your main password, and that the handle is spelled the way Bluesky shows it. If an App Password is ever exposed, delete it in the same place on Bluesky, which cuts off Bsky Dreams without touching your account.</p>
+    </section>
+
+    <section>
+        <h2>Signing out and clearing what the app kept</h2>
+        <ul>
+            <li><strong>Web:</strong> choose Sign out. In Settings, "Forget saved login" removes the handle and App Password the app saved in your browser. Clearing this site's data in your browser removes everything else, including saved searches and seen posts.</li>
+            <li><strong>iOS:</strong> choose Log Out in Settings. "Clear Seen Posts" clears your viewing history. Deleting the app removes its saved login and on-device data.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Your data, and deleting it</h2>
+        <p>Bsky Dreams has no accounts of its own and no server that holds your information, so there is no Bsky Dreams account to delete. The <a href="/privacy/">privacy policy</a> lists everything the app stores and every service it contacts, and the steps above remove what is on your device.</p>
+        <p>While you are signed in, your preferences and seen-post history are also saved as two collections in your own Bluesky repository (<code>app.bsky-dreams.prefs</code> and <code>app.bsky-dreams.seen</code>). The app has no button to delete them, and we cannot reach your repository, so removing them takes an AT Protocol tool. If you would like help, write to us and we will work through it with you.</p>
+    </section>
+
+    <section>
+        <h2>What belongs to Bluesky</h2>
+        <p>Your Bluesky account, its password, blocks, mutes, moderation, and anything you posted are managed by Bluesky, and Bluesky's own help is the place for problems with the network itself. Bsky Dreams is an independent app and is not affiliated with Bluesky Social, PBC.</p>
+    </section>
+
+    <section>
+        <h2>An article won't open in the reader</h2>
+        <p>The reader fetches the article's page, and some sites refuse. If it will not load, open the article in your browser, or use the Archive option in the reader.</p>
+    </section>
+
+    <section>
+        <h2>About</h2>
+        <p>Bsky Dreams is made by Ben Wilkoff, who makes other apps too. You can see them <a href="https://learningischange.com/portfolio/apps/">here</a>.</p>
+    </section>
+</main>
+
+<footer>
+    <p>© 2026 Learning is Change &nbsp;·&nbsp; <a href="https://bskydreams.com">bskydreams.com</a> &nbsp;·&nbsp; <a href="mailto:support@bskydreams.com">support@bskydreams.com</a></p>
+</footer>
+
+</body>
+</html>
