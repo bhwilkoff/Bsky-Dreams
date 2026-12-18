@@ -27,7 +27,7 @@ Existing text, quoted unchanged, for him to keep or reject: the opening of `docs
 | Real screenshots in the repository | Yes: `docs/appstore/screenshots/duo` and `docs/appstore/screenshots/iphone` |
 | Short video, 15 to 30 seconds | None |
 | Store listing text current | Yes: `docs/appstore/` (live 1.51, November 29, 2026, per the fleet strategy) |
-| Support and privacy pages | Rewritten, and a support page added, in the `fleet/public-pages` pull request. Wait for that to merge, and for support@bskydreams.com to receive mail, before promoting. The App Store Support URL still points at GitHub issues until the owner changes it |
+| Support and privacy pages | Live at https://bskydreams.com/support/ and https://bskydreams.com/privacy/ since December 18, 2026, with `support@bskydreams.com` set up; no test message has been sent. The App Store support URL still points at GitHub issues until the next release |
 | Release not yet announced | 1.51 (November 29, 2026). Announce, or record "not announced, on purpose", under Announced below |
 
 ## Channels and their rules
