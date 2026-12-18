@@ -777,10 +777,10 @@ struct SettingsView: View {
             Section {
                 LabeledContent("Version",
                                value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown")
-                externalLinkRow(title: "Privacy Policy", url: "https://bskydreams.com/privacy")
+                externalLinkRow(title: "Privacy Policy", url: "https://bskydreams.com/privacy/")
                 externalLinkRow(title: "Web App", url: "https://bskydreams.com")
                 externalLinkRow(title: "Ben on Bluesky", url: "https://bsky.app/profile/laserdiscleftist.bsky.social")
-                externalLinkRow(title: "Contact Support", url: "mailto:ben@bskydreams.com")
+                externalLinkRow(title: "Contact Support", url: "mailto:support@bskydreams.com")
             } header: {
                 Text("About")
             } footer: {

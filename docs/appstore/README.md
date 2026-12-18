@@ -14,8 +14,8 @@ The source of truth for what's in App Store Connect. Edit here, then push with t
 | Keywords | `keywords.txt` (≤100 chars) |
 | What's New (1.50) | `whats-new.txt` |
 | Marketing URL | https://bskydreams.com |
-| Support URL | https://github.com/bhwilkoff/Bsky-Dreams/issues |
-| Privacy URL | https://bskydreams.com/privacy |
+| Support URL | https://bskydreams.com/support/ |
+| Privacy URL | https://bskydreams.com/privacy/ |
 
 ## Screenshots
 

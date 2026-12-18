@@ -441,7 +441,7 @@ bsky.app → Settings → App Passwords
 **Promotional Text** (170 chars max, can be updated without a new review):
 `The most powerful Bluesky client for iPhone. Advanced search, video feed, network visualization, and full AT Protocol support.`
 
-**Support URL:** `https://github.com/bhwilkoff/Bsky-Dreams/issues` (or bskydreams.com)
+**Support URL:** `https://bskydreams.com/support/`
 
 ---
 
@@ -769,7 +769,7 @@ bsky.app → Settings → App Passwords
 
 #### D5 — Support URL
 - **What it is:** A required URL where users can get help. Shown on the listing and used by Apple's review team.
-- **Enter:** `https://bskydreams.com` or `https://github.com/bhwilkoff/Bsky-Dreams/issues`
+- **Enter:** `https://bskydreams.com/support/`
 - **Must be a live, reachable URL** — Apple checks this during review.
 
 #### D6 — Marketing URL
