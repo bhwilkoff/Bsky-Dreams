@@ -1180,3 +1180,25 @@ into an animated UIImage in a UIImageView, cached by URL. Verified on the iPhone
 list of Klipy GIF posts (`domain:static.klipy.com`), scrolling down and back:
 `DuoInteractionTests/testGifsInList`. Also 2026-11-16: the GitHub default branch was a stale
 `claude/…` branch; it is now `main`, like the other repos.
+
+---
+
+## [All] One contact address and one set of URLs, on bskydreams.com
+*2026-12-18*
+
+Owner: *"We are trying to get everything synced up across all of our apps. Why wouldn't we change
+the app submissions and the other documentation to match our unified approach?"* The contact
+address is support@bskydreams.com, the Support URL is https://bskydreams.com/support/, the Privacy
+URL is https://bskydreams.com/privacy/, and the Marketing URL is https://bskydreams.com. The
+listing source (`docs/appstore/README.md`), the submission guide
+(`BskyDreams-iOS/docs/APP_STORE_GUIDE.md`) and the iOS Settings links (Contact Support, Privacy
+Policy) now say so.
+
+**Why:** the support page and the address exist on the app's own domain, and a listing that sends
+people to GitHub issues asks them for an account to get help.
+
+**How to apply:** a new listing field, guide, or in-app link uses these four values. Read on
+2026-12-18 through the App Store Connect API: live 1.51 still has the GitHub issues Support URL,
+the Privacy URL without its closing slash, and an App Review contact at another bskydreams.com
+address; no version was editable, so all three ride the next release, as does the iOS Settings
+change (no version bump here).
