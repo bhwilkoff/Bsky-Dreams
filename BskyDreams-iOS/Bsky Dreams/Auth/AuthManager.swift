@@ -44,6 +44,7 @@ final class AuthManager {
 
     func logout() {
         session = nil
+        ViewMemory.shared.clear()   // one account's feeds never show for the next
         keychain.deleteSession(key: sessionKey)
         keychain.deleteSession(key: credentialsKey)
     }

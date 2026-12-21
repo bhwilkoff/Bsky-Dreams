@@ -198,9 +198,10 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Banner
             if let banner = profile.banner, let url = URL(string: banner) {
-                AsyncImage(url: url) { img in
-                    img.resizable().scaledToFill()
-                } placeholder: { DiagonalStripeBackground() }
+                CachedImage(url: url, maxPixelSize: 900) { phase in
+                    if case .success(let img) = phase { img.resizable().scaledToFill() }
+                    else { DiagonalStripeBackground() }
+                }
                 .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 120)
                 .clipped()
                 .nbExtendsUnderBars()
@@ -337,17 +338,18 @@ struct ProfileView: View {
 
     private var followButton: some View {
         Button(action: toggleFollow) {
-            Text(isFollowing ? "FOLLOWING" : "FOLLOW")
-                .font(.syne(12, weight: .bold))
-                .tracking(1)
-                .foregroundStyle(isFollowing ? Color.nbBlack : Color.nbWhite)
+            // A capsule in sentence case (§12.4); the caps box with an offset shadow was
+            // the retired style (audit 2026-11-28).
+            Label(isFollowing ? "Following" : "Follow",
+                  systemImage: isFollowing ? "checkmark" : "plus")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isFollowing ? Color.nbBlack : Color.nbLabel(on: .nbAccent))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(isFollowing ? Color.nbWhite : Color.nbAccent)
-                .nbBorder()
-                .nbShadow(size: 3)
+                .background(isFollowing ? Color.nbWhite : Color.nbAccent, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.nbBorder, lineWidth: isFollowing ? 1 : 0))
         }
-        .offset(x: -2, y: -2)
+        .buttonStyle(.plain)
         .confirmationDialog(
             "Unfollow @\(profile?.handle ?? "")?",
             isPresented: $showUnfollowConfirm,

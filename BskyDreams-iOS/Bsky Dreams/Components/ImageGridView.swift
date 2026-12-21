@@ -4,82 +4,277 @@ import AVFoundation
 import Photos
 import WebKit
 
+// MARK: - Media layout (iOS-DESIGN §7.4)
+//
+// Every piece of post media is laid out from its own aspect ratio, which the API sends
+// with the post, so the space is right BEFORE the pixels arrive: no fixed heights, no
+// jump when an image loads, no jump when a video starts. Owner (2026-11-28): "improve the
+// way that images, videos, gifs, and other media display."
+
+enum MediaAspect {
+    /// The frame is the media's own shape between 1:2 and 3:1. Taller (long screenshots)
+    /// is cropped from the top; wider is cropped from the centre; the lightbox has it all.
+    /// (A first pass framed everything taller than 4:5 in a full-width 4:5 box over a blur:
+    /// on device a screenshot became a sliver between two blurry bands, owner 2026-11-28.)
+    static func clamp(_ ratio: CGFloat) -> CGFloat { min(max(ratio, 0.5), 3) }
+
+    static func of(_ r: EmbedImage.AspectRatio?) -> CGFloat? {
+        guard let r, r.width > 0, r.height > 0 else { return nil }
+        return CGFloat(r.width) / CGFloat(r.height)
+    }
+
+    /// The tallest a post's media may be in a column this tall: about two thirds of what
+    /// you can see, so the words around it stay on screen. Fixed fallback when unknown
+    /// (a sheet, a cover).
+    static func maxHeight(column h: CGFloat, share: CGFloat = 0.66, fallback: CGFloat = 520) -> CGFloat {
+        guard h > 100 else { return fallback }
+        return min(max(h * share, 220), 680)
+    }
+}
+
+/// Lays media out at `aspect`. Full width when that fits under `maxHeight`; when it
+/// doesn't and `shrinks` is on (photos, video, GIFs), the height stops at the cap and the
+/// WIDTH follows the shape, so tall media is narrower rather than barred or cropped. With
+/// `shrinks` off (link and article images, grids), the width stays and the cap crops.
+/// A Layout, so nothing is measured after the fact and there's no feedback loop.
+struct AspectBox: Layout {
+    var aspect: CGFloat
+    var maxHeight: CGFloat = .infinity
+    var shrinks: Bool = false
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        var w = proposal.width ?? 340
+        if !w.isFinite { w = 340 }
+        let a = max(aspect, 0.01)
+        let h = w / a
+        if h <= maxHeight { return CGSize(width: w, height: h) }
+        return CGSize(width: shrinks ? maxHeight * a : w, height: maxHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for s in subviews { s.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
+/// A soft, darkened blur of the media itself. Fills the sides of anything shown whole in
+/// a frame of a different shape (tall photos, vertical video), so there are no bars.
+struct MediaBackdrop: View {
+    let url: URL?
+    var body: some View {
+        // In an overlay of Color.clear: a scaled-to-fill image reports its FILLED size,
+        // which stretched the ZStack it sat in and pushed the play button and poster off
+        // centre (seen on device with a 9:16 video). The clear colour takes the frame.
+        Color.clear
+            .overlay {
+                CachedImage(url: url, maxPixelSize: 48) { phase in
+                    if case .success(let img) = phase {
+                        img.resizable().scaledToFill()
+                            .blur(radius: 28)
+                            .overlay(Color.black.opacity(0.18))
+                    } else {
+                        Color.nbBorder.opacity(0.25)
+                    }
+                }
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}
+
+/// A small glass label in a media corner: ALT, GIF.
+struct MediaBadge: View {
+    let text: String
+    var systemImage: String? = nil
+    var body: some View {
+        HStack(spacing: 3) {
+            if let systemImage { Image(systemName: systemImage).font(.system(size: 8, weight: .black)) }
+            Text(text).font(.system(size: 11, weight: .heavy, design: .rounded))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(Color.black.opacity(0.55), in: Capsule())
+        .padding(8)
+    }
+}
+
 struct ImageGridView: View {
     let images: [EmbedImage]
+    /// Share of the column's height the media may take (quoted posts pass less).
+    var heightShare: CGFloat = 0.66
+    /// Rounded frame + hairline. Off where the media is the top of a card (Gallery).
+    var framed = true
     @State private var lightboxIndex: Int? = nil
+    /// A single image with no aspect ratio in the post (older posts): its real shape,
+    /// learned once it has loaded.
+    @State private var measuredAspect: CGFloat? = nil
+    @Environment(\.nbColumnHeight) private var columnHeight
+
+    private let gap: CGFloat = 3
+    private var maxHeight: CGFloat { MediaAspect.maxHeight(column: columnHeight, share: heightShare) }
 
     var body: some View {
-        Group {
-            switch images.count {
-            case 1:
-                singleImage(images[0], index: 0)
-            case 2:
-                HStack(spacing: 2) {
-                    gridImage(images[0], index: 0, height: 180)
-                    gridImage(images[1], index: 1, height: 180)
+        grid
+            .clipShape(RoundedRectangle(cornerRadius: framed ? NBMetrics.corner : 0, style: .continuous))
+            .overlay {
+                if framed {
+                    RoundedRectangle(cornerRadius: NBMetrics.corner, style: .continuous)
+                        .strokeBorder(Color.nbBorder, lineWidth: 1)
                 }
-                .frame(maxWidth: .infinity)
-                .clipped() // belt-and-suspenders: clip the container too
-            case 3:
-                // Three equal-width columns at uniform height
-                HStack(spacing: 2) {
-                    gridImage(images[0], index: 0, height: 140)
-                    gridImage(images[1], index: 1, height: 140)
-                    gridImage(images[2], index: 2, height: 140)
-                }
-                .frame(maxWidth: .infinity)
-                .clipped()
-            default: // 4+
-                VStack(spacing: 2) {
-                    HStack(spacing: 2) {
-                        gridImage(images[0], index: 0, height: 140)
-                        gridImage(images[1], index: 1, height: 140)
-                    }
-                    HStack(spacing: 2) {
-                        gridImage(images[2], index: 2, height: 140)
-                        gridImage(images[3], index: 3, height: 140)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .clipped()
             }
-        }
-        .nbBorder()
-        .fullScreenCover(item: Binding(
-            get: { lightboxIndex.map { LightboxItem(index: $0) } },
-            set: { lightboxIndex = $0?.index }
-        )) { item in
-            LightboxView(images: images, startIndex: item.index)
+            .fullScreenCover(item: Binding(
+                get: { lightboxIndex.map { LightboxItem(index: $0) } },
+                set: { lightboxIndex = $0?.index }
+            )) { item in
+                LightboxView(images: images, startIndex: item.index)
+            }
+    }
+
+    /// Bluesky's own arrangements, so a post looks the way its author saw it: one image
+    /// at its own shape; two side by side; three as one tall plus two stacked; four in a
+    /// grid. A single tall image is narrower, not barred (§7.4).
+    @ViewBuilder
+    private var grid: some View {
+        switch images.count {
+        case 0:
+            EmptyView()
+        case 1:
+            AspectBox(aspect: MediaAspect.clamp(MediaAspect.of(images[0].aspectRatio) ?? measuredAspect ?? 4/3),
+                      maxHeight: maxHeight, shrinks: true) {
+                MediaImageCell(image: images[0], single: true,
+                               onMeasured: MediaAspect.of(images[0].aspectRatio) == nil
+                                   ? { measuredAspect = $0 } : nil) {
+                    lightboxIndex = 0
+                }
+            }
+        case 2:
+            AspectBox(aspect: 2, maxHeight: maxHeight) {
+                HStack(spacing: gap) { cell(0); cell(1) }
+            }
+        case 3:
+            AspectBox(aspect: 3/2, maxHeight: maxHeight) {
+                HStack(spacing: gap) {
+                    cell(0)
+                    VStack(spacing: gap) { cell(1); cell(2) }
+                }
+            }
+        default:
+            AspectBox(aspect: 3/2, maxHeight: maxHeight) {
+                VStack(spacing: gap) {
+                    HStack(spacing: gap) { cell(0); cell(1) }
+                    HStack(spacing: gap) { cell(2); cell(3) }
+                }
+            }
         }
     }
 
-    private func singleImage(_ img: EmbedImage, index: Int) -> some View {
-        RetryAsyncImage(url: URL(string: img.fullsize), contentMode: .fit)
-            .frame(maxWidth: .infinity, minHeight: 100, maxHeight: 480)
-            .clipped()
-            .onTapGesture { lightboxIndex = index }
-    }
-
-    /// Use AsyncImage directly (no RetryAsyncImage wrapper) so .frame() and .clipped() are
-    /// applied directly to AsyncImage — matching GalleryCardView's proven approach.
-    /// The wrapper's animation layer can interfere with clipping of wide landscape images.
-    /// Both maxWidth AND height in a single .frame() call is required before .clipped()
-    /// so scaledToFill knows to fill both dimensions. See DECISIONS.md.
-    private func gridImage(_ img: EmbedImage, index: Int, height: CGFloat) -> some View {
-        CachedImage(url: URL(string: img.thumb), maxPixelSize: 200) { phase in
-            switch phase {
-            case .success(let image): image.resizable().scaledToFill()
-            default: Color.nbBorder.opacity(0.3)
-            }
+    private func cell(_ index: Int) -> some View {
+        MediaImageCell(image: images[index],
+                       position: images.count > 1 ? "Image \(index + 1) of \(images.count)" : nil) {
+            lightboxIndex = index
         }
-        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-        .clipped()
-        .onTapGesture { lightboxIndex = index }
     }
 
     struct LightboxItem: Identifiable {
         var id: Int { index }
         let index: Int
+    }
+}
+
+/// One image in a post. A single image's frame is its own shape, so it fills it exactly
+/// (an image taller than 1:2 is cropped from the top, where a screenshot's start is). In
+/// a grid each cell is filled and cropped from the centre, as every client does. Grid
+/// cells used to decode the thumbnail at 200pt and looked soft at 3x; now they ask for
+/// what a cell can actually show.
+struct MediaImageCell: View {
+    let image: EmbedImage
+    var single = false
+    var position: String? = nil
+    /// Single images without an aspect ratio report their real one once loaded.
+    var onMeasured: ((CGFloat) -> Void)? = nil
+    let onTap: () -> Void
+    @Environment(\.displayScale) private var displayScale
+
+    @State private var showAlt = false
+    @State private var retry = 0
+
+    private var hasAlt: Bool { !image.alt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        Color.clear
+            .overlay {
+                if single {
+                    CachedImage(url: URL(string: image.fullsize), maxPixelSize: 800) { phase in
+                        switch phase {
+                        case .success(let img):
+                            Color.clear.overlay(alignment: .top) {
+                                img.resizable().scaledToFill()
+                            }
+                        case .failure: retryButton
+                        case .empty: Color.nbBorder.opacity(0.25)
+                        }
+                    }
+                    .id(retry)
+                    .task(id: image.fullsize) {
+                        guard let onMeasured, let url = URL(string: image.fullsize),
+                              let ui = await NBImageLoader.load(url, maxPixel: 800, scale: displayScale),
+                              ui.size.height > 0 else { return }
+                        onMeasured(ui.size.width / ui.size.height)
+                    }
+                } else {
+                    CachedImage(url: URL(string: image.thumb), maxPixelSize: 500) { phase in
+                        switch phase {
+                        case .success(let img): img.resizable().scaledToFill()
+                        case .failure: retryButton
+                        case .empty: Color.nbBorder.opacity(0.25)
+                        }
+                    }
+                    .id(retry)
+                }
+            }
+            .clipped()
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onTap)
+            .overlay(alignment: .bottom) {
+                if showAlt {
+                    ScrollView {
+                        Text(image.alt)
+                            .font(.subheadline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                    }
+                    .frame(maxHeight: 140)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(.black.opacity(0.72))
+                    .onTapGesture { showAlt = false }
+                    .transition(.opacity)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if hasAlt && !showAlt {
+                    Button { withAnimation(.easeOut(duration: 0.15)) { showAlt = true } } label: {
+                        MediaBadge(text: "ALT")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show the image description")
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel([position, hasAlt ? image.alt : "Image, no description"]
+                .compactMap { $0 }.joined(separator: ". "))
+            .accessibilityAddTraits([.isImage, .isButton])
+            .accessibilityHint("Opens full screen")
+    }
+
+    private var retryButton: some View {
+        Color.nbBorder.opacity(0.2)
+            .overlay(
+                Button { retry += 1 } label: {
+                    Image(systemName: "arrow.clockwise").foregroundStyle(Color.nbTextTertiary)
+                }
+                .accessibilityLabel("Try loading the image again")
+            )
     }
 }
 
@@ -593,8 +788,14 @@ private final class DismissGestureDelegate: NSObject, UIGestureRecognizerDelegat
 /// that individual post"). Decoded GIFs are cached, so scrolling back is instant.
 struct GifEmbedView: View {
     let url: URL
+    /// The GIF's description (the card title), read to VoiceOver.
+    var alt: String = ""
+    var heightShare: CGFloat = 0.66
+    @Environment(\.nbColumnHeight) private var columnHeight
     @State private var image: UIImage? = nil
     @State private var failed = false
+    @State private var paused = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Strip any query string (e.g. Klipy's `?hh=&ww=&mp4=&webm=` animation params)
     /// so the bare `.gif` file is fetched.
@@ -604,28 +805,78 @@ struct GifEmbedView: View {
         return components?.url ?? url
     }
 
+    /// The GIF's own shape: from the `hh`/`ww` the URL carries (Klipy and Tenor both send
+    /// it), else from the decoded frames. It used to sit in a fixed 220pt black box.
+    private var aspect: CGFloat {
+        if let a = gifAspect(from: url) { return MediaAspect.clamp(a) }
+        if let image, image.size.height > 0 { return MediaAspect.clamp(image.size.width / image.size.height) }
+        return 1
+    }
+
     var body: some View {
-        ZStack {
-            Color.black
-            if let image {
-                AnimatedImageView(image: image)
-            } else if failed {
-                Image(systemName: "photo").foregroundStyle(.secondary)
-            } else {
-                ProgressView().tint(.white)
+        AspectBox(aspect: aspect, maxHeight: MediaAspect.maxHeight(column: columnHeight, share: heightShare),
+                  shrinks: true) {
+            ZStack {
+                Color.nbBorder.opacity(0.2)
+                if let image {
+                    // Capped by height, a GIF is narrower than its box: fill the sides
+                    // with a blur of its first frame, as photos do (seen on device).
+                    Color.clear
+                        .overlay {
+                            Image(uiImage: image.images?.first ?? image)
+                                .resizable().scaledToFill()
+                                .blur(radius: 28)
+                                .overlay(Color.black.opacity(0.18))
+                        }
+                        .clipped()
+                        .accessibilityHidden(true)
+                    AnimatedImageView(image: image, animating: !paused)
+                } else if failed {
+                    Image(systemName: "photo").foregroundStyle(.secondary)
+                } else {
+                    ProgressView()
+                }
             }
         }
-        .accessibilityLabel("Animated GIF")
+        .contentShape(Rectangle())
+        // Tap pauses and plays, as in Bluesky: a looping GIF beside text you're trying to
+        // read is a lot. Reduce Motion starts them paused.
+        .onTapGesture {
+            guard image != nil else { return }
+            paused.toggle()
+            Haptics.selection()
+        }
+        .overlay(alignment: .bottomLeading) {
+            MediaBadge(text: "GIF", systemImage: paused ? "play.fill" : nil)
+                .allowsHitTesting(false)
+        }
+        .nbBorder()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(alt.isEmpty ? "Animated GIF" : "Animated GIF: \(alt)")
+        .accessibilityValue(paused ? "Paused" : "Playing")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(paused ? "Plays it" : "Pauses it")
         .accessibilityIdentifier("gif")
         .task(id: bareURL) {
+            paused = reduceMotion
             if let hit = GifDecoder.cache.object(forKey: bareURL as NSURL) { image = hit; return }
             if let decoded = await GifDecoder.load(bareURL) { image = decoded } else { failed = true }
         }
     }
 }
 
+/// Width ÷ height from a GIF URL's `ww`/`hh` query (Klipy, Tenor-via-Bluesky).
+func gifAspect(from url: URL) -> CGFloat? {
+    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    guard let w = items.first(where: { $0.name == "ww" })?.value.flatMap(Double.init),
+          let h = items.first(where: { $0.name == "hh" })?.value.flatMap(Double.init),
+          w > 0, h > 0 else { return nil }
+    return CGFloat(w / h)
+}
+
 private struct AnimatedImageView: UIViewRepresentable {
     let image: UIImage
+    var animating = true
     func makeUIView(context: Context) -> UIImageView {
         let v = UIImageView()
         v.contentMode = .scaleAspectFit
@@ -637,7 +888,9 @@ private struct AnimatedImageView: UIViewRepresentable {
         return v
     }
     func updateUIView(_ v: UIImageView, context: Context) {
-        if v.image !== image { v.image = image; v.startAnimating() }
+        // Paused = the first frame, which reliably stops an animated UIImage.
+        let shown = animating ? image : (image.images?.first ?? image)
+        if v.image !== shown { v.image = shown }
     }
 }
 
@@ -695,58 +948,39 @@ func isGifExternalCard(_ card: ExternalCard) -> Bool {
 
 struct LinkCardView: View {
     let card: ExternalCard
+    /// A small row (thumbnail beside the words), for a link inside a quoted post.
+    var compact = false
     @State private var showReader = false
+    @State private var imageFailed = false
     /// The post this card belongs to (set by PostCardView) — the article opens with its
     /// discussion beside it on the open Duo.
     @Environment(\.embedPost) private var post
     @Environment(AppStore.self) private var store
 
+    private var thumbURL: URL? { card.thumb.flatMap { URL(string: $0) } }
+    private var host: String {
+        let h = URL(string: card.uri)?.host?.lowercased() ?? ""
+        return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
+    }
+    private var title: String {
+        let t = card.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? host : t
+    }
+
+    /// One article tile everywhere a link appears (posts, quotes, conversations, the
+    /// Reader), iOS-DESIGN §7.5: the site's image at the share-image shape; the site as a
+    /// small accent kicker; the headline in the reading face; one or two lines of what
+    /// it's about. No image, or one that won't load: the site's initial stands in, so the
+    /// tile is still a tile and not a stray line of text.
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Full-width thumbnail (160pt tall) — matches web app's `.post-external-thumb`
-            if let thumb = card.thumb, let url = URL(string: thumb) {
-                CachedImage(url: url, maxPixelSize: 400) { phase in
-                    switch phase {
-                    case .success(let img):
-                        img.resizable().scaledToFill()
-                    default:
-                        Color.nbBorder.opacity(0.15)
-                            .overlay(Image(systemName: "photo").foregroundStyle(.secondary))
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: 160)
-                .clipped()
-            }
-
-            // Info section — domain, title, description
-            VStack(alignment: .leading, spacing: 3) {
-                if let host = URL(string: card.uri)?.host {
-                    Text(host.lowercased())
-                        .font(.inter(11))
-                        .foregroundStyle(Color.nbTextTertiary)
-                        .lineLimit(1)
-                }
-
-                Text(card.title)
-                    .font(.inter(14, weight: .semibold))
-                    .foregroundStyle(Color.nbBlack)
-                    .lineLimit(2)
-
-                if !card.description.isEmpty {
-                    Text(card.description)
-                        .font(.inter(12))
-                        .foregroundStyle(Color.nbTextSecondary)
-                        .lineLimit(2)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.nbBorder.opacity(0.06))
+        Group {
+            if compact { compactTile } else { fullTile }
         }
-        .nbBorder()
         .contentShape(Rectangle())
         .onTapGesture { showReader = true }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Article from \(host): \(title)")
+        .accessibilityAddTraits(.isLink)
         // Open Duo: full screen so the article and its discussion each get a page.
         .sheet(isPresented: Binding(get: { showReader && !store.splitLayoutActive },
                                     set: { showReader = $0 })) {
@@ -756,6 +990,151 @@ struct LinkCardView: View {
                                               set: { showReader = $0 })) {
             ArticleReaderSheet(card: card, post: post)
         }
+    }
+
+    private var hasImage: Bool { thumbURL != nil && !imageFailed }
+
+    private var fullTile: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let thumbURL, !imageFailed {
+                ArticleImage(url: thumbURL, maxHeight: 300) { imageFailed = true }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 8) {
+                    if !hasImage { SiteInitial(host: host, size: 28) }
+                    ArticleKicker(host: host)
+                }
+                Text(title)
+                    .nbReadingFont(17, weight: .semibold)
+                    .foregroundStyle(Color.nbBlack)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !card.description.isEmpty {
+                    Text(card.description)
+                        .nbReadingFont(14)
+                        .foregroundStyle(Color.nbTextSecondary)
+                        .lineLimit(2)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Color.nbBorder.opacity(0.06))
+        .nbBorder()
+    }
+
+    private var compactTile: some View {
+        HStack(spacing: 10) {
+            if let thumbURL, !imageFailed {
+                Color.clear
+                    .frame(width: 64, height: 64)
+                    .overlay {
+                        CachedImage(url: thumbURL, maxPixelSize: 160) { phase in
+                            switch phase {
+                            case .success(let img): img.resizable().scaledToFill()
+                            case .failure: Color.clear.onAppear { imageFailed = true }
+                            case .empty: Color.nbBorder.opacity(0.2)
+                            }
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            } else {
+                SiteInitial(host: host, size: 44)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                ArticleKicker(host: host)
+                Text(title)
+                    .nbReadingFont(14, weight: .semibold)
+                    .foregroundStyle(Color.nbBlack)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .background(Color.nbBorder.opacity(0.06))
+        .nbBorder()
+    }
+}
+
+/// The site, as a small accent kicker (Syne small caps, like the Reader's).
+struct ArticleKicker: View {
+    let host: String
+    var body: some View {
+        Text(host.uppercased())
+            .font(.syne(10))
+            .tracking(1)
+            .foregroundStyle(Color.nbAccentLegible)
+            .lineLimit(1)
+    }
+}
+
+/// A site's first letter in a soft accent square: the stand-in when a link has no image.
+struct SiteInitial: View {
+    let host: String
+    var size: CGFloat = 32
+    var body: some View {
+        Text(String(host.first ?? "•").uppercased())
+            .font(.syne(size * 0.5))
+            .foregroundStyle(Color.nbAccentLegible)
+            .frame(width: size, height: size)
+            .background(Color.nbAccent.opacity(0.14),
+                        in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// An article's image, always at the share-image shape (1.91:1) so every tile lines up.
+/// A real picture fills it. A logo or small square (sites without a share image send
+/// their icon) is shown whole and centred on a soft wash of its own colours, instead of
+/// being cropped to an unreadable strip of the middle (owner, 2026-11-28: "article
+/// previews show correctly as a well designed tile").
+struct ArticleImage: View {
+    let url: URL
+    var maxHeight: CGFloat = 300
+    var onFailure: () -> Void = {}
+    @State private var image: UIImage? = nil
+    @Environment(\.displayScale) private var displayScale
+
+    /// Wide enough and big enough to be a picture rather than an icon.
+    private var isPicture: Bool {
+        guard let image, image.size.height > 0 else { return true }
+        return image.size.width / image.size.height >= 1.3 && image.size.width >= 400
+    }
+
+    var body: some View {
+        AspectBox(aspect: 1.91, maxHeight: maxHeight) {
+            ZStack {
+                if let image {
+                    if isPicture {
+                        Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }
+                    } else {
+                        Color.clear.overlay {
+                            Image(uiImage: image).resizable().scaledToFill()
+                                .blur(radius: 36)
+                                .overlay(Color.nbWhite.opacity(0.35))
+                        }
+                        Color.clear.overlay {
+                            Image(uiImage: image).resizable().scaledToFit()
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+                                .padding(22)
+                        }
+                    }
+                } else {
+                    Color.nbBorder.opacity(0.2)
+                }
+            }
+            .clipped()
+        }
+        .task(id: url) {
+            if let hit = NBImageLoader.cached(url, maxPixel: 700) { image = hit; return }
+            if let loaded = await NBImageLoader.load(url, maxPixel: 700, scale: displayScale) {
+                image = loaded
+            } else {
+                onFailure()
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -794,15 +1173,17 @@ struct YouTubeLinkCardView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Thumbnail
             ZStack {
-                CachedImage(url: thumbnailURL, maxPixelSize: 400) { phase in
-                    switch phase {
-                    case .success(let img): img.resizable().scaledToFill()
-                    default: Color.black
+                AspectBox(aspect: 16/9, maxHeight: 320) {
+                    Color.clear.overlay {
+                        CachedImage(url: thumbnailURL, maxPixelSize: 700) { phase in
+                            switch phase {
+                            case .success(let img): img.resizable().scaledToFill()
+                            default: Color.black
+                            }
+                        }
                     }
+                    .clipped()
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: 180)
-                .clipped()
 
                 Image(systemName: "play.circle.fill")
                     .font(.system(size: 44))
@@ -860,6 +1241,7 @@ struct YouTubeLinkCardView: View {
 
 struct QuotedPostView: View {
     let post: PostView
+    @Environment(\.nbColumnHeight) private var columnHeight
     @Environment(AppStore.self) private var store
     @Environment(\.navColumn) private var navColumn
 
@@ -880,32 +1262,22 @@ struct QuotedPostView: View {
                     .font(.inter(13))
                     .lineLimit(3)
             }
+            // The quoted post's media in the same layouts as a post's own, smaller: its
+            // images (tap one for the lightbox), its video's still at the video's shape,
+            // its GIF playing. Was a 100pt crop, an 80pt strip, or just the word "GIF".
             if let images = post.embed?.images, !images.isEmpty {
-                quotedImageGrid(images)
-            } else if let embed = post.embed, case .video(let vid) = embed {
+                ImageGridView(images: images, heightShare: 0.36)
+                    .frame(maxWidth: .infinity)
+            } else if let vid = quotedVideo {
                 quotedVideoThumbnail(vid)
-            } else if let card = post.embed?.external, isGifExternalCard(card) {
-                // GIF badge
-                HStack(spacing: 4) {
-                    Text("GIF")
-                        .font(.syne(10, weight: .bold))
-                        .foregroundStyle(Color.nbLinkColor)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 2)
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.nbBlue, lineWidth: 1))
-                }
+                    .frame(maxWidth: .infinity)
+            } else if let card = post.embed?.external, isGifExternalCard(card),
+                      let gifURL = URL(string: card.uri) {
+                GifEmbedView(url: gifURL, alt: card.title, heightShare: 0.36)
+                    .frame(maxWidth: .infinity)
             } else if let card = post.embed?.external {
-                HStack(spacing: 6) {
-                    if let host = URL(string: card.uri)?.host {
-                        Image(systemName: "link")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Color.nbLinkColor)
-                        Text(host.lowercased())
-                            .font(.inter(11))
-                            .foregroundStyle(Color.nbLinkColor)
-                            .lineLimit(1)
-                    }
-                }
+                // The quoted link as a small article tile, not a bare domain (§7.5).
+                LinkCardView(card: card, compact: true)
             }
         }
         .padding(10)
@@ -918,79 +1290,77 @@ struct QuotedPostView: View {
         }
     }
 
-    @ViewBuilder
-    private func quotedVideoThumbnail(_ vid: VideoEmbed) -> some View {
-        ZStack {
-            if let thumbURL = vid.thumbnail.flatMap({ URL(string: $0) }) {
-                CachedImage(url: thumbURL, maxPixelSize: 400) { phase in
-                    switch phase {
-                    case .success(let img): img.resizable().scaledToFill()
-                    default: Color.nbBorder.opacity(0.3)
-                    }
-                }
-            } else {
-                Color.nbBorder.opacity(0.3)
-            }
-            Image(systemName: "play.circle.fill")
-                .font(.system(size: 28))
-                .foregroundStyle(.white)
-                .shadow(radius: 2)
+    private var quotedVideo: VideoEmbed? {
+        switch post.embed {
+        case .video(let v): v
+        case .recordWithMedia(let rwm): if case .video(let v) = rwm.media { v } else { nil }
+        default: nil
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 100)
-        .clipped()
-        .nbBorder()
     }
 
+    /// The still, at the video's shape; tapping the quote opens the post to play it.
     @ViewBuilder
-    private func quotedImageGrid(_ images: [EmbedImage]) -> some View {
-        if images.count == 1 {
-            CachedImage(url: URL(string: images[0].thumb), maxPixelSize: 200) { phase in
-                switch phase {
-                case .success(let img): img.resizable().scaledToFill()
-                default: Color.nbBorder.opacity(0.3)
+    private func quotedVideoThumbnail(_ vid: VideoEmbed) -> some View {
+        let thumbURL = vid.thumbnail.flatMap { URL(string: $0) }
+        AspectBox(aspect: MediaAspect.clamp(MediaAspect.of(vid.aspectRatio) ?? 16/9),
+                  maxHeight: MediaAspect.maxHeight(column: columnHeight, share: 0.36), shrinks: true) {
+            ZStack {
+                MediaBackdrop(url: thumbURL)
+                CachedImage(url: thumbURL, maxPixelSize: 500) { phase in
+                    // Never an empty branch: a CachedImage that draws nothing never starts its load.
+                if case .success(let img) = phase { img.resizable().scaledToFit() } else { Color.clear }
                 }
+                Image(systemName: "play.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Color.black.opacity(0.5), in: Circle())
             }
-            // Single combined .frame() constrains both dimensions before .clipped()
-            // so scaledToFill fills width AND height (not just height).
-            .frame(maxWidth: .infinity, minHeight: 100, maxHeight: 100)
-            .clipped()
-            .nbBorder()
-        } else {
-            HStack(spacing: 3) {
-                ForEach(images.prefix(3)) { img in
-                    CachedImage(url: URL(string: img.thumb), maxPixelSize: 160) { phase in
-                        switch phase {
-                        case .success(let i): i.resizable().scaledToFill()
-                        default: Color.nbBorder.opacity(0.3)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 80, maxHeight: 80)
-                    .clipped()
-                }
-            }
-            .clipped()
-            .nbBorder()
         }
+        .nbBorder()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(vid.alt.map { "Video: \($0)" } ?? "Video")
     }
+
 }
 
 // MARK: - Video Thumbnail / Inline Player
 
 struct VideoThumbnailView: View {
     let video: VideoEmbed
+    var heightShare: CGFloat = 0.66
+    @Environment(\.nbColumnHeight) private var columnHeight
     @State private var player: AVPlayer? = nil
     @State private var isPlaying = false
 
     private var hasPlayableURL: Bool { video.playlist != nil }
+    private var thumbURL: URL? { video.thumbnail.flatMap { URL(string: $0) } }
+    /// Bluesky stores an uploaded GIF as a video marked `presentation: "gif"`: it should
+    /// loop silently in place like a GIF, not wait behind a play button.
+    private var isGif: Bool { video.presentation == "gif" }
+
+    /// The box is the video's own shape from the start, so the post doesn't jump when it
+    /// plays (it used to swap a ≤300pt crop for a fixed 300pt player). A vertical video is
+    /// as tall as the cap allows and as wide as its shape, never cropped to a strip.
+    private var aspect: CGFloat { MediaAspect.clamp(MediaAspect.of(video.aspectRatio) ?? 16/9) }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        AspectBox(aspect: aspect, maxHeight: MediaAspect.maxHeight(column: columnHeight, share: heightShare),
+                  shrinks: true) {
+            ZStack {
+                Color.black
+                MediaBackdrop(url: thumbURL)
+                if isGif, let playlist = video.playlist, let url = URL(string: playlist) {
+                    LoopingVideoView(url: url, poster: thumbURL)
+                } else if isPlaying, let player {
+                    VideoPlayer(player: player)
+                } else {
+                    poster
+                }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
             if isPlaying, let player {
-                VideoPlayer(player: player)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 300)
-
                 // Fullscreen button — presents AVPlayerViewController natively via UIKit
                 Button {
                     presentFullscreen(player: player)
@@ -998,47 +1368,16 @@ struct VideoThumbnailView: View {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.white)
-                        .padding(8)
-                        .background(Color.black.opacity(0.6))
-                        .clipShape(Circle())
+                        .frame(width: 34, height: 34)
+                        .nbGlass(in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Full screen")
                 .padding(10)
-            } else {
-                // Thumbnail with play button overlay
-                ZStack {
-                    RetryAsyncImage(url: video.thumbnail.flatMap { URL(string: $0) }, contentMode: .fill)
-                        .frame(maxWidth: .infinity, maxHeight: 300)
-                        .clipped()
-
-                    if hasPlayableURL {
-                        Image(systemName: "play.circle.fill")
-                            .font(.system(size: 48))
-                            .foregroundStyle(.white.shadow(.drop(radius: 4)))
-                    } else {
-                        // No playlist — show unavailable indicator
-                        VStack(spacing: 6) {
-                            Image(systemName: "video.slash")
-                                .font(.system(size: 32))
-                                .foregroundStyle(.white.opacity(0.7))
-                            Text("Video unavailable")
-                                .font(.inter(12))
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                        .padding(12)
-                        .background(Color.black.opacity(0.5))
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if hasPlayableURL { startPlaying() }
-                }
-                // A tap-gesture ZStack is invisible to VoiceOver without this.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(hasPlayableURL ? "Play video" : "Video unavailable")
-                .accessibilityAddTraits(hasPlayableURL ? .isButton : [])
             }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if isGif { MediaBadge(text: "GIF").allowsHitTesting(false) }
         }
         // Prevent SwiftUI animation propagation into AVPlayerViewController.
         // Without this, animated layout changes (e.g. inline reply opening in ThreadView)
@@ -1050,6 +1389,42 @@ struct VideoThumbnailView: View {
             player = nil
             isPlaying = false
         }
+    }
+
+    private var poster: some View {
+        ZStack {
+            CachedImage(url: thumbURL, maxPixelSize: 800) { phase in
+                // Never an empty branch: a CachedImage that draws nothing never starts its load.
+                if case .success(let img) = phase { img.resizable().scaledToFit() } else { Color.clear }
+            }
+            if hasPlayableURL {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 64, height: 64)
+                    .nbGlass(in: Circle())
+            } else {
+                VStack(spacing: 6) {
+                    Image(systemName: "video.slash")
+                        .font(.system(size: 28))
+                    Text("This video isn't available")
+                        .font(.inter(12))
+                }
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(12)
+                .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if hasPlayableURL { startPlaying() }
+        }
+        // A tap-gesture ZStack is invisible to VoiceOver without this.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(hasPlayableURL
+            ? (video.alt.flatMap { $0.isEmpty ? nil : "Play video: \($0)" } ?? "Play video")
+            : "Video unavailable")
+        .accessibilityAddTraits(hasPlayableURL ? .isButton : [])
     }
 
     private func startPlaying() {
@@ -1091,6 +1466,71 @@ struct VideoThumbnailView: View {
                 fsPlayer.play()
             }
         }
+    }
+}
+
+// MARK: - Looping silent video (GIF-presented videos)
+
+/// A muted, looping video that plays while on screen, for videos Bluesky marks as GIFs.
+/// Tap pauses and plays; Reduce Motion starts it paused, like `GifEmbedView`.
+struct LoopingVideoView: View {
+    let url: URL
+    var poster: URL? = nil
+    @State private var paused = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            CachedImage(url: poster, maxPixelSize: 600) { phase in
+                // Never an empty branch: a CachedImage that draws nothing never starts its load.
+                if case .success(let img) = phase { img.resizable().scaledToFit() } else { Color.clear }
+            }
+            LoopingPlayerLayerView(url: url, playing: !paused)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { paused.toggle(); Haptics.selection() }
+        .onAppear { paused = reduceMotion }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Animated GIF")
+        .accessibilityValue(paused ? "Paused" : "Playing")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct LoopingPlayerLayerView: UIViewRepresentable {
+    let url: URL
+    let playing: Bool
+
+    final class PlayerView: UIView {
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+        var looper: AVPlayerLooper?
+        var queue: AVQueuePlayer?
+    }
+
+    func makeUIView(context: Context) -> PlayerView {
+        let v = PlayerView()
+        let queue = AVQueuePlayer()
+        queue.isMuted = true
+        // Silent, so it must not stop the person's music or keep the screen awake.
+        queue.preventsDisplaySleepDuringVideoPlayback = false
+        queue.audiovisualBackgroundPlaybackPolicy = .pauses
+        v.looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+        v.queue = queue
+        v.playerLayer.player = queue
+        v.playerLayer.videoGravity = .resizeAspect
+        v.backgroundColor = .clear
+        return v
+    }
+
+    func updateUIView(_ v: PlayerView, context: Context) {
+        if playing { v.queue?.play() } else { v.queue?.pause() }
+    }
+
+    static func dismantleUIView(_ v: PlayerView, coordinator: ()) {
+        v.queue?.pause()
+        v.looper?.disableLooping()
+        v.playerLayer.player = nil
     }
 }
 

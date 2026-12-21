@@ -1,3 +1,4 @@
+import ImageIO
 import Foundation
 
 // MARK: - Feed API
@@ -212,8 +213,12 @@ extension ATProtocolClient {
         reply: PostReplyRef? = nil,
         images: [UploadedBlob] = [],
         imageAlts: [String] = [],
+        /// Pixel size of each image (same order). Without it, every client lays the post
+        /// out blind until the picture loads (found posting from the app, 2026-11-28).
+        imageSizes: [CGSize] = [],
         video: UploadedBlob? = nil,
         videoAlt: String = "",
+        videoSize: CGSize? = nil,
         linkEmbed: ExternalCard? = nil,
         quoteUri: String? = nil,
         quoteCid: String? = nil,
@@ -240,8 +245,9 @@ extension ATProtocolClient {
         }
 
         if !images.isEmpty {
-            let imageObjects = zip(images, imageAlts).map { blob, alt -> [String: Any] in
-                [
+            let imageObjects = zip(images, imageAlts).enumerated().map { i, pair -> [String: Any] in
+                let (blob, alt) = pair
+                var obj: [String: Any] = [
                     "alt": alt,
                     "image": [
                         "$type": "blob",
@@ -250,6 +256,8 @@ extension ATProtocolClient {
                         "size": blob.size ?? 0
                     ] as [String: Any]
                 ]
+                if i < imageSizes.count, let ar = Self.aspectRatio(imageSizes[i]) { obj["aspectRatio"] = ar }
+                return obj
             }
             record["embed"] = [
                 "$type": "app.bsky.embed.images",
@@ -266,6 +274,10 @@ extension ATProtocolClient {
                 ] as [String: Any],
                 "alt": videoAlt
             ]
+            if let videoSize, let ar = Self.aspectRatio(videoSize), var embed = record["embed"] as? [String: Any] {
+                embed["aspectRatio"] = ar
+                record["embed"] = embed
+            }
         } else if let link = linkEmbed {
             var external: [String: Any] = [
                 "uri": link.uri,
@@ -294,6 +306,23 @@ extension ATProtocolClient {
 
         let body: [String: Any] = ["repo": did, "collection": "app.bsky.feed.post", "record": record]
         return try await postDict("com.atproto.repo.createRecord", body: body)
+    }
+
+    /// `app.bsky.embed.defs#aspectRatio`: positive integers.
+    nonisolated static func aspectRatio(_ size: CGSize) -> [String: Int]? {
+        let w = Int(size.width.rounded()), h = Int(size.height.rounded())
+        guard w > 0, h > 0 else { return nil }
+        return ["width": w, "height": h]
+    }
+
+    /// Pixel size of encoded image data, read from its header (no decode).
+    nonisolated static func pixelSize(of data: Data) -> CGSize? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              var w = props[kCGImagePropertyPixelWidth] as? CGFloat,
+              var h = props[kCGImagePropertyPixelHeight] as? CGFloat else { return nil }
+        if let o = props[kCGImagePropertyOrientation] as? Int, (5...8).contains(o) { swap(&w, &h) }
+        return CGSize(width: w, height: h)
     }
 
     func deletePost(uri: String, did: String) async throws {

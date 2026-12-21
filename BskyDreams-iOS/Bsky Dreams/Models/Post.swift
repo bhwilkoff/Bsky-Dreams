@@ -351,6 +351,8 @@ struct VideoEmbed: Codable {
     let thumbnail: String?
     let alt: String?
     let aspectRatio: EmbedImage.AspectRatio?
+    /// "gif" for an uploaded GIF stored as a video (loop it silently); else "default"/nil.
+    var presentation: String? = nil
 }
 
 struct VideoCard {
