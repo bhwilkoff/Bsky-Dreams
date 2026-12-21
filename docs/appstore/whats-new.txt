@@ -1,10 +1,8 @@
-This is the biggest update Bsky Dreams has had. I rebuilt how it looks and how it feels, especially on iPhone Duo.
+This one is about the details: pictures, articles, and the app remembering where you were.
 
-• Stream is now a screen saver you can step into. Big type, whole pictures, colors from each post, and the best replies after it. Tap a post to explore it; the stream waits for you.
-• One Column on the open Duo, for when you want the whole display.
-• Conversations and profiles become two-page spreads when there's room.
-• A new look: posts in a real reading face, each post easy to tell apart, and every screen with its own headline.
-• Save posts for later from any post's menu, then read them or stream them.
-• Stream anything: a person, a hashtag, a search, or your saved posts.
-• Constellation works with touch again.
-• Fixes: closing the Duo no longer ends a stream, Reader no longer flashes white, and TV likes actually count now.
+• Photos, videos and GIFs now show at their own shape everywhere, sharp, with no odd crops. Tall pictures stay whole, uploaded GIFs loop, and ALT text is one tap away.
+• Articles get a real tile, and the reader is rebuilt: the article itself, with its pictures, in your reading face, without the clutter.
+• Leave a feed and come back, and you're right where you left off. Same for Reader, Gallery, Search, TV, and the conversation open beside them on iPhone Duo.
+• The screen headers show once, then get out of your way.
+• A color pass: dark mode no longer fights your accent color, and text is readable on every background with every accent.
+• Fixes: link previews match the link you actually typed, deleted posts disappear right away, and photos you post carry their shape to every Bluesky app.

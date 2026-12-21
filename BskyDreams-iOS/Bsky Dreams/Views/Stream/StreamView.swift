@@ -666,7 +666,7 @@ struct StreamView: View {
                     .font(.syne(16, weight: .bold))
                     .tracking(1)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.nbOnAccent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .background(Color.nbAccent)
@@ -700,7 +700,7 @@ struct StreamView: View {
                 Button { applySearch() } label: {
                     Text("SET")
                         .font(.syne(12, weight: .bold))
-                        .foregroundStyle(canSet ? .white : Color.nbTextTertiary)
+                        .foregroundStyle(canSet ? Color.nbOnAccent : Color.nbTextTertiary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
                         .background(canSet ? Color.nbAccent : Color.nbWhite)
@@ -750,7 +750,7 @@ struct StreamView: View {
                     .opacity(0.8)
                     .lineLimit(1)
             }
-            .foregroundStyle(selected ? .white : Color.nbBlack)
+            .foregroundStyle(selected ? Color.nbOnAccent : Color.nbBlack)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(selected ? Color.nbAccent : Color.nbWhite)
@@ -843,7 +843,7 @@ struct StreamView: View {
                 Text("Aa").font(.system(size: 18, weight: .semibold, design: value == "serif" ? .serif : .default))
                 Text(label.uppercased()).font(.syne(12, weight: .bold))
             }
-            .foregroundStyle(selected ? .white : Color.nbBlack)
+            .foregroundStyle(selected ? Color.nbOnAccent : Color.nbBlack)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(selected ? Color.nbAccent : Color.nbWhite)
@@ -1671,7 +1671,7 @@ struct StreamView: View {
             }
             if let t = scene.video?.thumbnail, let u = URL(string: t) { urls.append((u, streamMediaMaxPixel)) }
             if let t = scene.link?.thumb, let u = URL(string: t) { urls.append((u, streamMediaMaxPixel)) }
-            for (url, px) in urls where NBImageLoader.cached(url) == nil {
+            for (url, px) in urls where NBImageLoader.cached(url, maxPixel: px) == nil {
                 Task { _ = await NBImageLoader.load(url, maxPixel: px, scale: scale) }
             }
             loadPalette(scene, scale: scale)
@@ -1852,7 +1852,7 @@ struct StreamView: View {
         } label: {
             Text(label.uppercased())
                 .font(.syne(13, weight: .bold))
-                .foregroundStyle(isSelected ? .white : Color.nbBlack)
+                .foregroundStyle(isSelected ? Color.nbOnAccent : Color.nbBlack)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
                 .background(isSelected ? Color.nbAccent : Color.nbWhite)
@@ -1865,7 +1865,7 @@ struct StreamView: View {
         return Button { streamDuration = d } label: {
             Text(d < 10 ? "\(Int(d))s" : "\(Int(d))s")
                 .font(.syne(12, weight: .bold))
-                .foregroundStyle(isSelected ? .white : Color.nbBlack)
+                .foregroundStyle(isSelected ? Color.nbOnAccent : Color.nbBlack)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
                 .background(isSelected ? Color.nbAccent : Color.nbWhite)
@@ -1878,7 +1878,7 @@ struct StreamView: View {
         return Button { streamFilter = value } label: {
             Text(label)
                 .font(.syne(12, weight: .bold))
-                .foregroundStyle(isSelected ? .white : Color.nbBlack)
+                .foregroundStyle(isSelected ? Color.nbOnAccent : Color.nbBlack)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
                 .background(isSelected ? Color.nbAccent : Color.nbWhite)
@@ -1891,7 +1891,7 @@ struct StreamView: View {
         return Button { streamBgMode = value } label: {
             Text(label)
                 .font(.syne(10, weight: .bold))
-                .foregroundStyle(isSelected ? .white : Color.nbBlack)
+                .foregroundStyle(isSelected ? Color.nbOnAccent : Color.nbBlack)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
                 .background(isSelected ? Color.nbAccent : Color.nbWhite)
@@ -2536,7 +2536,7 @@ private struct StreamSceneView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 AvatarView(url: quote.author.avatar, size: 24)
-                Text(quote.author.displayName ?? quote.author.handle)
+                Text(quote.author.name)
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
             }
@@ -2551,7 +2551,7 @@ private struct StreamSceneView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: actions.explore)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Quoting \(quote.author.displayName ?? quote.author.handle): \(quote.record.text)")
+        .accessibilityLabel("Quoting \(quote.author.name): \(quote.record.text)")
     }
 
     @ViewBuilder

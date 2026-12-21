@@ -47,15 +47,22 @@ struct PostCardView: View {
         }
     }
 
-    // Depth colors — 8 cycling colors for nested thread replies
-    private static let depthColors: [Color] = [
-        Color(hex: "#FF5C35"), Color(hex: "#0047FF"), Color(hex: "#B8E04A"),
-        Color(hex: "#FF9500"), Color(hex: "#AF52DE"), Color(hex: "#FF2D55"),
-        Color(hex: "#5856D6"), Color(hex: "#34C759")
-    ]
-    private var depthAccent: Color { PostCardView.depthColors[depth % PostCardView.depthColors.count] }
+    // Reply depth: the accent, fading as replies nest. Was eight cycling brand colours
+    // (every accent option at once), a rainbow down the side of a conversation that
+    // fought the person's own accent (colour audit, 2026-11-28).
+    private var depthAccent: Color {
+        Color.nbAccentLegible.opacity([1.0, 0.7, 0.5, 0.35][min(max(depth - 1, 0), 3)])
+    }
 
     var body: some View {
+        if store.deletedPostURIs.contains(post.uri) {
+            EmptyView()
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Parent preview for replies
             if showParentPreview, let parent = post.reply?.parent?.postView {
@@ -76,6 +83,7 @@ struct PostCardView: View {
                 // Embed
                 if let embed = post.embed, playingPostURI != post.uri {
                     EmbedView(embed: embed)
+                        .frame(maxWidth: .infinity)   // narrow (tall) media sits centred (§7.4)
                         .environment(\.embedPost, post)
                 }
 
@@ -245,7 +253,7 @@ struct PostCardView: View {
                     .font(.inter(13))
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(isReposted ? Color.nbLime : Color.nbTextSecondary)
+                    .foregroundStyle(isReposted ? Color.nbRepost : Color.nbTextSecondary)
             }
             .buttonStyle(NeubrutalistIconButtonStyle())
             .accessibilityLabel(isReposted ? "Undo repost" : "Repost")
@@ -385,6 +393,7 @@ struct PostCardView: View {
             do {
                 try await ATProtocolClient.shared.deletePost(uri: post.uri, did: did)
                 Haptics.success()
+                store.deletedPostURIs.insert(post.uri)
             } catch {
                 showActionError("Couldn't delete post.")
             }
@@ -421,7 +430,7 @@ struct ParentPreviewView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Rectangle()
-                .fill(Color.nbBlue.opacity(0.3))
+                .fill(Color.nbAccent.opacity(0.3))
                 .frame(width: 2)
                 .padding(.leading, 19)
 
@@ -453,13 +462,7 @@ struct EmbedView: View {
             VideoThumbnailView(video: vid)
         case .external(let ext):
             if isGifExternalCard(ext.external), let gifURL = URL(string: ext.external.uri) {
-                GifEmbedView(url: gifURL)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 220)
-                    .nbBorder()
-                    .onTapGesture {
-                        UIApplication.shared.open(gifURL)
-                    }
+                GifEmbedView(url: gifURL, alt: ext.external.title)
             } else if let ytID = youtubeVideoID(from: ext.external.uri) {
                 YouTubeLinkCardView(videoID: ytID, card: ext.external)
             } else {
@@ -476,10 +479,7 @@ struct EmbedView: View {
                 case .video(let vid): VideoThumbnailView(video: vid)
                 case .external(let ext):
                     if isGifExternalCard(ext.external), let gifURL = URL(string: ext.external.uri) {
-                        GifEmbedView(url: gifURL)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 220)
-                            .nbBorder()
+                        GifEmbedView(url: gifURL, alt: ext.external.title)
                     } else if let ytID = youtubeVideoID(from: ext.external.uri) {
                         YouTubeLinkCardView(videoID: ytID, card: ext.external)
                     } else {
@@ -617,7 +617,7 @@ struct InlineReplyView: View {
                         Button { images.removeAll { $0.id == img.id } } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.white)
-                                .background(Color.nbBlack)
+                                .background(Color.black.opacity(0.6))   // nbBlack is near-white in dark: the ✕ vanished
                                 .clipShape(.circle)
                                 .font(.system(size: 14))
                         }
@@ -658,19 +658,19 @@ struct InlineReplyView: View {
                     .font(.inter(10))
                     .foregroundStyle(remaining < 0 ? .red : Color.nbTextSecondary)
             }
-            Button(isPosting ? "…" : "POST") {
+            // Disabled has its own readable pair; the system's dimming of white on the
+            // grey fill was dark on dark (audit 2026-11-28).
+            Button(isPosting ? "Posting…" : "Post") {
                 Task { await submitReply() }
             }
             .buttonStyle(.plain)
-            .font(.syne(12, weight: .bold))
-            .tracking(0.5)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(canPost ? Color.nbAccent : Color.nbBorder)
-            .nbBorder()
-            .nbShadow(size: 2)
-            .disabled(!canPost)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(canPost ? Color.nbOnAccent : Color.nbTextSecondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(canPost ? Color.nbAccent : Color.nbBorder.opacity(0.6), in: Capsule())
+            .allowsHitTesting(canPost)
+            .accessibilityAddTraits(canPost ? [] : .isStaticText)
         }
     }
 
@@ -683,7 +683,7 @@ struct InlineReplyView: View {
             ) {
                 Image(systemName: "photo")
                     .font(.system(size: 15))
-                    .foregroundStyle(images.count >= 4 ? Color.nbBorder : Color.nbBlue)
+                    .foregroundStyle(images.count >= 4 ? Color.nbTextTertiary : Color.nbAccentLegible)
             }
             .disabled(images.count >= 4)
             Button { showGifPicker = true } label: {
@@ -692,7 +692,7 @@ struct InlineReplyView: View {
                     .foregroundStyle(Color.nbLinkColor)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.nbBlue, lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.nbAccentLegible, lineWidth: 1.5))
             }
             Spacer()
             if isFocused {
@@ -761,6 +761,7 @@ struct InlineReplyView: View {
                 reply: replyRef,
                 images: uploadedBlobs,
                 imageAlts: altTexts,
+                imageSizes: images.compactMap { ATProtocolClient.pixelSize(of: $0.imageData) },
                 linkEmbed: effectiveEmbed
             )
             onDismiss()
@@ -793,7 +794,7 @@ struct ShareOptionsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(20)
 
-                Divider().background(Color.nbBlack)
+                Divider()
 
                 VStack(spacing: 0) {
                     shareOption(

@@ -1,6 +1,6 @@
 # Project Scratchpad — Bsky Dreams
 
-## Current Date: 2026-11-16
+## Current Date: 2026-12-21
 
 ---
 
@@ -49,6 +49,8 @@
 | Saved posts (app-wide) + Saved place | ⏳ | ✅ | iOS: device-local; web follow-up could use localStorage |
 | Stream from anywhere (profile, author, search/#tag, Saved) | ⏳ | ✅ | |
 | Two-page conversation + profile (≥760pt) | — | ✅ | Web desktop could do the same at wide widths |
+| Media in its own shape (aspect-ratio layout, whole over blur, Bluesky grids, ALT/GIF badges, looping GIF-videos) | ⏳ | ✅ | 2026-11-28, iOS-DESIGN §7.4. Web: use `aspectRatio` for `aspect-ratio:` CSS, 3-image layout, ALT badge, `presentation:"gif"` videos as muted loops |
+| Remember where you were (per-view snapshots + scroll, per-tab Duo pane, TV resumes) | ⏳ | ✅ | 2026-11-28, iOS-DESIGN §1.8. Web: keep each view's DOM/scrollTop in showView() instead of re-rendering |
 | Reader (article cards, Direct/Readable/Archive modes) | ✅ | ✅ | |
 | Reader: verified news feed source | ✅ | ✅ | `verified-news` feed merged with timeline + discover |
 | Reader: seen-post filtering | ✅ | ✅ | Posts seen in home feed are filtered from Reader |
@@ -108,6 +110,7 @@
 **All primary views implemented.** App is live on the App Store (v1.26).
 
 **2026-11-16: 1.50 (58) submitted for App Review (57 pulled from the queue to add the GIF fix) (auto-release on approval) — the redesign release** (Stream rebuilt as a screen saver, One Column, Design Language 2 → Editorial Native → magazine typography, Saved, Stream from anywhere, Constellation rebuilt on SwiftUI gestures, every string in Ben's voice; iOS-DESIGN §10.5, §11–§13). 1.49 (56) is live.
+**2026-12-21: 1.51 (59) is live.** It was built from `claude/peaceful-heisenberg-ut9ubw`, which never reached `main`; a pull request now merges it so `main` matches what people have installed (media in its own shape, remember where you were, article reader rebuilt, color audit, posting fixes). The 2026-12-18 contact changes (support@bskydreams.com, bskydreams.com Support and Privacy URLs in iOS Settings) are kept and ride the next release, which needs a version bump to 1.52 (60) first.
 App Store: https://apps.apple.com/us/app/bsky-dreams/id6760909675
 
 ### Completed
@@ -161,7 +164,7 @@ App Store: https://apps.apple.com/us/app/bsky-dreams/id6760909675
 - **Profile interaction graph**: port from web (fetch author feed, tally reply targets, show top 6 chips)
 - **Reader read-state persistence**: persist `readURLs` to SwiftData so articles stay dimmed across sessions
 - **Cross-device channel/prefs sync**: read/write `app.bsky-dreams.prefs` via AT Protocol repo
-- **Scroll position on back navigation**: investigate `.scrollPosition(id:)` (iOS 17) to save/restore feed position
+- ~~Scroll position on back navigation~~ DONE 2026-11-28 (§1.8)
 
 ### Done in the 2026-06-17 world-class polish update (was here)
 

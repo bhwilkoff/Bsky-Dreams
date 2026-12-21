@@ -47,6 +47,9 @@ struct ComposeView: View {
     @State private var linkEmbed: ExternalCard? = nil
     @State private var linkURL = ""
     @State private var showLinkInput = false
+    /// The URL the link card was auto-detected from (nil = none, or added by hand).
+    @State private var autoLinkedURL: String? = nil
+    @State private var linkDetectTask: Task<Void, Never>? = nil
     @State private var isPosting = false
     @State private var isUploadingVideo = false
     @State private var errorMessage: String?
@@ -163,20 +166,16 @@ struct ComposeView: View {
             if newText.count > maxLength && oldText.count <= maxLength {
                 Haptics.warning()
             }
-            // Auto-detect first URL in text and immediately fetch the link card
-            if linkEmbed == nil, !showLinkInput {
-                if let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue),
-                   let match = detector.firstMatch(in: newText, range: NSRange(newText.startIndex..., in: newText)),
-                   Range(match.range, in: newText) != nil,
-                   let url = match.url {
-                    let urlStr = url.absoluteString
-                    if urlStr.hasPrefix("http") {
-                        linkURL = urlStr
-                        showLinkInput = true
-                        // Auto-fetch the preview — user doesn't need to tap the fetch button
-                        Task { await fetchLinkPreview() }
-                    }
-                }
+            // Auto-detect the first URL once it's finished. It used to fire on the first
+            // keystroke that looked like a link, so typing https://bskydreams.com attached a
+            // card for "https://b" and never updated it (found posting from the app,
+            // 2026-11-28). Now: wait for a pause in typing, and follow the URL if it changes.
+            guard !showLinkInput, linkEmbed == nil || autoLinkedURL != nil else { return }
+            linkDetectTask?.cancel()
+            linkDetectTask = Task {
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                await syncAutoLink()
             }
         }
         .sheet(item: $showAltTextSheet) { img in
@@ -223,17 +222,15 @@ struct ComposeView: View {
 
             characterCounter
 
-            Text(isUploadingVideo ? "Processing..." : isPosting ? "Posting..." : "POST")
-                .font(.syne(13, weight: .bold))
-                .tracking(1)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(canPost ? Color.nbAccent : Color.nbBlue.opacity(0.4))
-                .nbBorder()
+            Text(isUploadingVideo ? "Processing…" : isPosting ? "Posting…" : "Post")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(canPost ? Color.nbOnAccent : Color.nbTextSecondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 7)
+                .background(canPost ? Color.nbAccent : Color.nbBorder.opacity(0.6), in: Capsule())
                 .contentShape(Rectangle())
                 .onTapGesture { if canPost && !isPosting { post() } }
-                .accessibilityLabel(isPosting ? "Posting" : "POST")
+                .accessibilityLabel(isPosting ? "Posting" : "Post")
                 .accessibilityAddTraits(.isButton)
         }
         .padding(.horizontal, 16)
@@ -271,7 +268,7 @@ struct ComposeView: View {
                 matching: .images
             ) {
                 Image(systemName: "photo")
-                    .foregroundStyle((images.count >= 4 || composeVideo != nil) ? Color.nbBorder : Color.nbBlue)
+                    .foregroundStyle((images.count >= 4 || composeVideo != nil) ? Color.nbTextTertiary : Color.nbAccentLegible)
             }
             .disabled(images.count >= 4 || composeVideo != nil)
             .accessibilityLabel("Attach image")
@@ -282,7 +279,7 @@ struct ComposeView: View {
                 matching: .videos
             ) {
                 Image(systemName: "film")
-                    .foregroundStyle((!images.isEmpty || composeVideo != nil) ? Color.nbBorder : Color.nbBlue)
+                    .foregroundStyle((!images.isEmpty || composeVideo != nil) ? Color.nbTextTertiary : Color.nbAccentLegible)
             }
             .disabled(!images.isEmpty || composeVideo != nil)
             .accessibilityLabel("Attach video")
@@ -303,7 +300,7 @@ struct ComposeView: View {
                     .foregroundStyle(Color.nbLinkColor)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.nbBlue, lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.nbAccentLegible, lineWidth: 1.5))
             }
             .accessibilityLabel("Attach GIF")
 
@@ -330,7 +327,7 @@ struct ComposeView: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.white)
-                                .background(Color.nbBlack)
+                                .background(Color.black.opacity(0.6))
                                 .clipShape(.circle)
                         }
                         .offset(x: 4, y: -4)
@@ -357,6 +354,7 @@ struct ComposeView: View {
                 Task { await fetchLinkPreview() }
             }
             .font(.inter(14, weight: .semibold))
+            .foregroundStyle(Color.nbOnAccent)   // was the system tint: blue on the blue fill
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Color.nbAccent)
@@ -504,6 +502,26 @@ struct ComposeView: View {
         selectedVideoItem = nil
     }
 
+    /// The first http(s) link in the text, if any.
+    private static func firstLink(in text: String) -> String? {
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue),
+              let match = detector.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let url = match.url, url.absoluteString.hasPrefix("http") else { return nil }
+        return url.absoluteString
+    }
+
+    /// Bring an auto-detected card in line with the text: fetch for a new link, drop it
+    /// when the link is gone. A card added by hand (autoLinkedURL nil) is left alone.
+    private func syncAutoLink() async {
+        guard linkEmbed == nil || autoLinkedURL != nil else { return }
+        let current = Self.firstLink(in: text)
+        guard current != autoLinkedURL else { return }
+        guard let current else { linkEmbed = nil; autoLinkedURL = nil; return }
+        autoLinkedURL = current
+        linkURL = current
+        await fetchLinkPreview()
+    }
+
     private func fetchLinkPreview() async {
         let rawURL = linkURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let urlString = rawURL.hasPrefix("http") ? rawURL : "https://\(rawURL)"
@@ -569,6 +587,12 @@ struct ComposeView: View {
     }
 
     private func post() {
+        // Tapped Post within the typing pause: make sure the card matches the text.
+        if autoLinkedURL != nil, Self.firstLink(in: text) != autoLinkedURL {
+            linkDetectTask?.cancel()
+            Task { await syncAutoLink(); post() }
+            return
+        }
         guard let did = auth.session?.did else { return }
 
         // Capture all state before dismissing
@@ -620,8 +644,12 @@ struct ComposeView: View {
                     reply: replyRef,
                     images: uploadedBlobs,
                     imageAlts: altTexts,
+                    imageSizes: capturedImages.compactMap { ATProtocolClient.pixelSize(of: $0.imageData) },
                     video: uploadedVideo,
                     videoAlt: videoAlt,
+                    videoSize: capturedVideo.flatMap { vid in
+                        vid.thumbnail.map { CGSize(width: $0.size.width * $0.scale, height: $0.size.height * $0.scale) }
+                    },
                     linkEmbed: effectiveLinkEmbed,
                     quoteUri: capturedQuotePost?.uri,
                     quoteCid: capturedQuotePost?.cid
@@ -784,6 +812,9 @@ struct GifThumbnailView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // VoiceOver (and UI tests) couldn't tell one GIF from another: the cell had no label.
+        .accessibilityLabel(gif.title.isEmpty ? "GIF" : "GIF: \(gif.title)")
+        .accessibilityIdentifier("gif-cell")
     }
 }
 

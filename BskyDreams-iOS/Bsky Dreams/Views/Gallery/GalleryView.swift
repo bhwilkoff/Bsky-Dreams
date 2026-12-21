@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct GalleryView: View {
+    @Environment(\.navColumn) private var navColumn
     @State private var mastheadVisible = true   // bar title shows only once it scrolls away (§13.11)
     private let discoverURI   = "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot"
     private let followPicsURI = "at://did:plc:vpkhqolt662uhesyj6nxm7ys/app.bsky.feed.generator/followpics"
@@ -53,8 +54,39 @@ struct GalleryView: View {
                 let descriptor = FetchDescriptor<SeenPost>()
                 seenURISet = Set((try? modelContext.fetch(descriptor))?.map { $0.uri } ?? [])
             }
-            if !hasLoaded { await load() }
+            if !hasLoaded {
+                if restoreSnapshot() { hasLoaded = true } else { await load() }
+            }
         }
+        .onChange(of: posts.count) { _, _ in saveSnapshot() }
+        .onDisappear { saveSnapshot() }
+    }
+
+    // MARK: Where you were (§1.8)
+
+    private struct Snapshot {
+        var posts: [FeedItem]
+        var timelineCursor, discoverCursor, followPicsCursor, artTrendCursor: String?
+    }
+    private var memoryKey: String { "gallery.\(navColumn.memoryKey)" }
+
+    private func saveSnapshot() {
+        guard !posts.isEmpty else { return }
+        ViewMemory.shared.save(Snapshot(posts: posts, timelineCursor: timelineCursor,
+                                        discoverCursor: discoverCursor,
+                                        followPicsCursor: followPicsCursor,
+                                        artTrendCursor: artTrendCursor), for: memoryKey)
+    }
+
+    private func restoreSnapshot() -> Bool {
+        guard let snap = ViewMemory.shared.restore(Snapshot.self, for: memoryKey),
+              !snap.posts.isEmpty else { return false }
+        posts = snap.posts
+        timelineCursor = snap.timelineCursor
+        discoverCursor = snap.discoverCursor
+        followPicsCursor = snap.followPicsCursor
+        artTrendCursor = snap.artTrendCursor
+        return true
     }
 
     // MARK: - Card Feed
@@ -88,7 +120,9 @@ struct GalleryView: View {
                         .padding()
                 }
             }
+            .scrollTargetLayout()
         }
+        .nbRemembersScroll(memoryKey, ready: !posts.isEmpty)
         .scrollIndicators(.hidden)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { galleryWidth = $0 }
         .refreshable {
@@ -245,7 +279,7 @@ struct GalleryCardView: View {
                             .font(.inter(12))
                             .lineLimit(1)
                             .fixedSize()
-                            .foregroundStyle(isReposted ? Color.nbLime : Color.nbTextSecondary)
+                            .foregroundStyle(isReposted ? Color.nbRepost : Color.nbTextSecondary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isReposted ? "Undo repost, \(repostCount) reposts" : "Repost, \(repostCount) reposts")
@@ -296,65 +330,15 @@ struct GalleryCardView: View {
         }
     }
 
-    /// Taller cells in wide columns, so a four-up grid isn't a strip of slivers.
-    private var gridCellHeight: CGFloat { max(140, min(columnWidth, 680) * 0.32) }
-
+    /// The same media rules as every post (iOS-DESIGN §7.4): each picture at its own
+    /// shape, Bluesky's arrangements for 2–4, ALT badges. A gallery is about the
+    /// pictures, so they may take more of the column's height than in a feed. Before,
+    /// grids decoded at 200pt (soft), three pictures left an empty fourth cell, and a
+    /// single tall picture had no height limit.
     private func imageGrid(_ images: [EmbedImage]) -> some View {
-        Group {
-            if images.count == 1 {
-                singleImage(images[0], allImages: images)
-            } else {
-                LazyVGrid(columns: [.init(.flexible(), spacing: 2), .init(.flexible(), spacing: 2)], spacing: 2) {
-                    ForEach(Array(images.prefix(4).enumerated()), id: \.element.id) { index, img in
-                        CachedImage(url: URL(string: img.fullsize), maxPixelSize: 200) { phase in
-                            switch phase {
-                            case .success(let i): i.resizable().scaledToFill()
-                            default: Color.nbBorder.opacity(0.3)
-                            }
-                        }
-                        // Both width and height must be constrained before .clipped()
-                        // otherwise scaledToFill expands past the column boundary
-                        .frame(maxWidth: .infinity, minHeight: gridCellHeight, maxHeight: gridCellHeight)
-                        .clipped()
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            lightboxPresentation = LightboxPresentation(images: Array(images), startIndex: index)
-                        }
-                    }
-                }
-                .clipped() // belt-and-suspenders: clip the grid itself too
-            }
-        }
-    }
-
-    private func singleImage(_ img: EmbedImage, allImages: [EmbedImage]) -> some View {
-        CachedImage(url: URL(string: img.fullsize), maxPixelSize: 900) { phase in
-            switch phase {
-            case .success(let i):
-                i.resizable().scaledToFit()
-            default:
-                Color.nbBorder.opacity(0.3)
-                    .frame(height: 200)
-            }
-        }
-        .accessibilityHidden(!img.alt.isEmpty)
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .bottomLeading) {
-            if !img.alt.isEmpty {
-                Text(img.alt)
-                    .font(.inter(11))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.black.opacity(0.6))
-                    .padding(8)
-                    .lineLimit(2)
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            lightboxPresentation = LightboxPresentation(images: allImages, startIndex: 0)
-        }
+        ImageGridView(images: Array(images.prefix(4)), heightShare: 0.8, framed: false)
+            .frame(maxWidth: .infinity)   // a narrow (tall) picture sits centred
+            .background(Color.nbBorder.opacity(0.12))
     }
 
     private func markSeen() {

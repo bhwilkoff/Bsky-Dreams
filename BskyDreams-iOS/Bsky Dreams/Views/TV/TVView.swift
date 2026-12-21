@@ -24,6 +24,7 @@ struct TVView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.nbReadingSerif) private var readingSerif
+    @Environment(\.navColumn) private var navColumn
     /// TV's measured size — picks the companion split's axis (§10.13).
     @State private var tvSize: CGSize = .zero
     @Query private var seenPosts: [SeenPost]
@@ -51,6 +52,8 @@ struct TVView: View {
     @State private var scrollPositionID: Int? = nil
 
     private var currentIndex: Int { scrollPositionID ?? 0 }
+    /// Seconds into the restored video to pick up from (§1.8).
+    @State private var resumeTime: Double? = nil
 
     /// Safe area top + 8pt margin for the back-to-topics button in videoFeedView.
     /// videoFeedView's ZStack uses .ignoresSafeArea() so we must account for the
@@ -92,6 +95,11 @@ struct TVView: View {
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { tvSize = $0 }
+        // Where you were (§1.8): rebuilt (More, the Duo's columns), TV comes back on the
+        // same topic, the same video, at the same moment, not the topic picker.
+        .onAppear {
+            if showSelector, videos.isEmpty { restoreSnapshot() }
+        }
         #if DEBUG
         // Device-test door: skip the topic picker (see DebugLaunchDoors, AppStore.swift).
         .task {
@@ -201,16 +209,18 @@ struct TVView: View {
                                         selectedTopic = selectedTopic == topic ? nil : topic
                                         customSearch = ""
                                     } label: {
-                                        Text(topic.uppercased())
-                                            .font(.syne(11, weight: .bold))
-                                            .tracking(0.5)
+                                        // Sentence-case capsules (§12.4); the caps, boxes and
+                                        // offset shadows were the retired style (audit 2026-11-28).
+                                        Text(topic.capitalized)
+                                            .font(.subheadline.weight(.semibold))
                                             .foregroundStyle(selectedTopic == topic ? Color.nbLabel(on: .nbAccent) : Color.nbBlack)
-                                            .padding(.vertical, 9)
+                                            .padding(.vertical, 10)
                                             .frame(maxWidth: .infinity)
-                                            .background(selectedTopic == topic ? Color.nbAccent : Color.nbWhite)
-                                            .nbBorder()
-                                            .nbShadow(size: 2)
+                                            .background(selectedTopic == topic ? Color.nbAccent : Color.nbWhite, in: Capsule())
+                                            .overlay(Capsule().strokeBorder(Color.nbBorder, lineWidth: selectedTopic == topic ? 0 : 1))
                                     }
+                                    .buttonStyle(.plain)
+                                    .accessibilityAddTraits(selectedTopic == topic ? .isSelected : [])
                                 }
                             }
                         }
@@ -251,36 +261,30 @@ struct TVView: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(Color.nbWhite)
-                            .nbBorder(customSearch.isEmpty ? Color.nbBlack : Color.nbAccent)
-                            .nbShadow()
+                            .background(Color.nbWhite, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(customSearch.isEmpty ? Color.nbBorder : Color.nbAccent, lineWidth: 1))
                         }
 
-                        // Adult content toggle
-                        HStack(spacing: 12) {
+                        // Adult content: a plain system toggle row.
+                        Toggle(isOn: $hideAdult) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("HIDE ADULT CONTENT")
-                                    .font(.syne(12, weight: .bold))
-                                    .tracking(0.5)
+                                Text("Hide adult content")
+                                    .font(.body.weight(.semibold))
                                     .foregroundStyle(Color.nbBlack)
-                                Text("Hides posts labeled explicit or adult")
-                                    .font(.inter(11))
-                                    .foregroundStyle(Color.nbTextTertiary)
+                                Text("Skips videos labeled explicit or adult.")
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.nbTextSecondary)
                             }
-                            Spacer()
-                            // Empty-label Toggle stretches and squeezed the title onto 2 lines.
-                            Toggle("Hide adult content", isOn: $hideAdult)
-                                .labelsHidden()
-                                .fixedSize()
-                                .tint(Color.nbAccent)
                         }
-                        .padding(12)
-                        .background(Color.nbWhite)
-                        .nbBorder()
-                        .nbShadow()
+                        .tint(Color.nbAccent)
+                        .padding(14)
+                        .background(Color.nbWhite, in: RoundedRectangle(cornerRadius: NBMetrics.corner, style: .continuous))
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 20)
+                    .frame(maxWidth: 720)          // readable width on the open Duo
+                    .frame(maxWidth: .infinity)
                 }
 
                 if let err = errorMessage {
@@ -298,23 +302,27 @@ struct TVView: View {
                         } else {
                             Image(systemName: "play.fill").font(.system(size: 13))
                         }
-                        Text(isLoading ? "LOADING…" : "START TV")
-                            .font(.syne(15, weight: .bold))
-                            .tracking(2)
+                        Text(isLoading ? "Loading…" : "Start TV")
+                            .font(.syne(16, weight: .bold))
                     }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(Color.nbAccent)
-                    .nbBorder()
+                    .foregroundStyle(Color.nbLabel(on: .nbAccent))
+                    .frame(maxWidth: 480)
+                    .padding(.vertical, 15)
+                    .background(Color.nbAccent, in: Capsule())
+                    .nbShadow()
                 }
+                .buttonStyle(.plain)
                 .disabled(isLoading)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 44)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity)
+                // Its own band: the list scrolls under it instead of being cut off by it.
+                .background(Color.nbBackground.shadow(.drop(color: .black.opacity(0.12), radius: 8, y: -2)))
             }
 
         }
-        .nbNavBar(title: "BSKY TV", leading: { NBHamburger() })
+        .nbNavBar(title: "TV", leading: { NBHamburger() })
     }
 
     // MARK: - Video Feed
@@ -420,8 +428,9 @@ struct TVView: View {
             }
         }
         .ignoresSafeArea()
-        .onAppear { playVideo(at: currentIndex) }
+        .onAppear { resumeOrPlay() }
         .onDisappear {
+            saveSnapshot()
             player.pause()
             // Hand audio back: otherwise music/podcasts the TV interrupted stay paused.
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -457,6 +466,10 @@ struct TVView: View {
         item.preferredForwardBufferDuration = 5
         player.automaticallyWaitsToMinimizeStalling = true
         player.replaceCurrentItem(with: item)
+        if let t = resumeTime {   // the first video after a restore picks up mid-way
+            player.seek(to: CMTime(seconds: t, preferredTimescale: 600))
+            resumeTime = nil
+        }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         player.play()
@@ -467,7 +480,55 @@ struct TVView: View {
         }
     }
 
+    /// Coming back to TV used to start the current video over (a new player item on
+    /// every appear). Same video still loaded → carry on from where it was.
+    private func resumeOrPlay() {
+        guard currentIndex < videos.count else { return }
+        let want = videoURLString(for: videos[currentIndex])
+        if let item = player.currentItem,
+           (item.asset as? AVURLAsset)?.url.absoluteString == want {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try? AVAudioSession.sharedInstance().setActive(true)
+            player.play()
+            return
+        }
+        playVideo(at: currentIndex)
+    }
+
+    private struct Snapshot {
+        var videos: [PostView]
+        var timelineCursor, discoverCursor: String?
+        var topic: String?
+        var customSearch: String
+        var index: Int
+        var time: Double
+    }
+    private var memoryKey: String { "tv.\(navColumn.memoryKey)" }
+
+    private func saveSnapshot() {
+        guard !videos.isEmpty, !showSelector else { return }
+        let t = player.currentTime().seconds
+        ViewMemory.shared.save(Snapshot(videos: videos, timelineCursor: timelineCursor,
+                                        discoverCursor: discoverCursor, topic: selectedTopic,
+                                        customSearch: customSearch, index: currentIndex,
+                                        time: t.isFinite ? t : 0), for: memoryKey)
+    }
+
+    private func restoreSnapshot() {
+        guard let snap = ViewMemory.shared.restore(Snapshot.self, for: memoryKey),
+              !snap.videos.isEmpty else { return }
+        videos = snap.videos
+        timelineCursor = snap.timelineCursor
+        discoverCursor = snap.discoverCursor
+        selectedTopic = snap.topic
+        customSearch = snap.customSearch
+        scrollPositionID = min(snap.index, snap.videos.count - 1)
+        resumeTime = snap.time > 1 ? snap.time : nil
+        showSelector = false
+    }
+
     private func goToSelector() {
+        ViewMemory.shared.forget(memoryKey)   // chose to leave: next time starts at topics
         player.pause()
         player.replaceCurrentItem(with: nil)
         scrollPositionID = nil
@@ -770,7 +831,7 @@ struct TVOverlayView: View {
                         VStack(spacing: 4) {
                             NBGlassButton(label: isLiked ? "Unlike, \(likeCount)" : "Like, \(likeCount)",
                                           systemImage: isLiked ? "heart.fill" : "heart", size: 50,
-                                          tint: isLiked ? Color(hex: "#FF2D55") : .white,
+                                          tint: isLiked ? Color.nbAccentLegible : .white,
                                           action: toggleLike)
                             Text(nbCompactCount(likeCount))
                                 .font(.system(size: 13, weight: .semibold))

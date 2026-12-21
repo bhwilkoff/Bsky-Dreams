@@ -1183,6 +1183,218 @@ list of Klipy GIF posts (`domain:static.klipy.com`), scrolling down and back:
 
 ---
 
+## [iOS] Media in its own shape; every view remembers where you were
+*2026-11-28*
+
+Owner: *"improve the way that images, videos, gifs, and other media display … Also, I'd
+like the app to better remember where you were when you switch different views (from
+stream to home, etc.)."* Rules: iOS-DESIGN §1.8, §7.3, §7.4.
+
+**Media — what was wrong:** every embed had a fixed height (single image 100–480 fit,
+grids 140/180, GIF 220 in black, video ≤300 then a fixed 300 player, link 160), so space
+was wrong until the image loaded, playing a video jumped, vertical video and tall photos
+were cropped to strips, and GIFs sat letterboxed. Grid cells decoded at 200pt (soft at
+3x). The decoded-image cache was keyed by URL only, so a small decode from one surface
+(grid, palette sampler) was served to a large one. The API already sends `aspectRatio`
+for images and videos, and Klipy/Tenor GIF URLs carry `ww`/`hh`, so layout can be exact
+up front. **Chosen:** `AspectBox` (a Layout: width offered → height from aspect, capped)
+everywhere; whole-media-over-its-own-blur for shapes outside 4:5–3:1 (rather than
+cropping, which hides what the author posted, or black bars); Bluesky's own 2/3/4
+arrangements so a post looks as its author saw it; ALT/GIF badges; tap-to-pause GIFs;
+`presentation: "gif"` videos loop silently (field verified in third-party lexicon
+bindings; official lexicon not re-checked). Cache key now URL + size. Rejected: muted
+autoplay for every video in feeds (one AVPlayer per cell in a lazy list, and the app's
+values favour reading over passive watching; TV is the place for that).
+
+**Place memory — what was wrong:** views keep state in `@State`, which dies whenever the
+view is rebuilt: places opened from More (every iPhone), sidebar places on Duo
+open/close, the second column on every left-column change. And some views threw their
+place away even when alive: Reader reloaded page one in `.task` on every return; the
+feed picker discarded Following when you looked at Trending; a #hashtag search re-ran on
+coming Back from a post; TV started its video over on every appear; the Duo's right pane
+was closed on every tab switch. **Chosen:** `ViewMemory.shared` (in-memory snapshots +
+scroll anchors keyed by view·column·mode) restored instead of reloading;
+`.nbRemembersScroll` on `scrollPosition(id:)`; parked detail panes per tab. Wired into
+Home, Gallery, Reader, Search and TV. Notifications already merges new items into what
+it has, so it was left as is. Rejected: moving every view's state into `AppStore`
+(observable, so every snapshot write would re-render observers; and a much bigger
+change); persisting to disk (after a relaunch, fresh content is the better default).
+
+**Verified on the Duo's inner display** (`DuoInteractionTests` testHomeRemembersPlace /
+testMediaShapes / testVerticalVideo, screenshots via `devicectl capture --display-unique-id`
+because XCTest's own screenshots come back black on the Duo): Home → Search → Home lands
+on the same post at the same y; Conversations → Trending → Conversations restores the
+same posts; single photos whole with ALT; Klipy GIFs at their own shape; Bluesky's
+`presentation: "gif"` videos (2800×1610 and 381×800) loop with the GIF badge; a 9:16
+video's poster is 244×434pt centred in its 4:5 frame, plays without a layout jump.
+Two bugs found on device and fixed: (1) a `CachedImage` whose loading branch draws
+nothing never runs its `.task`, so the video poster never loaded; always draw a
+`Color.clear`. (2) A scaled-to-fill backdrop reports its filled size and stretched its
+ZStack, pushing the poster and play button off centre; backdrops live in an overlay of
+`Color.clear`. Not checked: GIF-videos and the person's music (muted, by design);
+More-hosted places on the closed Duo (outer display can't be driven by machine).
+
+**Update 2026-11-28 — media takes its own shape; mastheads once.** Owner, after the first
+pass: *"Are you noticing how different aspect ratios aren't working well in the feed?
+Every image and video should display well on every surface."* Device captures of Home,
+Gallery and Reader showed why: the first pass framed anything taller than 4:5 in a
+full-width 4:5 box over a blur of itself, at a fixed 560pt cap, so a tall screenshot was
+a narrow strip of unreadable text between two blurred bands taking most of the screen;
+Gallery still had its own code (200pt grid decodes, three pictures in a 2×2 with an empty
+cell, no height limit on a single picture) and Reader cropped every article image to a
+180pt strip. **Chosen:** the frame is the media's own shape (1:2 to 3:1); the height cap
+comes from the measured column (2/3 in a post, 1/3 in a quote, 4/5 in Gallery); media that
+hits the cap shrinks in WIDTH and sits centred (Bluesky's and Ivory's approach); link and
+article images stay full width; Gallery uses `ImageGridView`. Rejected: keeping the blur
+bands (they read as filler and made the media small), and cropping tall photos to a fixed
+shape (hides what the author posted). Also: *"get rid of the header text like 'where the
+talk is' or at least not have it appear after the first time"*: mastheads show once per
+place (per Home feed), then the bar title takes over; Reset All Tips restores them.
+Verified on the Duo: tall screenshots and vertical video at their shape and centred;
+Gallery and Reader whole; Home's masthead absent on the second launch.
+
+---
+
+## [iOS] Article tiles; colour audit (the Human Shaped method)
+*2026-11-28*
+
+**Article tiles.** Owner: *"ensure that the article previews show correctly as a well
+designed tile. The idea is that all media is well displayed across all surfaces."* Link
+cards cropped whatever image a site sent to 1.91:1, so sites that send a square logo
+showed an unreadable strip of its middle; links without an image were a bare line of text;
+quoted links were a domain chip; the Reader had its own card. Now one tile (iOS-DESIGN
+§7.5) with `ArticleImage` deciding picture (fill) vs logo (whole, on a wash of its own
+colours) from the decoded image. Verified on the Duo: a square Wikipedia logo whole and
+centred; GitHub's 2:1 card filled; Reader tiles.
+
+**Colour audit.** Owner: *"do a color audit using the skills we pioneered in the Human
+Shaped app/repo. I need to make sure the colors are well designed and do not clash."*
+Method from Human Shaped (DECISIONS "A green-black ground in dark mode"): measure grounds in
+OKLCH, check each ground's hue against each accent, and check text with APCA as well as
+WCAG. Findings, all seven accents × light/dark (`tools/color_audit.py`):
+1. **Dark grounds were navy** (card #1A2840, chroma 0.049 at hue 261; border, bubble,
+   heatmap and grey text all navy too). Coral, Orange, Lime, Pink and Teal sat 113–162°
+   from their own ground: the near-opposite case Human Shaped found reads as a clash
+   whatever the contrast. Now neutral graphite leaning faintly toward the accent's hue
+   (chroma 0.006–0.019, within 40° of the accent).
+2. **Accent text was unreadable for half the accents in light mode**: `nbAccentLegible`
+   returned the raw accent, so Lime was 1.5:1 on white, Orange and Teal 2.2:1, Coral 3.1:1;
+   dark Blue was APCA Lc 36. Now moved toward black/white just to WCAG 4.5:1 (light) /
+   7.5:1 on the dark card; hue kept within 1.3°.
+3. **Links were a second fixed hue** (blue light, teal dark) regardless of accent: with
+   Coral, Orange or Pink they sat 131–177° from it in every post. Now the accent.
+4. **Grey text**: dark secondary was Lc 46 and dark tertiary 3.8:1 (fails AA); light
+   tertiary 4.3:1 (fails AA). Now Lc 70 / 6.4:1 / 5.3:1.
+5. **Colours with two meanings or none**: reposted was lime text (1.5:1 on white; now
+   `nbRepost`); reply depth cycled all eight brand colours (now the accent fading); like
+   and follow badges were both blue with the default accent (follow now grey); TV's liked
+   heart was a fixed pink while every other heart is the accent (now the accent); compose
+   used fixed blue for its tools (now the accent); the hint icon had become the accent
+   inside a blue box (now the box's blue).
+Rejected: dropping the accent choice to one brand colour (the choice is the person's), and
+tinting dark grounds more strongly with the accent (above chroma ~0.02 the ground starts
+competing with the content). Not changed: Stream's looks (its own themed palettes),
+Analytics and Constellation (categorical data colours), the semantic banners (§2.2).
+Verified on the Duo in dark mode: Home, Search, Notifications, Reader. Light mode checked
+by measurement only.
+
+---
+
+## [iOS] Surface audit: the article reader rebuilt, and what else was broken
+*2026-11-28*
+
+Owner: *"audit every surface for design issues and functionality that doesn't function as
+it should. For example, the article reading interface looks terrible and broken."* Every
+place was opened on the Duo (debug launch doors) and screenshotted; each finding fixed and
+re-shot.
+
+- **Article reader.** Extraction took the first matching container, so bylines, "Follow"
+  links and a second copy of the headline came through, and every `<img>` was deleted
+  before extraction, so articles had no pictures. Now Mozilla Readability (the web app's
+  copy, bundled as `Bsky Dreams/Readability.txt`: a `.js` file isn't copied as a resource,
+  and the `Resources/` folder isn't a synchronized group) with the old selectors as the
+  fallback; images kept by moving their addresses to `data-bd-*` for extraction and back
+  for rendering; a leading heading that repeats the title is dropped; leftover one-word
+  furniture removed; nothing readable → the page itself. The page: the app's paper, ink,
+  muted and legible-accent colours resolved for light and dark (was hard-coded white /
+  #1C1C1E with #0047FF links and a 3px black rule), the reading face, a site kicker, byline
+  and date, a lead picture when the article has none. Chrome: a system segmented picker
+  (Readable / Original / Archive; was a square caps toggle), the site name in lowercase
+  (was title-cased "Share.newsbreak.com"), a transparent web view over the paper running
+  to the bottom edge (a black strip sat under it).
+- **Timeline** opened on your own profile said "Nothing turned up": a fixed 1-day window.
+  Now an empty first look fits the window to the person's ten latest posts (topics widen
+  to a week).
+- **Near-white 2pt rules** under Timeline's and Constellation's controls (nbBlack is
+  near-white in dark) → hairlines. Remove-image ✕ buttons were white on near-white in dark.
+- **Channels, Settings, More** drew the system's black grouped background over the paper;
+  Channels' empty state was a grey row → `NBEmptyState`.
+- **TV setup**: caps chips with offset shadows, a black-outlined field, a caps toggle row
+  and a Start button that cut off the content above it → capsules, a hairline field, a
+  system toggle row, a pinned capsule button on its own band; title "TV".
+- **Profile**: caps Follow box → capsule; banner on `CachedImage` (was `AsyncImage`, §7.1).
+- **Analytics**: a field that kept its placeholder while showing YOUR numbers, caps HANDLE,
+  LOAD and MY ANALYTICS, a hand-built caps sort toggle → one row (field, Look, Mine; the
+  field shows whose numbers they are) and a system picker.
+- **Constellation / Search**: caps buttons and toggle rows → system bordered buttons and
+  toggles.
+- **Names**: an empty display name produced a chat with no title; `ActorProfile.name` now
+  treats empty as missing (also Stream quotes, Constellation labels).
+Not done: the sign-in screen (seen only signed out; not restyled blind); posting, liking and
+replying were not exercised (they would act on the owner's real account).
+
+**Update 2026-11-28 — dark text on dark grounds.** Owner: *"There are still instances of dark
+text showing on dark backgrounds. Make sure all of those are solved for too."* Searched by
+cause, then checked on the Duo in dark mode: (1) `nbWhite` used as ink on accent fills (it
+is the dark card colour in dark mode): your own chat bubbles, DM badges, the join-link and
+new-chat buttons; (2) `.white` on accent fills, unreadable on light accents: Stream setup,
+compose and reply Post buttons, prominent buttons; (3) a button with no ink on an accent
+fill took the system tint (compose's link "Add": blue on blue); (4) disabled controls in
+`nbBorder` (#3A3D42 on the dark card) or system-dimmed white on grey (the reply box's Post);
+(5) `nbBlack` (near-white in dark) on lime: the offline banner and the active channel chip;
+(6) the raw accent as text in Timeline's empty state; raw coral as the error banner's icon.
+All now go through `nbOnAccent` / `nbLabel(on:)` or the legible tones (iOS-DESIGN §3.3).
+Verified: a chat (white on blue), the reply box, Stream, TV, Settings.
+
+---
+
+## [iOS] Account functions tested on the owner's account
+*2026-11-28*
+
+Owner: *"You can investigate posting, liking, replying, and all other functions on my real
+account. Simply reply to my own posts and post things that claim to be Bsky dream tests."*
+Driven with real taps (`DuoInteractionTests`: testComposePost, testInteractOnOwnPost,
+testUndoAndSave, testGifAndMention, testImagePost, testDeleteOwnPost), each result checked
+on the public AppView. Interaction tests run in One Column and refuse to tap unless exactly
+the test post's buttons are on screen (a first run in the pane layout found ten "Repost"
+buttons, Home's feed being visible beside the conversation, and stopped).
+Worked: post with hashtag + link facets and a link card; like / unlike; repost / undo;
+quote; reply; Save for Later; GIF from the Klipy picker (Bluesky's exact embed format,
+`ALT:` description, thumb blob); @mention resolved to a DID; image post; delete.
+Bugs found and fixed:
+1. **Link cards were for a half-typed URL.** Detection fired on the first keystroke that
+   looked like a link: typing https://bskydreams.com posted a card for "https://b" titled
+   "b". Now it waits for a 0.9s pause, follows the link if it changes, drops an auto card
+   when the link is removed, and re-checks at Post.
+2. **Images and videos were posted without `aspectRatio`**, so every client (this one
+   included, §7.4) laid them out blind until they loaded. Read from the image header
+   (orientation-aware) in `createPost`; video from its first frame.
+3. **A deleted post stayed on screen** (feed and its conversation) until a reload. Now
+   `store.deletedPostURIs` hides its cards and closes its conversation (or the Duo pane).
+4. GIF picker cells had no accessibility label.
+Also: the first image run picked the first photo in the library, a personal photo; it was
+deleted through the app's own Delete (verified gone). The image test now only uses a
+picture labelled Screenshot. Not tested: mute, block, report, follow and DMs (they act on
+other people).
+
+**Update 2026-11-28 — inline reply, article and two-column checks; 1.51 (59).** Also
+tested on the owner's account: an inline reply from Home (One Column, so Reply opens the
+box in the feed) and an article link post (npr.org, card fetched with its image), both
+verified on the AppView. Two-column views on the open Duo: Home beside Search, Gallery and
+Reader, all laid out correctly. 1.50 (58) is live; this is 1.51 (59), built in the cloud.
+
+---
+
 ## [All] One contact address and one set of URLs, on bskydreams.com
 *2026-12-18*
 
@@ -1202,3 +1414,21 @@ people to GitHub issues asks them for an account to get help.
 the Privacy URL without its closing slash, and an App Review contact at another bskydreams.com
 address; no version was editable, so all three ride the next release, as does the iOS Settings
 change (no version bump here).
+
+---
+
+## [iOS] What shipped is merged into main
+*2026-12-21*
+
+1.51 (59) went to the App Store from the side branch `claude/peaceful-heisenberg-ut9ubw`, and
+`main` stayed at 1.50 (58) for three weeks while the 2026-12-18 contact changes landed on top of
+it. The branch is now merged into `main` by pull request. The only conflict was this file: both
+sides appended entries at the end, and both are kept, in date order. `ContentView.swift` merged
+cleanly with the bskydreams.com Settings links intact. No web file changed.
+
+**Why:** a release built from a branch that never merges leaves `main` describing an app nobody
+has, and the next release cut from `main` would quietly roll back what people already use.
+
+**How to apply:** build every store release from `main`, or merge its branch into `main` the same
+day it is submitted. Before cutting a release, check `git branch -r --no-merged origin/main` and
+that `AppVersion.xcconfig` on `main` matches the live version.

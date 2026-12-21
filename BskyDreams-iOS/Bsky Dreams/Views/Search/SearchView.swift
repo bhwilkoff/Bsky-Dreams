@@ -74,7 +74,16 @@ struct SearchView: View {
             }
         }
         .onAppear {
+            if navColumn == .primary, store.pendingChannelQuery != nil {
+                // handled below: a channel tap always runs its search
+            } else if query.isEmpty, restoreSnapshot() {
+                // Rebuilt (second column, More): back to the same search and results (§1.8).
+                return
+            }
             if !initialQuery.isEmpty {
+                // Only the first time: onAppear fires again on coming Back from a post,
+                // and re-searching then threw away the results and your place in them.
+                guard query.isEmpty else { return }
                 query = initialQuery
                 performSearch()
             } else if navColumn == .primary, let q = store.pendingChannelQuery {
@@ -108,12 +117,14 @@ struct SearchView: View {
                         performSearch()
                     } label: {
                         HStack(spacing: 4) {
+                            let active = query == channel.query
+                            // On the lime of the active chip, fixed ink: nbBlack is near-white in dark.
                             Text("#")
                                 .font(.syne(11, weight: .bold))
-                                .foregroundStyle(Color.nbLinkColor)
+                                .foregroundStyle(active ? Color.nbLabel(on: .nbLime) : Color.nbLinkColor)
                             Text(channel.name)
                                 .font(.inter(13, weight: .semibold))
-                                .foregroundStyle(Color.nbBlack)
+                                .foregroundStyle(active ? Color.nbLabel(on: .nbLime) : Color.nbBlack)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -295,8 +306,13 @@ struct SearchView: View {
                     }
                 }
             }
+            .scrollTargetLayout()
             .nbReadableWidth()
         }
+        .nbRemembersScroll("\(memoryKey).\(mode.rawValue).\(sort).\(query)",
+                           ready: !posts.isEmpty || !actors.isEmpty)
+        .onChange(of: posts.count) { _, _ in saveSnapshot() }
+        .onChange(of: actors.count) { _, _ in saveSnapshot() }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .refreshable { performSearch() }
@@ -320,27 +336,51 @@ struct SearchView: View {
             NBTextField(placeholder: "en", text: $filterLang, label: "Language")
 
             // Hide adult content toggle
-            HStack(spacing: 12) {
+            Toggle(isOn: $hideAdult) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("HIDE ADULT CONTENT")
-                        .font(.syne(11, weight: .bold))
-                        .tracking(0.5)
+                    Text("Hide adult content")
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.nbBlack)
-                    Text("Hides posts labeled explicit or adult")
-                        .font(.inter(11))
+                    Text("Skips posts labeled explicit or adult.")
+                        .font(.footnote)
                         .foregroundStyle(Color.nbTextSecondary)
                 }
-                Spacer()
-                Toggle("", isOn: $hideAdult)
-                    .tint(Color.nbAccent)
-                    .labelsHidden()
             }
+            .tint(Color.nbAccent)
             .padding(10)
             .background(Color.nbWhite)
             .nbBorder()
         }
         .padding(12)
         .background(Color.nbBorder.opacity(0.2))
+    }
+
+    // MARK: Where you were (§1.8)
+
+    private struct Snapshot {
+        var query: String
+        var mode: AppStore.SearchMode
+        var sort: String
+        var posts: [PostView]
+        var actors: [ActorProfile]
+        var cursor: String?
+    }
+    private var memoryKey: String {
+        "search.\(navColumn.memoryKey)" + (initialQuery.isEmpty ? "" : ".\(initialQuery)")
+    }
+
+    private func saveSnapshot() {
+        guard !query.isEmpty, !posts.isEmpty || !actors.isEmpty else { return }
+        ViewMemory.shared.save(Snapshot(query: query, mode: mode, sort: sort, posts: posts,
+                                        actors: actors, cursor: cursor), for: memoryKey)
+    }
+
+    private func restoreSnapshot() -> Bool {
+        guard let snap = ViewMemory.shared.restore(Snapshot.self, for: memoryKey),
+              !snap.posts.isEmpty || !snap.actors.isEmpty else { return false }
+        query = snap.query; mode = snap.mode; sort = snap.sort
+        posts = snap.posts; actors = snap.actors; cursor = snap.cursor
+        return true
     }
 
     private func performSearch() {
