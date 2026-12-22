@@ -1,0 +1,44 @@
+name: iOS check
+
+# Compiles the app, its share extension and the UI tests on a cloud runner.
+# It does NOT run the UI tests: they need a device signed in to a real account,
+# and several of them post to it. Run those by hand on a test device.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest non-beta Xcode
+        run: |
+          XC=""
+          for app in $(ls -d /Applications/Xcode_*.app | sort -V); do
+            real="$(cd "$app" && pwd -P)"
+            case "$real" in *[Bb]eta*) continue ;; esac
+            XC="$real"
+          done
+          [ -n "$XC" ] || { echo "::error::no non-beta Xcode on this image"; exit 1; }
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+          "$XC/Contents/Developer/usr/bin/xcodebuild" -version
+
+      - name: Build the app and the UI tests
+        run: |
+          xcodebuild build-for-testing \
+            -project "BskyDreams-iOS/Bsky Dreams/Bsky Dreams.xcodeproj" \
+            -scheme BskyDreamsScreenshots \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO

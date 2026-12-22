@@ -54,15 +54,14 @@ final class DuoInteractionTests: XCTestCase {
                 let row = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", name)).firstMatch
                 let found = row.waitForExistence(timeout: 6)
                 print("[DuoTest] \(layout) row \(name) found=\(found) hittable=\(found && row.isHittable)")
-                if found && row.isHittable { row.tap() } else { print("[DuoTest] \(layout) could not tap \(name)") }
+                XCTAssertTrue(found && row.isHittable, "\(layout): chat row \(name) should be tappable")
+                if found && row.isHittable { row.tap() }
                 sleep(3)
                 let field = app.textFields["Message..."].exists
                 let title = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }.joined(separator: " | ")
-                print("[DuoTest] \(layout) after \(name): chatField=\(field) navBars=\(title)")
+                XCTAssertTrue(field, "\(layout): tapping \(name) should open the chat; navBars=\(title)")
                 report(app, "\(layout)-after-\(name)")
                 if layout == "single" {
-                    let labels = app.buttons.allElementsBoundByIndex.prefix(40).map { "\($0.label)[\($0.identifier)]@\(Int($0.frame.minX)),\(Int($0.frame.minY))" }
-                    print("[DuoTest] single navbar buttons: \(labels)")
                     // Back to the list for the next tap: the system back button.
                     let back = app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier == %@", ["Back", "Messages"], "BackButton")).firstMatch
                     if back.exists { back.tap(); sleep(2) } else {
@@ -71,7 +70,8 @@ final class DuoInteractionTests: XCTestCase {
                             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
                         sleep(2)
                     }
-                    print("[DuoTest] single after back: list visible=\(app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Zoe")).firstMatch.exists)")
+                    XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Zoe")).firstMatch.waitForExistence(timeout: 5),
+                                  "Back from \(name) should return to the chat list")
                 }
             }
             app.terminate()
@@ -110,7 +110,7 @@ final class DuoInteractionTests: XCTestCase {
         sleep(3)
         report(app, "gifs-back-top")
         let gifs = app.descendants(matching: .any).matching(identifier: "gif").count
-        print("[DuoTest] gif elements now: \(gifs)")
+        XCTAssertGreaterThan(gifs, 0, "A search for GIF links should still draw GIFs after scrolling away and back")
     }
 
     /// Place memory (iOS-DESIGN §1.8): scroll Home, go to another view and to another feed,
@@ -122,36 +122,24 @@ final class DuoInteractionTests: XCTestCase {
         for _ in 0..<4 { scroll.swipeUp(); sleep(1) }
         sleep(2)
         report(app, "home-scrolled")
-        print("[DuoTest] home scrolled top labels: \(topLabels(app))")
+        let beforeSearch = topAuthors(app)
+        XCTAssertFalse(beforeSearch.isEmpty, "Home should show posts after scrolling")
         // Another view, then back.
         tapTab(app, "Search"); sleep(3); report(app, "away-search")
         tapTab(app, "Home"); sleep(3)
         report(app, "home-after-search")
-        print("[DuoTest] home after Search top labels: \(topLabels(app))")
+        XCTAssertEqual(topAuthors(app), beforeSearch, "Home should keep its place across a visit to Search")
         // Another feed, then back. The picker scrolled away, so return to it with the logo.
         for _ in 0..<12 { scroll.swipeDown() }; sleep(2)
-        print("[DuoTest] conversations at top: \(topLabels(app))")
         for _ in 0..<3 { scroll.swipeUp(); sleep(1) }
         sleep(2)
-        print("[DuoTest] conversations scrolled again: \(topLabels(app))")
+        let beforeTrending = topAuthors(app)
+        XCTAssertFalse(beforeTrending.isEmpty, "Conversations should show posts after scrolling")
         for _ in 0..<12 { scroll.swipeDown() }; sleep(2)
         app.buttons["Trending"].firstMatch.tap(); sleep(6); report(app, "trending")
-        print("[DuoTest] trending: \(topLabels(app))")
         app.buttons["Conversations"].firstMatch.tap(); sleep(3)
         report(app, "home-after-trending")
-        print("[DuoTest] conversations after Trending top labels: \(topLabels(app))")
-    }
-
-    /// Media shapes: a search full of pictures and videos, scrolled.
-    func testMediaShapes() throws {
-        for q in ["photo", "video", "gif"] {
-            let app = launch(["BSKY_SEARCH_QUERY": q, "BSKY_SECOND_COLUMN": "single"])
-            sleep(10)
-            report(app, "media-\(q)-0")
-            let scroll = app.scrollViews.firstMatch
-            for i in 1...4 { scroll.swipeUp(); sleep(6); report(app, "media-\(q)-\(i)") }
-            app.terminate()
-        }
+        XCTAssertEqual(topAuthors(app), beforeTrending, "Conversations should keep its place across a visit to Trending")
     }
 
     private func tapTab(_ app: XCUIApplication, _ name: String) {
@@ -159,10 +147,11 @@ final class DuoInteractionTests: XCTestCase {
         if b.waitForExistence(timeout: 5) { b.tap() } else { print("[DuoTest] no tab \(name)") }
     }
 
-    private func topLabels(_ app: XCUIApplication) -> [String] {
-        app.staticTexts.allElementsBoundByIndex.prefix(60)
+    /// The first three handles on screen, without positions.
+    private func topAuthors(_ app: XCUIApplication) -> [String] {
+        Array(app.staticTexts.allElementsBoundByIndex.prefix(60)
             .filter { $0.frame.minY > 0 && $0.frame.minY < 1000 && $0.label.hasPrefix("@") }
-            .map { "\($0.label)@\(Int($0.frame.minY))" }
+            .map { $0.label }.prefix(3))
     }
 
     /// A 9:16 video in a post: shown whole over its blur, play button centred.
@@ -174,27 +163,7 @@ final class DuoInteractionTests: XCTestCase {
         if let left = views.min(by: { $0.frame.minX < $1.frame.minX }) { left.swipeUp(velocity: .slow) }
         sleep(10)
         let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Play video")).firstMatch
-        print("[DuoTest] play button exists=\(play.exists) frame=\(play.frame)")
-        if play.exists { play.tap(); sleep(10) }
-    }
-
-    /// Scroll a surface slowly so every kind of media passes by (captured from outside).
-    func testScrollSurfaces() throws {
-        for view in ["home", "gallery", "reader"] {
-            let app = launch(["BSKY_START_VIEW": view])
-            sleep(10)
-            let scroll = app.scrollViews.firstMatch
-            for _ in 0..<7 { scroll.swipeUp(velocity: .slow); sleep(4) }
-            app.terminate()
-        }
-    }
-
-    /// Second launch: Home without its masthead; a scroll past tall media.
-    func testHomeSecondLaunch() throws {
-        let app = launch(["BSKY_START_VIEW": "home"])
-        sleep(10)
-        let scroll = app.scrollViews.firstMatch
-        for _ in 0..<5 { scroll.swipeUp(velocity: .slow); sleep(4) }
+        XCTAssertTrue(play.exists && play.isHittable, "A vertical video should offer a play button")
     }
 
     // MARK: - Account functions (owner authorised, 2026-11-28: own posts only, posts marked
@@ -221,7 +190,7 @@ final class DuoInteractionTests: XCTestCase {
         let app = launch(["BSKY_START_VIEW": "home"])
         sleep(6)
         let newPost = app.buttons["New Post"].firstMatch
-        print("[DuoTest] new post exists=\(newPost.waitForExistence(timeout: 8))")
+        XCTAssertTrue(newPost.waitForExistence(timeout: 8), "Home should offer New Post")
         newPost.tap()
         sleep(2)
         type(into: app, "Bsky Dreams test \(stamp): posting from the redesigned app. #BskyDreamsTest https://bskydreams.com")
@@ -229,7 +198,7 @@ final class DuoInteractionTests: XCTestCase {
         report(app, "compose-filled")
         tapPost(app)
         sleep(8)
-        print("[DuoTest] compose still open=\(app.textViews.firstMatch.exists)")
+        XCTAssertFalse(app.textViews.firstMatch.exists, "The composer should close once the post is sent")
     }
 
     /// On the run's test post: like, repost, quote, reply (all from the conversation view).
@@ -252,7 +221,7 @@ final class DuoInteractionTests: XCTestCase {
         // Like
         print("[DuoTest] like exists=\(btn("Like").waitForExistence(timeout: 8))")
         btn("Like").tap(); sleep(3)
-        print("[DuoTest] after like: unlike exists=\(btn("Unlike").exists)")
+        XCTAssertTrue(btn("Unlike").exists, "Like should turn into Unlike")
         // Repost
         btn("Repost").tap(); sleep(1)
         let sheetRepost = app.buttons.matching(NSPredicate(format: "label == %@", "Repost")).element(boundBy: 1)
@@ -260,7 +229,7 @@ final class DuoInteractionTests: XCTestCase {
         if sheetRepost.exists { sheetRepost.tap() }
         else if let last = app.buttons.matching(NSPredicate(format: "label == %@", "Repost")).allElementsBoundByIndex.last { last.tap() }
         sleep(3)
-        print("[DuoTest] after repost: undo exists=\(btn("Undo repost").exists)")
+        XCTAssertTrue(btn("Undo repost").exists, "Repost should turn into Undo repost")
         // Quote
         btn("Undo repost").tap(); sleep(1)
         let quote = btn("Quote Post")
@@ -296,18 +265,18 @@ final class DuoInteractionTests: XCTestCase {
         print("[DuoTest] unlike=\(unlikes) undo repost=\(undos)")
         guard unlikes == 1, undos == 1 else { XCTFail("Expected exactly the test post liked and reposted"); return }
         btn(app, "Unlike").tap(); sleep(3)
-        print("[DuoTest] after unlike: like exists=\(btn(app, "Like").exists)")
+        XCTAssertTrue(btn(app, "Like").exists, "Unlike should turn back into Like")
         btn(app, "Undo repost").tap(); sleep(1)
         let undo = btn(app, "Undo Repost")
         print("[DuoTest] undo dialog=\(undo.waitForExistence(timeout: 3))")
         undo.tap(); sleep(3)
-        print("[DuoTest] after undo: repost exists=\(btn(app, "Repost").exists)")
+        XCTAssertTrue(btn(app, "Repost").exists, "Undo Repost should turn back into Repost")
         btn(app, "More actions").tap(); sleep(1)
         let save = btn(app, "Save for Later")
         print("[DuoTest] save item=\(save.waitForExistence(timeout: 3))")
         save.tap(); sleep(1)
         btn(app, "More actions").tap(); sleep(1)
-        print("[DuoTest] now shows remove=\(btn(app, "Remove from Saved").waitForExistence(timeout: 3))")
+        XCTAssertTrue(btn(app, "Remove from Saved").waitForExistence(timeout: 3), "Save for Later should save the post")
         app.tap()   // dismiss the menu
     }
 
@@ -319,16 +288,17 @@ final class DuoInteractionTests: XCTestCase {
         btn(app, "Attach GIF").tap(); sleep(5)
         let cell = app.buttons.matching(identifier: "gif-cell").firstMatch
         print("[DuoTest] gif cells=\(app.buttons.matching(identifier: "gif-cell").count)")
+        XCTAssertTrue(cell.exists, "The GIF picker should offer GIFs")
         cell.tap(); sleep(3)
         type(into: app, "Bsky Dreams test \(stamp): a GIF from the picker.")
         tapPost(app); sleep(10)
-        print("[DuoTest] gif compose closed=\(!app.textViews.firstMatch.exists)")
+        XCTAssertFalse(app.textViews.firstMatch.exists, "A GIF post should send and close the composer")
 
         btn(app, "New Post").tap(); sleep(2)
         type(into: app, "Bsky Dreams test \(stamp): mentioning myself @\(me) to check mentions.")
         sleep(2)
         tapPost(app); sleep(6)
-        print("[DuoTest] mention compose closed=\(!app.textViews.firstMatch.exists)")
+        XCTAssertFalse(app.textViews.firstMatch.exists, "A post with a mention should send and close the composer")
     }
 
     /// An image post: can the photo picker be driven? (logs what it finds)
@@ -351,9 +321,9 @@ final class DuoInteractionTests: XCTestCase {
             type(into: app, "Bsky Dreams test \(stamp): an image from the photo library.")
             sleep(1)
             tapPost(app); sleep(15)
-            print("[DuoTest] image compose closed=\(!app.textViews.firstMatch.exists)")
+            XCTAssertFalse(app.textViews.firstMatch.exists, "An image post should send and close the composer")
         } else {
-            print("[DuoTest] picker not drivable; buttons: \(app.buttons.allElementsBoundByIndex.prefix(15).map { $0.label })")
+            throw XCTSkip("No screenshot in the photo picker to post; image posting was not tested")
         }
     }
 
@@ -390,7 +360,7 @@ final class DuoInteractionTests: XCTestCase {
         print("[DuoTest] inline field=\(field.waitForExistence(timeout: 4))")
         field.tap(); field.typeText("Bsky Dreams test \(stamp): an inline reply from Home.")
         tapPost(app); sleep(6)
-        print("[DuoTest] inline box closed=\(!app.textFields.firstMatch.exists)")
+        XCTAssertFalse(app.textFields.firstMatch.exists, "The reply box should close once the reply is sent")
     }
 
     /// An article link post (a real news article), the card fetched from the page.
@@ -401,6 +371,6 @@ final class DuoInteractionTests: XCTestCase {
         type(into: app, "Bsky Dreams test \(stamp): sharing an article. https://www.npr.org/sections/science/")
         sleep(6)
         tapPost(app); sleep(8)
-        print("[DuoTest] article compose closed=\(!app.textViews.firstMatch.exists)")
+        XCTAssertFalse(app.textViews.firstMatch.exists, "An article post should send and close the composer")
     }
 }
