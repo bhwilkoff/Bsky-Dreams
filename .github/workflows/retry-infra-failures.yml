@@ -1,0 +1,33 @@
+name: Retry infrastructure failures
+
+# The sweep lives in the template: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-retry-infra-failures.yml
+# (docs/maintaining/REUSABLE-WORKFLOWS.md in the template).
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      lookback_hours:
+        description: "How far back to sweep for never-started runs"
+        required: false
+        default: "12"
+      dry_run:
+        description: "Report what would be re-run, without re-running it (1 = dry run)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+  actions: write   # rerun-failed-jobs
+
+concurrency:
+  group: "retry-infra-failures"
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-retry-infra-failures.yml@main
+    with:
+      lookback_hours: ${{ github.event.inputs.lookback_hours || '12' }}
+      dry_run: ${{ github.event.inputs.dry_run || '0' }}
+
