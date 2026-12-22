@@ -4,6 +4,7 @@ name: Apple build check
 
 on:
   push:
+    branches: [main]
     paths:
       - 'BskyDreams-iOS/**'
       - '.github/workflows/apple-check.yml'
