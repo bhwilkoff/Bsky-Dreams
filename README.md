@@ -105,17 +105,16 @@ A native SwiftUI app targeting iOS 17+. No third-party Swift packages — pure A
 
 ```
 BskyDreams-iOS/
-├── Bsky Dreams/               ← All Swift source
-│   ├── App/                   ← Entry point, app configuration
-│   ├── Auth/                  ← AuthManager, KeychainManager (Keychain-backed session)
-│   ├── Models/                ← Codable AT Protocol types
-│   ├── Networking/            ← ATProtocolClient (all API calls)
-│   ├── Store/                 ← AppStore (@Observable global state, NavigationPath)
-│   ├── Views/                 ← Feed, Search, Thread, Profile, Notifications, DMs,
-│   │                             Gallery, TV, Reader, Analytics, Constellation,
-│   │                             Compose, Timeline
-│   └── Components/            ← PostCardView, AvatarView, RichTextView, ImageGridView…
-└── ConstellationTests/        ← SPM package — 43 unit tests for the physics simulation
+└── Bsky Dreams/               ← All Swift source
+    ├── App/                   ← Entry point, app configuration
+    ├── Auth/                  ← AuthManager, KeychainManager (Keychain-backed session)
+    ├── Models/                ← Codable AT Protocol types
+    ├── Networking/            ← ATProtocolClient (all API calls)
+    ├── Store/                 ← AppStore (@Observable global state, NavigationPath)
+    ├── Views/                 ← Feed, Search, Thread, Profile, Notifications, DMs,
+    │                             Gallery, TV, Reader, Analytics, Constellation,
+    │                             Compose, Timeline
+    └── Components/            ← PostCardView, AvatarView, RichTextView, ImageGridView…
 ```
 
 **Tech stack:**
@@ -303,7 +302,6 @@ Your credentials are stored only in your browser's `localStorage` (web) or devic
 ├── BskyDreams-iOS/         — Native iOS app
 │   ├── Bsky Dreams/        — Xcode project + all Swift source
 │   ├── Bsky Dreams.xctestplan
-│   ├── ConstellationTests/ — SPM package: 43 unit tests for the physics engine
 │   ├── screenshots-generator/  — Next.js tool for App Store screenshots
 │   └── docs/               — iOS-specific reference docs
 │       ├── APP_STORE_COPY.md
