@@ -89,13 +89,6 @@
 
   const threadContent    = $('thread-content');
   const threadBackBtn    = $('thread-back-btn');
-  const threadReplyArea  = $('thread-reply-area');
-  const replyForm        = $('reply-form');
-  const replyText        = $('reply-text');
-  const replyCount       = $('reply-char-count');
-  const replyAvatar      = $('reply-avatar');
-  const replyError       = $('reply-error');
-  const replyToHandle    = $('reply-to-handle');
 
   const profileMenu      = $('profile-menu');
   const menuDisplayName  = $('menu-display-name');
@@ -229,6 +222,7 @@
   const SEEN_SYNC_RKEY       = 'recent';
   const SEEN_SYNC_WINDOW_MS  = 7 * 24 * 60 * 60 * 1000; // 7 days in ms
   const FEED_SEEN_MAX        = 5000; // FIFO cap applied during cloud merge
+  const SEEN_SYNC_MAX        = 3000; // newest kept in the synced record
   let seenSyncTimer          = null;
 
   // M30 — Quote post state
@@ -615,12 +609,28 @@
     root.style.setProperty('--color-accent',       accent);
     root.style.setProperty('--color-accent-dark',  accentDark);
     root.style.setProperty('--color-accent-light', accentLight);
+    root.style.setProperty('--color-on-accent',    onAccentColor(accent));
+  }
+
+  /** White or near-black, whichever reads better on the accent fill. */
+  function onAccentColor(hex) {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const onWhite = 1.05 / (lum + 0.05);
+    const onBlack = (lum + 0.05) / 0.0533; // #0A0A0A
+    return onWhite >= 4.5 || onWhite >= onBlack ? '#FFFFFF' : '#0A0A0A';
   }
 
   function syncAccentSwatches() {
     const saved = localStorage.getItem('bsky_accent') || '#0047FF';
     document.querySelectorAll('.accent-swatch').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.accent === saved);
+      const on = btn.dataset.accent === saved;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-checked', String(on));
+      btn.tabIndex = on ? 0 : -1;
     });
   }
 
@@ -631,6 +641,17 @@
     const savedLight = localStorage.getItem('bsky_accent_light') || '#E6EDFF';
     applyAccentColor(savedAccent, savedDark, savedLight);
   }
+
+  // Radio group keys: arrows move the choice.
+  document.getElementById('accent-swatch-row').addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = [...e.currentTarget.querySelectorAll('.accent-swatch')];
+    const next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+    next.focus();
+    next.click();
+  });
 
   document.getElementById('accent-swatch-row').addEventListener('click', (e) => {
     const btn = e.target.closest('.accent-swatch');
@@ -1072,7 +1093,7 @@
     btn.addEventListener('click', () => {
       feedSeenBypass = true;
       hint.remove();
-      loadFeed(false);
+      loadFeed(false, { showSeen: true });
     });
     hint.appendChild(btn);
     feedResults.insertAdjacentElement('afterend', hint);
@@ -1172,59 +1193,67 @@
   }
 
   /**
-   * Pull the 7-day seen-URI list from the AT Protocol repo and merge it into
-   * the local feedSeenMap. Called once on login, after loadPrefsFromCloud.
+   * The record holds `uris` with a parallel `times` (ms). Records written
+   * before `times` existed count from their `syncedAt`.
    */
+  function cloudSeenEntries(record) {
+    const uris = Array.isArray(record?.uris) ? record.uris : [];
+    const times = Array.isArray(record?.times) ? record.times : [];
+    const fallback = Number(record?.syncedAt) || 0;
+    return uris.map((uri, i) => [uri, Number(times[i]) || fallback]);
+  }
+
+  /** Union of both histories: inside the window, newest first, capped. */
+  function mergeSeen(localEntries, record, now, windowMs, max) {
+    const seen = new Map();
+    for (const [uri, at] of [...localEntries, ...cloudSeenEntries(record)]) {
+      if (uri && at >= now - windowMs && at > (seen.get(uri) || 0)) seen.set(uri, at);
+    }
+    const kept = [...seen].sort((a, b) => b[1] - a[1]).slice(0, max);
+    return { uris: kept.map(([uri]) => uri), times: kept.map(([, at]) => at) };
+  }
+
+  /** Pull the seen list from the AT Protocol repo into the local feedSeenMap. */
   async function loadSeenFromCloud() {
     const session = AUTH.getSession();
     if (!session?.did) return;
     try {
       const result = await API.getRecord(session.did, SEEN_SYNC_COLLECTION, SEEN_SYNC_RKEY);
-      const uris   = result?.value?.uris;
-      if (!Array.isArray(uris) || uris.length === 0) return;
-      // Use the record's syncedAt as the seenAt timestamp for all imported URIs.
-      // Engagement counts are omitted from cloud storage (URI-only), so default to 0.
-      const fallbackTs = result.value.syncedAt || Date.now();
+      const cutoff = Date.now() - SEEN_SYNC_WINDOW_MS;
       let added = 0;
-      for (const uri of uris) {
-        if (!uri || feedSeenMap.has(uri)) continue;
+      for (const [uri, at] of cloudSeenEntries(result?.value)) {
+        if (!uri || at < cutoff || feedSeenMap.has(uri)) continue;
         if (feedSeenMap.size >= FEED_SEEN_MAX) {
           feedSeenMap.delete(feedSeenMap.keys().next().value); // FIFO eviction
         }
-        feedSeenMap.set(uri, { seenAt: fallbackTs });
+        feedSeenMap.set(uri, { seenAt: at });
         added++;
       }
       if (added > 0) saveFeedSeen(); // persist merged map to localStorage
     } catch {
-      // Record doesn't exist yet — first sync, nothing to merge.
+      // No record yet, or offline: nothing to merge.
     }
   }
 
-  /**
-   * Write URIs seen within the last 7 days to the AT Protocol repo.
-   * URI-only (no engagement data) to keep payload small (~75–225 KB typical).
-   */
+  /** Read, merge and write the recent seen URIs (URI and time only). */
   async function saveSeenToCloud() {
     const session = AUTH.getSession();
     if (!session?.did) return;
-    const cutoff = Date.now() - SEEN_SYNC_WINDOW_MS;
-    const localURIs = [];
-    for (const [uri, entry] of feedSeenMap) {
-      if (entry.seenAt >= cutoff) localURIs.push(uri);
-    }
-    if (localURIs.length === 0) return;
+    const local = [...feedSeenMap].map(([uri, entry]) => [uri, entry.seenAt]);
+    if (local.length === 0) return;
     try {
-      // Read-merge-write: fetch cloud record, union with local, write merged result.
-      // Prevents one platform from overwriting the other's seen posts.
-      let cloudURIs = [];
+      let record = null;
       try {
-        const result = await API.getRecord(session.did, SEEN_SYNC_COLLECTION, SEEN_SYNC_RKEY);
-        if (Array.isArray(result?.value?.uris)) cloudURIs = result.value.uris;
-      } catch {}
-      const merged = [...new Set([...localURIs, ...cloudURIs])];
+        record = (await API.getRecord(session.did, SEEN_SYNC_COLLECTION, SEEN_SYNC_RKEY))?.value;
+      } catch (err) {
+        // Writing after a failed read would replace the other device's history.
+        if (err.error !== 'RecordNotFound') return;
+      }
+      const merged = mergeSeen(local, record, Date.now(), SEEN_SYNC_WINDOW_MS, SEEN_SYNC_MAX);
+      if (merged.uris.length === 0) return;
       await API.putRecord(session.did, SEEN_SYNC_COLLECTION, SEEN_SYNC_RKEY, {
         $type:    SEEN_SYNC_COLLECTION,
-        uris:     merged,
+        ...merged,
         syncedAt: Date.now(),
       });
     } catch (err) {
@@ -1249,25 +1278,29 @@
   }
 
   /**
+   * True only when the server said the token or password is no good. A 429, a
+   * 5xx or a network failure says nothing about the session.
+   */
+  function isAuthRejection(err) {
+    return err?.status === 401 ||
+      (err?.status === 400 && (err.error === 'ExpiredToken' || err.error === 'InvalidToken'));
+  }
+
+  /**
    * Attempt to restore an expired session using (in order):
    * 1. The stored refresh token.
    * 2. Saved app-password credentials (silent re-login).
    * 3. Show the auth screen with the handle pre-filled as a last resort.
    *
-   * Network errors (TypeError / "Failed to fetch") during the refresh attempt
-   * are treated as transient — the existing session is preserved so the next
-   * foreground event can retry.  Only a clear server-side auth rejection triggers
-   * sign-out.
+   * Temporary failures keep the session so the next foreground event can retry.
    */
   async function tryRestoreSession(session) {
     // 1. Try refresh token
     try {
-      await AUTH.refreshSession(session.refreshJwt);
-      return; // success — new tokens saved by refreshSession
+      await API.refreshOnce(session.refreshJwt);
+      return; // success: new tokens saved by refreshSession
     } catch (err) {
-      // TypeError means a network failure (e.g. device just woke up, still offline).
-      // Don't log the user out — keep the existing session and retry on next foreground.
-      if (err instanceof TypeError) return;
+      if (!isAuthRejection(err)) return;
     }
 
     // 2. Try silent re-login with saved app-password credentials
@@ -1276,10 +1309,12 @@
       try {
         await AUTH.login(creds.identifier, creds.password);
         return; // success
-      } catch { /* credentials may have been revoked — fall through */ }
+      } catch (err) {
+        if (!isAuthRejection(err)) return;
+      }
     }
 
-    // 3. Both failed — show auth screen with handle pre-filled to minimise friction
+    // 3. Both failed: show auth screen with handle pre-filled to minimise friction
     AUTH.clearSession();
     appScreen.hidden  = true;
     authScreen.hidden = false;
@@ -1303,7 +1338,7 @@
       await tryRestoreSession(session);
     } else if (msUntilExpiry < 15 * 60 * 1000) {
       // Within 15 minutes of expiry — proactively refresh
-      try { await AUTH.refreshSession(session.refreshJwt); } catch { /* non-fatal */ }
+      try { await API.refreshOnce(session.refreshJwt); } catch { /* non-fatal */ }
     }
   }
 
@@ -3001,7 +3036,7 @@
 
   function renderComposeAvatars(profile) {
     if (!profile) return;
-    [composeAvatar, replyAvatar].forEach((el) => {
+    [composeAvatar].forEach((el) => {
       el.src = profile.avatar || '';
       el.alt = profile.displayName || profile.handle || '';
     });
@@ -3823,13 +3858,6 @@
     return true;
   }
 
-  /** HN-style trending score: (likes - 1) / (hours + 2)^1.8 */
-  function _trendScore(post) {
-    if (!post) return 0;
-    const hrs = Math.max(0, (Date.now() - new Date(post.indexedAt || 0).getTime()) / 3600000);
-    return ((post.likeCount || 0) - 1) / Math.pow(hrs + 2, 1.8);
-  }
-
   /* ================================================================
      DiscoverEngine — personalized, conversation-weighted Discover
      (ports BskyDreams-iOS DiscoverEngine exactly). The intent: reward
@@ -4009,7 +4037,7 @@
     } catch (_) { /* interests stay empty */ }
   }
 
-  async function loadFeed(append = false) {
+  async function loadFeed(append = false, { showSeen = false } = {}) {
     // Guard: prevent concurrent append calls. The IntersectionObserver fires immediately
     // when observe() is called on an already-visible sentinel (e.g. after an all-filtered
     // batch adds nothing to the DOM), which would exhaust the Discovery cursor silently.
@@ -4019,7 +4047,7 @@
       feedCursor         = null;
       feedCursorFriends  = null;
       feedLoaded         = false;
-      feedSeenBypass     = false;    // M40: reset bypass on fresh feed load
+      feedSeenBypass     = showSeen; // M40: a fresh load hides seen posts unless asked
       feedDiscoverLooped = false;    // reset loop-back flag on fresh load / tab switch
       discoverWhy        = {};       // reset why-chip reasons on fresh load
       feedResults.innerHTML = '<div class="feed-loading">Loading your feed…</div>';
@@ -4100,6 +4128,8 @@
       } else {
         renderFeedItems(displayItems, feedResults, append);
       }
+
+      if (seenCount && !append) showFeedSeenHint(seenCount);
 
       // M44: visual read indicator only — dedup marking happens at render time
       attachFeedSeenObserver(feedResults);
@@ -4903,7 +4933,7 @@
       });
     } catch (err) {
       engagersLoading.hidden = true;
-      engagersList.innerHTML = `<div class="notif-item" style="color:var(--color-text-muted);padding:var(--space-lg)">Failed to load: ${err.message}</div>`;
+      engagersList.innerHTML = `<div class="notif-item" style="color:var(--color-text-muted);padding:var(--space-lg)">Failed to load: ${escHtml(err.message)}</div>`;
     }
   }
 
@@ -5756,7 +5786,7 @@
     function authorBarHTML(post, colors) {
       const c = colors.light ? '#fff' : '#0A0A0A';
       return `<div class="stream-author-bar">
-        <img class="stream-author-avatar" src="${post.author?.avatar || ''}" alt="">
+        <img class="stream-author-avatar" src="${escHtml(post.author?.avatar || '')}" alt="">
         <span class="stream-author-name" style="color:${c}">${escapeHTML(post.author?.displayName || post.author?.handle || '')}</span>
         <span class="stream-author-handle" style="color:${c}">@${escapeHTML(post.author?.handle || '')}</span>
         <span class="stream-author-time" style="color:${c}">${relTime(post.indexedAt)}</span>
@@ -5812,7 +5842,7 @@
         // Full-bleed image
         return `<div class="stream-slide-image-full">
           <div class="stream-author-bar"><img class="stream-author-avatar" src="${escHtml(s.post.author?.avatar || '')}" alt=""><span class="stream-author-name" style="color:#fff">${escapeHTML(s.post.author?.displayName || s.post.author?.handle || '')}</span><span class="stream-author-handle" style="color:#fff">@${escapeHTML(s.post.author?.handle || '')}</span><span class="stream-author-time" style="color:#fff">${relTime(s.post.indexedAt)}</span></div>
-          <div class="stream-image-pane"><img src="${escHtml(s.image?.fullsize || s.image?.thumb || '')}" alt=""${escapeHTML(s.image?.alt || '')}">${altBadge}</div>
+          <div class="stream-image-pane"><img src="${escHtml(s.image?.fullsize || s.image?.thumb || '')}" alt="${escapeHTML(s.image?.alt || '')}">${altBadge}</div>
           ${stMetrics ? `<div class="stream-metrics" style="color:#fff"><span class="stream-metric">&#x1F4AC; ${s.post.replyCount || 0}</span><span class="stream-metric">&#x1F501; ${s.post.repostCount || 0}</span><span class="stream-metric">&#x2764;&#xFE0F; ${s.post.likeCount || 0}</span></div>` : ''}
         </div>`;
       }
@@ -5820,7 +5850,7 @@
       const cls = textSizeClass(s.text.length + 40); // slightly smaller for split
       return `${authorBarHTML(s.post, colors)}
         <div class="stream-slide-split">
-          <div class="stream-image-pane"><img src="${escHtml(s.image?.fullsize || s.image?.thumb || '')}" alt=""${escapeHTML(s.image?.alt || '')}">${altBadge}</div>
+          <div class="stream-image-pane"><img src="${escHtml(s.image?.fullsize || s.image?.thumb || '')}" alt="${escapeHTML(s.image?.alt || '')}">${altBadge}</div>
           <div class="stream-text-pane">
             <div class="stream-main-text"><div class="stream-main-text-inner ${cls}" style="${c}">${escapeHTML(s.text)}</div></div>
           </div>
@@ -6498,7 +6528,7 @@
 
       quoteModalSubmit.textContent = 'Posting…';
       const embedRef = { uri: quoteModalPostRef.uri, cid: quoteModalPostRef.cid };
-      const result = await API.createPost(text, null, uploadedImages, embedRef, linkEmbed, videoEmbed, buildFacets(text));
+      const result = await API.createPost(text, null, uploadedImages, embedRef, linkEmbed, videoEmbed, await buildFacets(text));
 
       // Apply gate records if non-default
       const replyGateVal = quoteReplyGate?.value || 'everyone';
@@ -7241,7 +7271,7 @@
       if (opts.fromContinue) {
         const crumb = document.createElement('button');
         crumb.className   = 'btn btn-ghost thread-continue-crumb';
-        crumb.textContent = '← Back to parent thread';
+        crumb.textContent = '← Back to the earlier conversation';
         crumb.addEventListener('click', () => history.back());
         threadContent.prepend(crumb);
       }
@@ -7253,7 +7283,7 @@
         history.pushState({ view: 'thread', uri, cid, handle, fromContinue: !!opts.fromContinue }, '', threadUrl);
       }
     } catch (err) {
-      threadContent.innerHTML = `<div class="feed-empty"><p>Could not load thread: ${escHtml(err.message)}</p></div>`;
+      threadContent.innerHTML = `<div class="feed-empty"><p>Couldn’t load this conversation: ${escHtml(err.message)}</p></div>`;
       showView('thread', true);
       if (!opts.fromHistory) {
         const threadUrl = `?view=post&uri=${encodeURIComponent(uri)}&handle=${encodeURIComponent(handle || '')}`;
@@ -7303,7 +7333,7 @@
         const best = replies[0];
         const continueBtn = document.createElement('button');
         continueBtn.className   = 'collapse-toggle continue-thread-btn';
-        continueBtn.textContent = 'Continue this thread →';
+        continueBtn.textContent = 'Continue this conversation →';
         continueBtn.addEventListener('click', () => {
           openThread(best.post.uri, best.post.cid, best.post.author.handle, { fromContinue: true });
         });
@@ -7382,58 +7412,6 @@
       container.appendChild(group);
     }
   }
-
-  /* ================================================================
-     REPLY
-  ================================================================ */
-  function setupReplyArea(parentUri, parentCid, parentHandle) {
-    currentThread = currentThread || {};
-    currentThread.replyToUri    = parentUri;
-    currentThread.replyToCid    = parentCid;
-    currentThread.replyToHandle = parentHandle;
-
-    replyToHandle.textContent = `@${parentHandle}`;
-    threadReplyArea.hidden    = false;
-    replyForm.reset();
-    replyCount.textContent = '300';
-    hideError(replyError);
-  }
-
-  replyText.addEventListener('input', () => {
-    updateCharCount(replyText, replyCount);
-  });
-
-  replyForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    hideError(replyError);
-    const text = replyText.value.trim();
-    if (!text || !currentThread) return;
-
-    const replyRef = {
-      root:   { uri: currentThread.rootUri,    cid: currentThread.rootCid },
-      parent: { uri: currentThread.replyToUri, cid: currentThread.replyToCid },
-    };
-
-    const btn = replyForm.querySelector('button[type="submit"]');
-    btn.disabled = true;
-    btn.textContent = 'Posting…';
-
-    try {
-      await API.createPost(text, replyRef, [], null, null, null, buildFacets(text));
-      replyForm.reset();
-      replyCount.textContent = '300';
-      // Reload thread to show the new reply
-      showLoading();
-      const data = await API.getPostThread(currentThread.rootUri);
-      renderThread(data.thread, currentThread.replyToHandle);
-    } catch (err) {
-      showError(replyError, err.message || 'Failed to post reply.');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Reply';
-      hideLoading();
-    }
-  });
 
   /* ================================================================
      M61 — @MENTION AUTOCOMPLETE
@@ -7567,6 +7545,12 @@
   /* ================================================================
      INLINE REPLY COMPOSE (M9)
   ================================================================ */
+  /** The conversation a reply to `post` belongs to. */
+  function replyRootFor(post) {
+    const root = post.record?.reply?.root;
+    return root?.uri && root?.cid ? { uri: root.uri, cid: root.cid } : { uri: post.uri, cid: post.cid };
+  }
+
   /**
    * Expand an inline reply compose box directly after `postCard`.
    * Calling again on the same card toggles it closed.
@@ -7583,11 +7567,7 @@
       if (samePost) return; // toggle closed if same card clicked again
     }
 
-    // Determine root: explicit feedRootRef (feed context) or currentThread (thread context)
-    const effectiveRoot = feedRootRef || {
-      uri: currentThread?.rootUri || post.uri,
-      cid: currentThread?.rootCid || post.cid,
-    };
+    const effectiveRoot = feedRootRef || replyRootFor(post);
 
     const author = post.author || {};
     const record = post.record || {};
@@ -7851,7 +7831,7 @@
               </button>
             </div>` : `
             <button type="button" class="compose-link-preview-change-thumb" title="Set thumbnail"
-                    style="display:block;width:100%;padding:8px;background:none;border:none;color:var(--color-accent);font-size:0.8rem;cursor:pointer;text-align:left;">
+                    style="display:block;width:100%;padding:8px;background:none;border:none;color:var(--color-accent-text);font-size:0.8rem;cursor:pointer;text-align:left;">
               + Set thumbnail image
             </button>`}
           <div class="compose-link-preview-body">
@@ -8018,7 +7998,6 @@
             video: videoBlobRef,
             alt:   videoAltEl?.value.trim() || '',
           };
-          if (replyVideo.duration)    videoEmbed.video.duration = replyVideo.duration;
           if (replyVideo.aspectRatio) videoEmbed.aspectRatio    = replyVideo.aspectRatio;
         }
 
@@ -8030,13 +8009,13 @@
           await uploadEmbedThumb(externalEmbed);
         }
 
-        await API.createPost(replyText, replyRef, uploadedImages, null, externalEmbed, videoEmbed, buildFacets(replyText));
+        await API.createPost(replyText, replyRef, uploadedImages, null, externalEmbed, videoEmbed, await buildFacets(replyText));
         cleanup(); box.remove();
         if (onSuccess) {
           onSuccess();
         } else {
           showLoading();
-          const data = await API.getPostThread(effectiveRoot.uri);
+          const data = await API.getPostThread(currentThread?.rootUri || effectiveRoot.uri);
           renderThread(data.thread, currentThread?.authorHandle || '');
         }
       } catch (err) {
@@ -8594,12 +8573,11 @@
   }
 
   /**
-   * Build AT Protocol facets for a post body.
-   * Generates `app.bsky.richtext.facet#link` entries for every HTTP/HTTPS URL and
-   * `app.bsky.richtext.facet#tag` entries for #hashtags using correct UTF-8 byte offsets.
-   * Without facets, URLs appear as plain unclickable text in the native Bluesky app.
+   * Build AT Protocol facets (links, hashtags, mentions) with UTF-8 byte
+   * offsets. A mention whose handle does not resolve stays plain text. Without
+   * the mention facet nobody is notified.
    */
-  function buildFacets(text) {
+  async function buildFacets(text) {
     if (!text) return undefined;
     const encoder = new TextEncoder();
     const facets  = [];
@@ -8614,14 +8592,26 @@
       facets.push({ index: { byteStart, byteEnd }, features: [{ $type: 'app.bsky.richtext.facet#link', uri: url }] });
     }
 
-    // Hashtag facets
-    const tagRe = /(?<![&\w])#([a-zA-Z][a-zA-Z0-9_]*)/g;
+    // Hashtag facets (any script; at least one letter)
+    const tagRe = /(?<![&\p{L}\p{M}\p{N}_])#([\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*)/gu;
     while ((m = tagRe.exec(text)) !== null) {
       const full      = m[0];
       const byteStart = encoder.encode(text.slice(0, m.index)).length;
       const byteEnd   = byteStart + encoder.encode(full).length;
       facets.push({ index: { byteStart, byteEnd }, features: [{ $type: 'app.bsky.richtext.facet#tag', tag: m[1] }] });
     }
+
+    // Mention facets: @name.domain at the start, after a space or "("
+    const mentionRe = /(?<=^|[\s(])@((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)/g;
+    const mentions = [...text.matchAll(mentionRe)];
+    await Promise.all(mentions.map(async (match) => {
+      let did;
+      try { did = (await API.resolveHandle(match[1]))?.did; } catch { return; }
+      if (!did) return;
+      const byteStart = encoder.encode(text.slice(0, match.index)).length;
+      const byteEnd   = byteStart + encoder.encode(match[0]).length;
+      facets.push({ index: { byteStart, byteEnd }, features: [{ $type: 'app.bsky.richtext.facet#mention', did }] });
+    }));
 
     facets.sort((a, b) => a.index.byteStart - b.index.byteStart);
     return facets.length ? facets : undefined;
@@ -8655,7 +8645,7 @@
             </button>
           </div>` : `
           <button type="button" class="compose-link-preview-change-thumb" title="Set thumbnail image"
-                  style="display:block;width:100%;padding:8px;background:none;border:none;color:var(--color-accent);font-size:0.8rem;cursor:pointer;text-align:left;">
+                  style="display:block;width:100%;padding:8px;background:none;border:none;color:var(--color-accent-text);font-size:0.8rem;cursor:pointer;text-align:left;">
             + Set thumbnail image
           </button>`}
         <div class="compose-link-preview-body">
@@ -8758,7 +8748,7 @@
       }
 
       btn.textContent = 'Posting…';
-      const result = await API.createPost(text, null, uploadedImages, null, linkEmbed, videoEmbed, buildFacets(text));
+      const result = await API.createPost(text, null, uploadedImages, null, linkEmbed, videoEmbed, await buildFacets(text));
 
       // M41: apply thread gate and quote gate records if non-default
       const replyGateVal = composeReplyGate.value;

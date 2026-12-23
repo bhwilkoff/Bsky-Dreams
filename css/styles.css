@@ -55,6 +55,8 @@ h1, h2, h3, h4,
   --color-accent:         #0047FF;  /* electric blue (primary) */
   --color-accent-dark:    #0033CC;  /* pressed blue            */
   --color-accent-light:   #E6EDFF;  /* blue tint               */
+  --color-accent-text:    var(--color-accent);  /* accent as ink; lightened in dark mode */
+  --color-on-accent:      #FFFFFF;  /* ink on an accent fill; set with the accent */
   --color-blue:           #0047FF;  /* electric blue           */
   --color-link:           var(--color-blue);  /* text links; lightened in dark mode */
   --color-lime:           #B8E04A;  /* lime                    */
@@ -261,7 +263,7 @@ button {
 }
 
 .auth-repo-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* ================================================================
@@ -351,7 +353,7 @@ button {
 
 .btn-primary {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   font-family: 'Syne', sans-serif;
   font-weight: 800;
   text-transform: uppercase;
@@ -499,7 +501,7 @@ button {
 }
 
 .nav-btn.active {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background: var(--color-accent-light);
 }
 
@@ -669,7 +671,7 @@ button {
 
 .feed-tab-active {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border-color: var(--nb-black);
 }
 
@@ -735,7 +737,7 @@ button {
 .filter-chip.active {
   background: var(--color-accent);
   border-color: var(--nb-black);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 .filter-chip:focus-visible {
@@ -797,7 +799,7 @@ button {
 
 .advanced-toggle-btn[aria-expanded="true"] {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border-color: var(--nb-black);
 }
 
@@ -997,7 +999,7 @@ a.post-timestamp:hover {
 }
 
 .repost-author-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: underline;
 }
 
@@ -1086,7 +1088,7 @@ a.post-timestamp:hover {
 }
 
 .action-btn:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background: var(--color-accent-light);
 }
 
@@ -1221,7 +1223,7 @@ a.post-timestamp:hover {
   transform: translate(-1px, -1px);
   box-shadow: 3px 3px 0 var(--nb-black);
   background: var(--color-accent-light);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .compose-attach-btn:focus-visible {
@@ -1391,7 +1393,7 @@ a.post-timestamp:hover {
 
 .feed-filter-toggle-btn:hover {
   background: var(--color-surface-alt);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .feed-filter-panel {
@@ -1567,7 +1569,7 @@ a.post-timestamp:hover {
 
 .gallery-author-name:hover {
   text-decoration: underline;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .gallery-author-handle {
@@ -1601,7 +1603,7 @@ a.post-timestamp:hover {
 
 .gallery-action-btn:hover {
   background: var(--color-surface-alt);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .gallery-action-btn:disabled {
@@ -1774,7 +1776,7 @@ a.post-timestamp:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1857,7 +1859,7 @@ a.post-timestamp:hover {
 
 .reader-author-name:hover {
   text-decoration: underline;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .reader-author-handle {
@@ -1892,7 +1894,7 @@ a.post-timestamp:hover {
 
 .reader-action-btn:hover {
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .reader-action-btn:disabled {
@@ -2082,7 +2084,7 @@ a.post-timestamp:hover {
   gap: var(--space-xs);
   background: none;
   border: none;
-  color: var(--thread-line-color, var(--color-accent));
+  color: var(--thread-line-color, var(--color-accent-text));
   font-size: 0.8125rem;
   font-weight: 500;
   padding: var(--space-xs) 0;
@@ -2107,7 +2109,7 @@ a.post-timestamp:hover {
   gap: var(--space-xs);
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 0.875rem;
   font-weight: 500;
   padding: var(--space-xs) 0;
@@ -2118,25 +2120,6 @@ a.post-timestamp:hover {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
-}
-
-.reply-area-heading {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text);
-  margin-bottom: var(--space-md);
-}
-
-.reply-to-label {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-sm);
-}
-
-.thread-reply-area {
-  margin-top: var(--space-xl);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--color-border);
 }
 
 /* ----------------------------------------------------------------
@@ -2578,7 +2561,7 @@ a.post-timestamp:hover {
   left: 50%;
   transform: translateX(-50%);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   padding: var(--space-sm) var(--space-lg);
   border-radius: var(--radius-md);
   font-size: 0.9375rem;
@@ -3065,7 +3048,7 @@ a.post-timestamp:hover {
   font-weight: 600;
   line-height: 1;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border: 1.5px solid var(--color-accent);
   cursor: pointer;
   transition: background 0.15s, color 0.15s, opacity 0.15s;
@@ -3073,7 +3056,7 @@ a.post-timestamp:hover {
 
 .follow-btn.following {
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .follow-btn:hover:not(:disabled) {
@@ -3320,7 +3303,7 @@ a.post-timestamp:hover {
   border-radius: 0;
   border: 1.5px solid var(--nb-black);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 13px;
@@ -3671,7 +3654,7 @@ a.post-timestamp:hover {
 .tv-chip:hover {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 .tv-form {
@@ -4070,7 +4053,7 @@ a.post-timestamp:hover {
 }
 
 .sidebar-logo-btn:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .sidebar-logo-btn .nav-logo-mark {
@@ -4191,7 +4174,7 @@ a.post-timestamp:hover {
 
 .sidebar-nav-item.active {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border: 2px solid var(--nb-black);
   box-shadow: 2px 2px 0 var(--nb-black);
 }
@@ -4255,7 +4238,7 @@ a.post-timestamp:hover {
 
 .sidebar-sign-out-btn:hover {
   background: #FFF0EC;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .sidebar-settings-btn {
@@ -4566,7 +4549,7 @@ a.post-timestamp:hover {
   padding: 0;
   margin-left: 4px;
   font-size: inherit;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   cursor: pointer;
   font-family: inherit;
   text-decoration: underline;
@@ -4576,7 +4559,7 @@ a.post-timestamp:hover {
    M35 — Inline reply "Replied ✓" state on feed cards
 ================================================================ */
 .action-btn.replied {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .action-btn.replied svg {
@@ -4601,7 +4584,7 @@ a.post-timestamp:hover {
 }
 
 .thread-continue-crumb:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* ================================================================
@@ -4629,7 +4612,7 @@ a.post-timestamp:hover {
   border: 2px solid var(--nb-black);
   background: var(--color-accent);
   box-shadow: 3px 3px 0 var(--nb-black);
-  color: #fff;
+  color: var(--color-on-accent);
   cursor: pointer;
   opacity: 1;
   transition: transform 0.12s, box-shadow 0.12s;
@@ -5127,7 +5110,7 @@ a.post-timestamp:hover {
 
 /* Liked state: coral */
 .action-btn.liked {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* Reposted state: lime/green stays (good contrast) */
@@ -5165,7 +5148,7 @@ a.post-timestamp:hover {
 
 /* PTR indicator: coral color */
 .ptr-indicator {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* ================================================================
@@ -5430,7 +5413,7 @@ a.post-timestamp:hover {
 .analytics-sort-btn.active {
   border-color: var(--color-accent);
   background: var(--color-accent-light);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .analytics-top-posts {
@@ -5459,7 +5442,7 @@ a.post-timestamp:hover {
   font-family: 'Syne', sans-serif;
   font-weight: 800;
   font-size: 1.25rem;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   flex-shrink: 0;
   min-width: 28px;
   line-height: 1;
@@ -5606,7 +5589,7 @@ a.post-timestamp:hover {
 .timeline-zoom-btn.active {
   border-color: var(--color-accent);
   background: var(--color-accent-light);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* Outer scrollable container */
@@ -5761,7 +5744,7 @@ a.post-timestamp:hover {
 .search-view-btn[aria-pressed="true"] {
   border-color: var(--color-accent);
   background: var(--color-accent-light);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* ================================================================
@@ -5910,7 +5893,7 @@ a.post-timestamp:hover {
   font-family: 'Syne', sans-serif;
   font-weight: 800;
   font-size: 1.25rem;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   flex-shrink: 0;
   min-width: 32px;
 }
@@ -6280,7 +6263,7 @@ a.post-timestamp:hover {
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -6900,7 +6883,7 @@ a.post-timestamp:hover {
 
 .dms-bubble-mine .dms-bubble {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   box-shadow: 2px 2px 0 var(--nb-black);
 }
 
@@ -7016,7 +6999,7 @@ a.post-timestamp:hover {
   padding: 0 6px;
   border-radius: 11px;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
   display: inline-flex;
@@ -7168,7 +7151,7 @@ a.post-timestamp:hover {
 }
 .dms-reaction-pill-mine {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 .dms-reaction-pill-mine .dms-reaction-count { color: #fff; }
 .dms-reaction-emoji { font-size: 0.8125rem; line-height: 1; }
@@ -7615,8 +7598,12 @@ html[data-theme="dark"] {
   --color-success-text: #B8E04A;
   --color-success-border: #B8E04A;
 
-  /* Accent light: translucent version of current accent */
-  --color-accent-light: rgba(0, 71, 255, 0.18);
+  /* Accent as ink on dark surfaces: #0047FF on #1A2840 is only 2.35:1 */
+  --color-accent-text: color-mix(in srgb, var(--color-accent) 45%, #fff);
+
+  /* Translucent version of the current accent; !important beats the chosen
+     accent's inline light tint, which is for light mode */
+  --color-accent-light: color-mix(in srgb, var(--color-accent) 18%, transparent) !important;
 }
 
 /* Base */
@@ -7738,7 +7725,7 @@ html[data-theme="dark"] .tab-btn {
 }
 html[data-theme="dark"] .tab-btn.active {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border-color: var(--color-accent);
 }
 
@@ -7791,7 +7778,7 @@ html[data-theme="dark"] .notif-unread { background: var(--color-surface-alt); }
 
 /* DMs */
 html[data-theme="dark"] .dm-chat-area { background: var(--color-bg); }
-html[data-theme="dark"] .dm-message-own .dm-bubble { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
+html[data-theme="dark"] .dm-message-own .dm-bubble { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
 html[data-theme="dark"] .dm-bubble { background: var(--color-surface-alt); color: var(--color-text); border-color: var(--color-border); }
 html[data-theme="dark"] .dm-input-wrap { background: var(--color-surface); border-top-color: var(--color-border); }
 
@@ -7930,7 +7917,7 @@ html[data-theme="dark"] .theme-toggle-btn {
   cursor: pointer; transition: background 0.12s, color 0.12s;
 }
 .stream-pill + .stream-pill { border-left: 2px solid var(--nb-black); }
-.stream-pill.active { background: var(--color-accent); color: #fff; }
+.stream-pill.active { background: var(--color-accent); color: var(--color-on-accent); }
 .stream-pill:hover:not(.active) { background: var(--nb-black); color: #fff; }
 .stream-search-row { display: flex; gap: 8px; margin-top: 8px; }
 .stream-search-row .field-input { flex: 1; }

@@ -1,6 +1,14 @@
 # Project Scratchpad — Bsky Dreams
 
-## Current Date: 2026-12-21
+## Current Date: 2026-12-23
+
+**Audit fixes, web (2026-12-23):** reply root, mention facets, reply video,
+sign-out on a busy server, chat token refresh, seen-sync aging, Stream alt
+text, accent contrast, "Conversation" wording, and `tools/test_web.mjs` run by
+`web-check.yml`. **Owner decision open:** cloud sync of seen posts, saved
+searches, and filter words goes to public records; make it opt-in, encrypted,
+or local, and add a delete control. **iOS follow-up:** write `times` beside
+`uris` in `app.bsky-dreams.seen` (web already does).
 
 ---
 
