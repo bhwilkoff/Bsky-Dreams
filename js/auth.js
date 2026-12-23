@@ -55,7 +55,10 @@ const AUTH = (() => {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       // The status and code let callers tell a rejected token from a busy server.
-      throw Object.assign(new Error('Session refresh failed — please sign in again.'),
+      const rejected = res.status === 400 || res.status === 401;
+      throw Object.assign(new Error(rejected
+        ? 'Session refresh failed — please sign in again.'
+        : 'Bluesky isn’t answering right now. Give it a minute and try again.'),
         { status: res.status, error: err.error });
     }
 

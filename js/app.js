@@ -1278,12 +1278,12 @@
   }
 
   /**
-   * True only when the server said the token or password is no good. A 429, a
+   * True only when the server refused the token or password (400 or 401, as on
+   * iOS; a deleted or suspended account is a 400 with another code). A 429, a
    * 5xx or a network failure says nothing about the session.
    */
   function isAuthRejection(err) {
-    return err?.status === 401 ||
-      (err?.status === 400 && (err.error === 'ExpiredToken' || err.error === 'InvalidToken'));
+    return err?.status === 400 || err?.status === 401;
   }
 
   /**
@@ -4121,7 +4121,9 @@
       });
 
       if (!displayItems.length && !append) {
-        const msg = feedMode === 'following'
+        const msg = seenCount
+          ? 'You have seen every post here.'
+          : feedMode === 'following'
           ? 'No posts yet. Follow some people to see their posts here.'
           : 'Nothing to discover right now. Try again in a moment.';
         feedResults.innerHTML = `<div class="feed-empty"><p>${msg}</p></div>`;
@@ -4429,11 +4431,10 @@
       });
 
       // M35: override reply button in feed to use inline reply (not navigate to thread)
-      const feedRootRef = { uri: rootUri || post.uri, cid: rootCid || post.cid };
       const replyBtnFeed = card.querySelector('.reply-action-btn');
       replyBtnFeed.addEventListener('click', (e) => {
         e.stopPropagation();
-        expandInlineReply(card, post, feedRootRef, () => {
+        expandInlineReply(card, post, () => {
           // On success: show "Replied ✓" briefly without navigating
           const countEl = replyBtnFeed.querySelector('.action-count');
           replyBtnFeed.classList.add('replied');
@@ -7558,7 +7559,7 @@
    * @param {HTMLElement} postCard  - the post card element to reply to
    * @param {object}      post      - the AT Protocol PostView being replied to
    */
-  function expandInlineReply(postCard, post, feedRootRef = null, onSuccess = null) {
+  function expandInlineReply(postCard, post, onSuccess = null) {
     // Close any existing inline reply box
     const existing = document.querySelector('.inline-reply-box');
     if (existing) {
@@ -7567,7 +7568,7 @@
       if (samePost) return; // toggle closed if same card clicked again
     }
 
-    const effectiveRoot = feedRootRef || replyRootFor(post);
+    const effectiveRoot = replyRootFor(post);
 
     const author = post.author || {};
     const record = post.record || {};
@@ -8598,6 +8599,8 @@
       const full      = m[0];
       const byteStart = encoder.encode(text.slice(0, m.index)).length;
       const byteEnd   = byteStart + encoder.encode(full).length;
+      // "#section" inside a link belongs to the link; facets must not overlap.
+      if (facets.some((f) => byteStart < f.index.byteEnd && byteEnd > f.index.byteStart)) continue;
       facets.push({ index: { byteStart, byteEnd }, features: [{ $type: 'app.bsky.richtext.facet#tag', tag: m[1] }] });
     }
 
