@@ -33,6 +33,12 @@ test('mentions, links and tags get facets at UTF-8 byte offsets', async () => {
   assert.equal(facets[1].features[0].tag, 'café');
 });
 
+test('a fragment in a link is not also a hashtag', async () => {
+  const { buildFacets } = load(['buildFacets'], { API: {} });
+  const text = 'read https://a.example/#part and #tag';
+  assert.deepEqual(plain(await buildFacets(text)).map((f) => slice(text, f)), ['https://a.example/#part', '#tag']);
+});
+
 test('a reply keeps the conversation root however it was opened', () => {
   const { replyRootFor } = load(['replyRootFor']);
   const root = { uri: 'at://root', cid: 'r' };
@@ -79,10 +85,11 @@ test('Stream image slides keep alt text inside the alt attribute', () => {
   }
 });
 
-test('synced seen posts age out, are capped, and keep their first times', () => {
+test('synced seen posts age out, are capped, and keep their newest times', () => {
   const { cloudSeenEntries, mergeSeen } = load(['cloudSeenEntries', 'mergeSeen']);
   const now = 1_000_000;
   const record = { uris: ['old', 'cloud'], times: [1, now - 20], syncedAt: now };
+  assert.deepEqual(plain(mergeSeen([['cloud', now - 30]], record, now, 100, 10)), { uris: ['cloud'], times: [now - 20] });
   assert.deepEqual(plain(mergeSeen([['local', now - 10], ['gone', 5]], record, now, 100, 10)),
     { uris: ['local', 'cloud'], times: [now - 10, now - 20] });
   assert.deepEqual(plain(mergeSeen([['local', now - 10]], record, now, 100, 1).uris), ['local']);
@@ -124,6 +131,8 @@ test('only a rejected token signs a person out', async () => {
   assert.equal(await restore({ status: 503 }), false);
   assert.equal(await restore(new TypeError('offline')), false);
   assert.equal(await restore({ status: 400, error: 'ExpiredToken' }), true);
+  assert.equal(await restore({ status: 400, error: 'AccountTakedown' }), true);
+  assert.equal(await restore({ status: 401 }), true);
 });
 
 test('ink on every offered accent is readable', () => {

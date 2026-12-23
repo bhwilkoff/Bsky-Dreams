@@ -219,7 +219,7 @@ button {
   font-size: 2rem;
   font-weight: 800;
   text-align: center;
-  color: #fff;
+  color: var(--color-on-accent);
   letter-spacing: -0.03em;
   margin: 0;
   text-transform: uppercase;
@@ -228,7 +228,7 @@ button {
 
 .auth-subtitle {
   text-align: center;
-  color: rgba(255,255,255,0.82);
+  color: var(--color-on-accent);
   margin: 0;
   font-size: 0.8rem;
   font-family: 'Syne', sans-serif;
@@ -7153,7 +7153,7 @@ a.post-timestamp:hover {
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
-.dms-reaction-pill-mine .dms-reaction-count { color: #fff; }
+.dms-reaction-pill-mine .dms-reaction-count { color: inherit; }
 .dms-reaction-emoji { font-size: 0.8125rem; line-height: 1; }
 .dms-reaction-count { font-weight: 700; }
 
