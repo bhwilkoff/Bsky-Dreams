@@ -898,6 +898,9 @@ final class PrefsSync {
     }
 
     func sync(did: String, context: ModelContext) async {
+        // A store that failed to open runs in memory and looks empty, which would read
+        // as "every channel was deleted here".
+        guard !context.container.configurations.contains(where: \.isStoredInMemoryOnly) else { return }
         guard !running else { again = true; return }
         running = true
         defer { running = false; again = false }
