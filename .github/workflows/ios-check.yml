@@ -9,15 +9,23 @@ on:
   push:
     branches: [main]
 
+# Main runs do not share a group: a merge that skips the Mac must not cancel a direct push's build.
 concurrency:
-  group: ios-check-${{ github.ref }}
+  group: ios-check-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: read          # once per change: the pull request's run
+  pull-requests: read    # once per change: which pull request made a main commit
 
 jobs:
+  once:
+    uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
+
   build:
+    needs: once
+    if: ${{ !cancelled() && needs.once.outputs.build != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
