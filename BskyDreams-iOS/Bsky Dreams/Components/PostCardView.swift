@@ -8,6 +8,8 @@ struct PostCardView: View {
     var depth: Int = 0
     var showParentPreview: Bool = true
     var suppressNavigation: Bool = false   // set true when this card IS the current thread root
+    /// The opened post's accent bar, drawn inside the card so its corners clip it.
+    var accentBar = false
     var onReply: ((PostView) -> Void)? = nil
 
     @Environment(AuthManager.self) private var auth
@@ -78,6 +80,11 @@ struct PostCardView: View {
                 if !post.record.text.isEmpty {
                     RichTextView(text: post.record.text, facets: post.record.facets)
                         .textSelection(.enabled)
+                        .accessibilityActions {
+                            if !suppressNavigation {
+                                Button("Open conversation") { openConversation() }
+                            }
+                        }
                 }
 
                 // Embed
@@ -96,9 +103,9 @@ struct PostCardView: View {
             .padding(.vertical, 14)
             .background(Color.nbWhite)
             .overlay(alignment: .leading) {
-                if depth > 0 {
+                if depth > 0 || accentBar {
                     Rectangle()
-                        .fill(depthAccent)
+                        .fill(accentBar ? Color.nbAccent : depthAccent)
                         .frame(width: 4)
                 }
             }
@@ -126,10 +133,7 @@ struct PostCardView: View {
         }
         .accessibilityAddTraits(navColumn != .detail && store.detailPane?.id == "post:\(post.uri)" ? AccessibilityTraits.isSelected : [])
         .contentShape(Rectangle())
-        .onTapGesture {
-            guard !suppressNavigation else { return }
-            store.openPost(uri: post.uri, post: post, column: navColumn)
-        }
+        .onTapGesture { openConversation() }
         .confirmationDialog("Repost Options", isPresented: $showRepostSheet) {
             Button(isReposted ? "Undo Repost" : "Repost") { toggleRepost() }
             Button("Quote Post") {
@@ -181,6 +185,11 @@ struct PostCardView: View {
         }
     }
 
+    private func openConversation() {
+        guard !suppressNavigation else { return }
+        store.openPost(uri: post.uri, post: post, column: navColumn)
+    }
+
     /// At accessibility sizes the trailing time column squeezed name/handle to
     /// "Rebecca Mc…" (device run); there the time moves under the handle and the
     /// name may wrap.
@@ -207,6 +216,11 @@ struct PostCardView: View {
                     .truncationMode(.middle)
                 if stacked { timeButton }
             }
+            // VoiceOver's way into the conversation: the name is a button.
+            .accessibilityElement(children: stacked ? .contain : .combine)
+            .accessibilityAddTraits(suppressNavigation ? [] : .isButton)
+            .accessibilityHint(suppressNavigation ? "" : "Opens the conversation")
+            .accessibilityAction { openConversation() }
 
             Spacer(minLength: 0)
 
@@ -326,12 +340,14 @@ struct PostCardView: View {
     }
 
     private func syncState() {
-        isLiked = post.viewer?.like != nil
-        likeURI = post.viewer?.like
-        repostURI = post.viewer?.repost
-        likeCount = post.likeCount ?? 0
-        isReposted = post.viewer?.repost != nil
-        repostCount = post.repostCount ?? 0
+        isLiked = ATProtocolClient.shared.likes.isOn(post.uri, loaded: post.viewer?.like)
+        likeURI = ATProtocolClient.shared.likes.record(post.uri, loaded: post.viewer?.like)
+        repostURI = ATProtocolClient.shared.reposts.record(post.uri, loaded: post.viewer?.repost)
+        likeCount = ATProtocolClient.shared.likes.count(post.uri, loaded: post.viewer?.like,
+                                                      base: post.likeCount ?? 0)
+        isReposted = ATProtocolClient.shared.reposts.isOn(post.uri, loaded: post.viewer?.repost)
+        repostCount = ATProtocolClient.shared.reposts.count(post.uri, loaded: post.viewer?.repost,
+                                                          base: post.repostCount ?? 0)
     }
 
     private func toggleLike() {
@@ -621,6 +637,7 @@ struct InlineReplyView: View {
                                 .clipShape(.circle)
                                 .font(.system(size: 14))
                         }
+                        .accessibilityLabel("Remove image")
                         .offset(x: 3, y: -3)
                     }
                 }

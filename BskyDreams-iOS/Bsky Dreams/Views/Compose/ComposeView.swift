@@ -51,7 +51,6 @@ struct ComposeView: View {
     @State private var autoLinkedURL: String? = nil
     @State private var linkDetectTask: Task<Void, Never>? = nil
     @State private var isPosting = false
-    @State private var isUploadingVideo = false
     @State private var errorMessage: String?
     @State private var showAltTextSheet: ComposeImage? = nil
     @State private var showGifPicker = false
@@ -138,14 +137,20 @@ struct ComposeView: View {
                 }
                 .padding(16)
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle(replyTo != nil ? "Reply" : "New Post")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) { characterCounter }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isPosting ? "Posting…" : "Post") { post() }
+                        .disabled(!canPost)
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     composeToolbar
                 }
-            }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                composeHeader
             }
             .onAppear {
                 Task {
@@ -198,46 +203,6 @@ struct ComposeView: View {
                 )
                 showGifPicker = false
             }
-        }
-    }
-
-    private var composeHeader: some View {
-        HStack(spacing: 12) {
-            Text("Cancel")
-                .font(.inter(16))
-                .foregroundStyle(Color.nbBlack)
-                .contentShape(Rectangle())
-                .onTapGesture { dismiss() }
-                .accessibilityLabel("Cancel")
-                .accessibilityAddTraits(.isButton)
-
-            Spacer()
-
-            Text(replyTo != nil ? "REPLY" : "NEW POST")
-                .font(.syne(14, weight: .bold))
-                .tracking(0.5)
-                .foregroundStyle(Color.nbBlack)
-
-            Spacer()
-
-            characterCounter
-
-            Text(isUploadingVideo ? "Processing…" : isPosting ? "Posting…" : "Post")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(canPost ? Color.nbOnAccent : Color.nbTextSecondary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 7)
-                .background(canPost ? Color.nbAccent : Color.nbBorder.opacity(0.6), in: Capsule())
-                .contentShape(Rectangle())
-                .onTapGesture { if canPost && !isPosting { post() } }
-                .accessibilityLabel(isPosting ? "Posting" : "Post")
-                .accessibilityAddTraits(.isButton)
-        }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, minHeight: 56)
-        .background(Color.nbWhite)
-        .overlay(alignment: .bottom) {
-            Color.nbBorder.frame(height: 1)
         }
     }
 
@@ -321,6 +286,19 @@ struct ComposeView: View {
                                 .clipped()
                                 .nbBorder()
                                 .onTapGesture { showAltTextSheet = img }
+                                .accessibilityHidden(true)
+                                .overlay(alignment: .bottomLeading) {
+                                    Button { showAltTextSheet = img } label: {
+                                        Label("ALT", systemImage: img.altText.isEmpty ? "plus" : "checkmark")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 4)
+                                            .background(Color.black.opacity(0.7), in: Capsule())
+                                    }
+                                    .accessibilityLabel(img.altText.isEmpty ? "Add image description" : "Edit image description")
+                                    .padding(4)
+                                }
                         }
                         Button {
                             images.removeAll { $0.id == img.id }
@@ -587,13 +565,20 @@ struct ComposeView: View {
     }
 
     private func post() {
-        // Tapped Post within the typing pause: make sure the card matches the text.
-        if autoLinkedURL != nil, Self.firstLink(in: text) != autoLinkedURL {
-            linkDetectTask?.cancel()
-            Task { await syncAutoLink(); post() }
-            return
+        guard !isPosting else { return }
+        isPosting = true
+        Task {
+            // Tapped Post within the typing pause: make sure the card matches the text.
+            if autoLinkedURL != nil, Self.firstLink(in: text) != autoLinkedURL {
+                linkDetectTask?.cancel()
+                await syncAutoLink()
+            }
+            send()
         }
-        guard let did = auth.session?.did else { return }
+    }
+
+    private func send() {
+        guard let did = auth.session?.did else { isPosting = false; return }
 
         // Capture all state before dismissing
         let capturedText = text
@@ -615,8 +600,18 @@ struct ComposeView: View {
             do {
                 var uploadedBlobs: [UploadedBlob] = []
                 var altTexts: [String] = []
+                var uploadedSizes: [CGSize] = []
                 for img in capturedImages {
-                    let resp = try await ATProtocolClient.shared.uploadBlob(data: img.imageData, mimeType: "image/jpeg")
+                    // Photos from the share sheet or "Open in" arrive at full size.
+                    var data = img.imageData
+                    if data.count > 950_000 {
+                        let original = data
+                        data = await Task.detached(priority: .userInitiated) {
+                            ComposeImage.resizeImageData(original)
+                        }.value
+                    }
+                    if let size = ATProtocolClient.pixelSize(of: data) { uploadedSizes.append(size) }
+                    let resp = try await ATProtocolClient.shared.uploadBlob(data: data, mimeType: "image/jpeg")
                     uploadedBlobs.append(resp.blob)
                     altTexts.append(img.altText)
                 }
@@ -644,7 +639,7 @@ struct ComposeView: View {
                     reply: replyRef,
                     images: uploadedBlobs,
                     imageAlts: altTexts,
-                    imageSizes: capturedImages.compactMap { ATProtocolClient.pixelSize(of: $0.imageData) },
+                    imageSizes: uploadedSizes,
                     video: uploadedVideo,
                     videoAlt: videoAlt,
                     videoSize: capturedVideo.flatMap { vid in

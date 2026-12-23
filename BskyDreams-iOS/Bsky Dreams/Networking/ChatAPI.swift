@@ -10,6 +10,10 @@ extension ATProtocolClient {
         return try await get("chat.bsky.convo.listConvos", params: params, useChat: true)
     }
 
+    func getConvo(convoId: String) async throws -> ConvoResponse {
+        try await get("chat.bsky.convo.getConvo", params: ["convoId": convoId], useChat: true)
+    }
+
     /// Create or retrieve the 1:1 conversation for the given member DIDs.
     /// IMPORTANT: `dids` must include BOTH the current user's DID and the
     /// recipient's DID. The AT Protocol endpoint also requires repeated query

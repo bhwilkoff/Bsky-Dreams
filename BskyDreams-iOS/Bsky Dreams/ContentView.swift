@@ -5,6 +5,7 @@ import UserNotifications
 struct RootView: View {
     @Environment(AuthManager.self) private var auth
     @Environment(AppStore.self) private var store
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         Group {
@@ -14,10 +15,42 @@ struct RootView: View {
                 LoginView()
             }
         }
+        .onChange(of: auth.session?.did, initial: true) { old, new in accountChanged(from: old, to: new) }
         #if DEBUG
         .task { await DebugLaunchDoors.apply(auth: auth, store: store) }
         .modifier(DebugTypeSizeOverride())
         #endif
+    }
+
+    private func accountChanged(from old: String?, to new: String?) {
+        if let old, old != new {
+            store.resetForAccountChange()
+            ATProtocolClient.shared.resetAccountState()
+            ViewMemory.shared.clear()
+            StreamSession.shared.presented = false
+        }
+        guard let new else { return }
+        let defaults = UserDefaults.standard
+        let last = defaults.string(forKey: "last_account_did")
+        defaults.set(new, forKey: "last_account_did")
+        if let last, last != new { switchStoredData(from: last, to: new) }
+    }
+
+    /// A different account signed in. Seen history is a cache of that account's cloud
+    /// record, so it goes. Saved channels and posts exist only here: they are set
+    /// aside under their owner and come back when that account does.
+    private func switchStoredData(from old: String, to new: String) {
+        let defaults = UserDefaults.standard
+        try? modelContext.delete(model: SeenPost.self)
+        let channels = (try? modelContext.fetch(FetchDescriptor<SavedSearch>())) ?? []
+        defaults.set(channels.map { [$0.name, $0.query, $0.channelType] }, forKey: "saved_channels.\(old)")
+        channels.forEach { modelContext.delete($0) }
+        for row in defaults.array(forKey: "saved_channels.\(new)") as? [[String]] ?? [] where row.count == 3 {
+            modelContext.insert(SavedSearch(name: row[0], query: row[1], channelType: row[2]))
+        }
+        defaults.removeObject(forKey: "saved_channels.\(new)")
+        try? modelContext.save()
+        SavedPosts.shared.switchAccount(from: old, to: new)
     }
 }
 
@@ -157,9 +190,8 @@ struct MainAppView: View {
             } else if phase == .background {
                 // Flush seen-posts to cloud immediately when app goes to background
                 if let did = auth.session?.did {
-                    let cutoff = Date().addingTimeInterval(-seenMaxAge)
-                    let recentURIs = seenPosts.filter { $0.seenAt >= cutoff }.map { $0.uri }
-                    Task { await store.saveSeenToCloud(uris: recentURIs, did: did) }
+                    let entries = seenPosts.map { SeenEntry(uri: $0.uri, at: $0.seenAt) }
+                    Task { await store.saveSeenToCloud(entries: entries, did: did) }
                 }
                 // Immediately check and deliver any pending notifications before the app
                 // suspends — this reduces latency compared to waiting for the next
@@ -223,13 +255,14 @@ struct MainAppView: View {
     /// (union strategy — never removes local records).
     private func mergeSeenFromCloud() async {
         guard let did = auth.session?.did else { return }
-        let cloudURIs = await store.loadSeenFromCloud(did: did)
-        guard !cloudURIs.isEmpty else { return }
+        let cloud = await store.loadSeenFromCloud(did: did)
+        // The account may have changed while the record was loading.
+        guard !cloud.isEmpty, did == auth.session?.did else { return }
         let existingURIs = Set(seenPosts.map { $0.uri })
         let cutoff = Date().addingTimeInterval(-seenMaxAge)
         var added = 0
-        for uri in cloudURIs where !existingURIs.contains(uri) {
-            modelContext.insert(SeenPost(uri: uri))
+        for entry in cloud where entry.at >= cutoff && !existingURIs.contains(entry.uri) {
+            modelContext.insert(SeenPost(uri: entry.uri, seenAt: entry.at))
             added += 1
         }
         // Prune local entries beyond 7-day window
@@ -920,7 +953,7 @@ nonisolated struct FoldGeometry: Equatable, Sendable {
     var foldY: ClosedRange<CGFloat>? = nil   // a fold running across (rotated / tabletop)
 
     init() {}
-    @MainActor init(proxy: GeometryProxy) {
+    init(proxy: GeometryProxy) {
         isTall = proxy.size.height > proxy.size.width
         if #available(iOS 27.1, *) {
             for region in proxy.reservedRegions(kind: .division) where region.isActive {

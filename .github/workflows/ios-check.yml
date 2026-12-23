@@ -4,10 +4,19 @@ name: iOS check
 # It does NOT run the UI tests: they need a device signed in to a real account,
 # and several of them post to it. Run those by hand on a test device.
 
+# Only Apple changes boot a Mac.
 on:
   pull_request:
+    paths:
+      - 'BskyDreams-iOS/**'
+      - 'BskyDreams.xcworkspace/**'
+      - '.github/workflows/ios-check.yml'
   push:
     branches: [main]
+    paths:
+      - 'BskyDreams-iOS/**'
+      - 'BskyDreams.xcworkspace/**'
+      - '.github/workflows/ios-check.yml'
 
 # Main runs do not share a group: a merge that skips the Mac must not cancel a direct push's build.
 concurrency:

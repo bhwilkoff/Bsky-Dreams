@@ -85,7 +85,7 @@ extension ATProtocolClient {
     /// so chunk (in parallel, order preserved).
     func getPosts(uris: [String]) async throws -> [PostView] {
         guard !uris.isEmpty else { return [] }
-        struct PostsResponse: Decodable { let posts: [PostView] }
+        nonisolated struct PostsResponse: Decodable, Sendable { let posts: [PostView] }
         let chunks = stride(from: 0, to: uris.count, by: 25).map { Array(uris[$0..<min($0 + 25, uris.count)]) }
         return try await withThrowingTaskGroup(of: (Int, [PostView]).self) { group in
             for (i, chunk) in chunks.enumerated() {
@@ -132,20 +132,20 @@ extension ATProtocolClient {
         return try await postDict("com.atproto.repo.createRecord", body: body)
     }
 
-    /// Like (`on`) or unlike a post. Returns the like record URI to keep for the
-    /// NEXT toggle — `post.viewer.like` is a load-time snapshot, so a post liked
-    /// this session has no URI there and unliking it would like it again.
+    /// Like (`on`) or unlike a post. Returns the like record URI (nil once unliked).
+    /// `likes` remembers what this session did: `post.viewer` is a load-time snapshot,
+    /// and an unlike tapped before the like returns has to wait for its record.
     func setLiked(_ on: Bool, post: PostView, recordURI: String?, did: String) async throws -> String? {
-        if on { return try await likePost(uri: post.uri, cid: post.cid, did: did).uri }
-        if let recordURI { try await unlikePost(likeUri: recordURI, did: did) }
-        return nil
+        try await likes.set(on, key: post.uri, known: recordURI,
+                            create: { try await self.likePost(uri: post.uri, cid: post.cid, did: did).uri },
+                            delete: { try await self.unlikePost(likeUri: $0, did: did) })
     }
 
-    /// Repost counterpart of `setLiked` — same stale-snapshot reason.
+    /// Repost counterpart of `setLiked`.
     func setReposted(_ on: Bool, post: PostView, recordURI: String?, did: String) async throws -> String? {
-        if on { return try await repost(uri: post.uri, cid: post.cid, did: did).uri }
-        if let recordURI { try await unrepost(repostUri: recordURI, did: did) }
-        return nil
+        try await reposts.set(on, key: post.uri, known: recordURI,
+                              create: { try await self.repost(uri: post.uri, cid: post.cid, did: did).uri },
+                              delete: { try await self.unrepost(repostUri: $0, did: did) })
     }
 
     /// AT Protocol rich-text facets for `text`, with UTF-8 BYTE offsets.
@@ -244,6 +244,7 @@ extension ATProtocolClient {
             ]
         }
 
+        var media: [String: Any]?
         if !images.isEmpty {
             let imageObjects = zip(images, imageAlts).enumerated().map { i, pair -> [String: Any] in
                 let (blob, alt) = pair
@@ -259,12 +260,12 @@ extension ATProtocolClient {
                 if i < imageSizes.count, let ar = Self.aspectRatio(imageSizes[i]) { obj["aspectRatio"] = ar }
                 return obj
             }
-            record["embed"] = [
+            media = [
                 "$type": "app.bsky.embed.images",
                 "images": imageObjects
             ]
         } else if let videoBlob = video {
-            record["embed"] = [
+            media = [
                 "$type": "app.bsky.embed.video",
                 "video": [
                     "$type": "blob",
@@ -274,9 +275,9 @@ extension ATProtocolClient {
                 ] as [String: Any],
                 "alt": videoAlt
             ]
-            if let videoSize, let ar = Self.aspectRatio(videoSize), var embed = record["embed"] as? [String: Any] {
+            if let videoSize, let ar = Self.aspectRatio(videoSize), var embed = media {
                 embed["aspectRatio"] = ar
-                record["embed"] = embed
+                media = embed
             }
         } else if let link = linkEmbed {
             var external: [String: Any] = [
@@ -293,15 +294,24 @@ extension ATProtocolClient {
                     "size": thumbBlob.size ?? 0
                 ] as [String: Any]
             }
-            record["embed"] = [
+            media = [
                 "$type": "app.bsky.embed.external",
                 "external": external
             ]
-        } else if let qUri = quoteUri, let qCid = quoteCid {
-            record["embed"] = [
-                "$type": "app.bsky.embed.record",
-                "record": ["uri": qUri, "cid": qCid]
-            ]
+        }
+
+        if let quoteUri, let quoteCid {
+            let quoted: [String: Any] = ["$type": "app.bsky.embed.record",
+                                         "record": ["uri": quoteUri, "cid": quoteCid]]
+            // A quote with a photo, video, or link is one embed that holds both.
+            if let media {
+                record["embed"] = ["$type": "app.bsky.embed.recordWithMedia",
+                                   "record": quoted, "media": media] as [String: Any]
+            } else {
+                record["embed"] = quoted
+            }
+        } else if let media {
+            record["embed"] = media
         }
 
         let body: [String: Any] = ["repo": did, "collection": "app.bsky.feed.post", "record": record]
@@ -380,4 +390,53 @@ struct MutedWordItem: Codable {
 
 struct LabelerPrefItem: Codable {
     let did: String
+}
+
+/// One kind of per-post toggle (likes, or reposts) as this session left it.
+@MainActor
+final class ToggleLedger {
+    private var intents: [String: Bool] = [:]
+    private var records: [String: String?] = [:]
+    private var writes: [String: Task<String?, Error>] = [:]
+
+    func isOn(_ key: String, loaded: String?) -> Bool { intents[key] ?? (loaded != nil) }
+    func record(_ key: String, loaded: String?) -> String? { records[key] ?? loaded }
+    /// The post's count, moved by one if this session changed the state it loaded with.
+    func count(_ key: String, loaded: String?, base: Int) -> Int {
+        base + (isOn(key, loaded: loaded) ? 1 : 0) - (loaded != nil ? 1 : 0)
+    }
+
+    /// Writes for one post run in order, so an undo waits for the record it deletes,
+    /// and asking for the state it already has creates nothing.
+    func set(_ on: Bool, key: String, known: String?,
+             create: @escaping @MainActor () async throws -> String,
+             delete: @escaping @MainActor (String) async throws -> Void) async throws -> String? {
+        intents[key] = on
+        let previous = writes[key]
+        let task = Task<String?, Error> {
+            var current = records[key] ?? known
+            if let previous, case .success(let uri) = await previous.result { current = uri }
+            if on {
+                if current == nil { current = try await create() }
+            } else if let uri = current {
+                try await delete(uri)
+                current = nil
+            }
+            records.updateValue(current, forKey: key)
+            return current
+        }
+        writes[key] = task
+        do {
+            return try await task.value
+        } catch {
+            if writes[key] == task { intents[key] = !on }
+            throw error
+        }
+    }
+
+    func reset() {
+        intents = [:]
+        records = [:]
+        writes = [:]
+    }
 }

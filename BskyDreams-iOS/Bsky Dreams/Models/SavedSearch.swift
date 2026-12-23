@@ -29,9 +29,9 @@ final class SeenPost {
     var likeCount: Int
     var repostCount: Int
 
-    init(uri: String, likeCount: Int = 0, repostCount: Int = 0) {
+    init(uri: String, likeCount: Int = 0, repostCount: Int = 0, seenAt: Date = Date()) {
         self.uri = uri
-        self.seenAt = Date()
+        self.seenAt = seenAt
         self.likeCount = likeCount
         self.repostCount = repostCount
     }

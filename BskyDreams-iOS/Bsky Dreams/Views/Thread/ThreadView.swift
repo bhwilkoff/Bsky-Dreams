@@ -174,11 +174,9 @@ struct ThreadView: View {
             post: threadPost.post,
             showParentPreview: false,
             suppressNavigation: true,
+            accentBar: true,
             onReply: onReply
         )
-        .overlay(alignment: .leading) {
-            Rectangle().fill(Color.nbAccent).frame(width: 4)
-        }
     }
 
     @ViewBuilder
@@ -210,6 +208,7 @@ struct ThreadView: View {
                         post: threadPost.post,
                         showParentPreview: false,
                         suppressNavigation: true,  // already viewing this post
+                        accentBar: true,
                         onReply: { post in
                             let isOpening = replyingToURI != post.uri
                             withAnimation(.easeInOut(duration: 0.2)) {
@@ -218,12 +217,6 @@ struct ThreadView: View {
                             }
                         }
                     )
-                    // Bar on the card's own edge (it floated in the padding gutter, detached).
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .fill(Color.nbAccent)
-                            .frame(width: 4)
-                    }
                     .padding(.horizontal, 8)
 
                     // Replies

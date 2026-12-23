@@ -267,17 +267,11 @@ final class AppStore {
 
     // Feed state
     var feedMode: FeedMode = .conversations
-    var feedItems: [FeedItem] = []
     var feedCursor: String?
-    var feedIsLoading = false
-    var feedError: String?
 
     // Search state
     var searchQuery: String = ""
-    var searchResults: [PostView] = []
     var searchActorResults: [ActorProfile] = []
-    var searchCursor: String?
-    var searchMode: SearchMode = .posts
     var searchIsLoading = false
     var pendingChannelQuery: String? = nil    // triggers channel search in SearchView
     var pendingTimelineQuery: String? = nil   // triggers timeline search in TimelineView
@@ -288,9 +282,7 @@ final class AppStore {
     var composeImages: [ComposeImage] = []
     var composeVideo: ComposeVideo? = nil
     var composeLinkEmbed: ExternalCard?
-    var composeReplyTo: PostView?
     var composeQuote: PostView?
-    var composeIsPosting = false
     var showComposeSheet = false
     /// A post whose background upload failed AFTER the sheet closed. Held so the
     /// user can reopen it intact — the old local-notification-only path lost the
@@ -318,6 +310,45 @@ final class AppStore {
         }
     }
 
+    /// Sign-out or account change: nothing in memory carries to the next person.
+    func resetForAccountChange() {
+        seenSyncTask?.cancel()
+        seenSyncTask = nil
+        selectedTab = .home
+        paths = [:]
+        detailPane = nil
+        detailPanePath = NavigationPath()
+        secondaryPath = NavigationPath()
+        companionPath = NavigationPath()
+        explorePath = NavigationPath()
+        pendingReplyURI = nil
+        deletedPostURIs = []
+        unreadNotificationCount = 0
+        unreadDMCount = 0
+        feedCursor = nil
+        searchQuery = ""
+        searchActorResults = []
+        pendingChannelQuery = nil
+        pendingTimelineQuery = nil
+        pendingAnalyticsActor = nil
+        pendingDMConvoId = nil
+        showComposeSheet = false
+        composeText = ""
+        composeImages = []
+        composeVideo = nil
+        composeLinkEmbed = nil
+        composeQuote = nil
+        failedPost = nil
+        actionError = nil
+        notifications = []
+        conversations = []
+        currentUserAvatar = nil
+        feedSeenBypass = false
+        moderationPrefs = ModerationPrefs()
+        interestTags = []
+        discoverContextReady = false
+    }
+
     /// Reopen the composer with a failed post's content.
     func retryFailedPost() {
         guard let f = failedPost else { return }
@@ -331,11 +362,9 @@ final class AppStore {
 
     // Notifications
     var notifications: [BskyNotification] = []
-    var notificationCursor: String?
 
     // DMs
     var conversations: [Conversation] = []
-    var activeConversation: Conversation?
     var pendingDMConvoId: String? = nil   // set by notification tap; DMsView opens on appear
 
     // Theme
@@ -470,13 +499,16 @@ final class AppStore {
         let videoExts = ["mp4", "mov", "m4v", "avi"]
 
         if videoExts.contains(ext) {
-            // Video — copy to a temp location the compose view can read
-            let dest = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension(ext)
-            try? FileManager.default.copyItem(at: url, to: dest)
-            // Video compose support can be wired here; for now open compose with no attachment
-            // so the user can still type text (video attach is handled separately in ComposeView)
+            // Read now, while the security scope is open.
+            guard let data = try? Data(contentsOf: url) else {
+                showActionError("That video didn't load.")
+                return
+            }
+            guard data.count <= 50 * 1024 * 1024 else {
+                showActionError("Videos need to be under 50 MB.")
+                return
+            }
+            composeVideo = ComposeVideo(videoData: data, mimeType: ext == "mov" ? "video/quicktime" : "video/mp4")
             showComposeSheet = true
         } else {
             // Image — convert to JPEG data via UIImage so HEIC/TIFF/etc. all work
@@ -504,149 +536,51 @@ final class AppStore {
 
     /// Debounces a seen-posts upload: cancels any pending sync and schedules a new
     /// one 30 seconds out. Pass the current list of URIs (7-day window).
-    func scheduleSeenSync(uris: [String], did: String) {
+    func scheduleSeenSync(entries: [SeenEntry], did: String) {
         seenSyncTask?.cancel()
-        let snapshot = uris
         seenSyncTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self else { return }
-            await self.saveSeenToCloud(uris: snapshot, did: did)
+            await self.saveSeenToCloud(entries: entries, did: did)
         }
     }
 
-    /// Read-merge-write: fetch cloud record, union with local URIs, write merged result.
-    /// This prevents one platform from overwriting the other's seen posts.
-    /// The record holds bare URIs (no timestamps), so the 7-day window can't be
-    /// applied in the cloud — a pure union grew it forever until putRecord failed.
-    /// Local (recent) URIs go first and the list is capped, so old ones age out.
-    static let seenCloudCap = 5000
+    static let seenWindow: TimeInterval = 7 * 24 * 3600
+    static let seenCloudCap = 3000
 
-    func saveSeenToCloud(uris: [String], did: String) async {
-        let cloudURIs = (try? await ATProtocolClient.shared.getSeenRecord(repo: did)) ?? []
-        var seen = Set<String>()
-        let merged = (uris + cloudURIs).filter { seen.insert($0).inserted }.prefix(Self.seenCloudCap)
+    /// Union of both histories: inside the window, newest first, capped.
+    nonisolated static func mergeSeen(_ local: [SeenEntry], _ cloud: [SeenEntry], now: Date,
+                                      window: TimeInterval, cap: Int) -> [SeenEntry] {
+        var latest: [String: Date] = [:]
+        for entry in local + cloud where entry.at >= now.addingTimeInterval(-window) {
+            latest[entry.uri] = max(entry.at, latest[entry.uri] ?? entry.at)
+        }
+        return Array(latest.map { SeenEntry(uri: $0.key, at: $0.value) }.sorted { $0.at > $1.at }.prefix(cap))
+    }
+
+    /// Read, merge, write. A failed read skips the write: writing would replace the
+    /// other device's history with this one's.
+    func saveSeenToCloud(entries: [SeenEntry], did: String) async {
+        guard let cloud = try? await ATProtocolClient.shared.getSeenRecord(repo: did) else { return }
+        let merged = Self.mergeSeen(entries, cloud, now: Date(), window: Self.seenWindow, cap: Self.seenCloudCap)
         // Background sync: a miss is retried on the next debounce/background flush.
-        try? await ATProtocolClient.shared.putSeenRecord(repo: did, uris: Array(merged))
+        try? await ATProtocolClient.shared.putSeenRecord(repo: did, entries: merged)
     }
 
     /// "Clear seen posts" must clear the cloud copy too, or the next merge restores it.
     func clearSeenInCloud(did: String) async {
-        try? await ATProtocolClient.shared.putSeenRecord(repo: did, uris: [])
+        try? await ATProtocolClient.shared.putSeenRecord(repo: did, entries: [])
     }
 
-    /// Fetch the cloud seen-posts record and return the URI list for merging into SwiftData.
-    func loadSeenFromCloud(did: String) async -> [String] {
-        return (try? await ATProtocolClient.shared.getSeenRecord(repo: did)) ?? []
-    }
-
-    enum AppTab: String, CaseIterable {
-        case home, search, notifications, dms, gallery, tv, stream, reader, analytics, constellation, timeline, settings
-        /// Posts saved for later, from any post's menu or Stream (§11).
-        case saved
-        /// Compact width only: the list of everything that isn't a tab-bar tab.
-        case explore
-        /// Regular width only: the saved channels, as a sidebar place.
-        case channels
-
-        /// The tab bar on every iPhone and the closed Duo (the system moves it into the
-        /// Duo's vertical bar). Five, so the system never adds its own More tab.
-        static let phoneTabs: [AppTab] = [.home, .search, .notifications, .reader, .explore]
-        /// The system sidebar's other places at regular width (the open Duo), in the
-        /// sidebar order of iOS-DESIGN §1.7. At compact width they are rows in More.
-        // Reader and Messages swapped places (owner, 2026-11-10): Reader is a tab (in the
-        // Duo's vertical bar), Messages is a place (sidebar / overflow / More).
-        static let sidebarPlaces: [AppTab] = [.gallery, .tv, .stream, .saved, .dms, .analytics,
-                                              .constellation, .timeline, .channels, .settings]
-        /// Views a column can show (the open Duo's right column picker).
-        static let columnChoices: [AppTab] = ([.home, .search, .notifications, .reader] + sidebarPlaces)
-            .filter { !$0.isFullScreenExperience }
-        /// Takes the whole display on the open Duo: never a right-side view, and no right
-        /// side beside it. Stream (owner: "Stream is a full screen experience"), and the two
-        /// canvases that need the width (owner: "Timeline and Constellation are also full
-        /// screen experiences"). TV is NOT here — it has its own full-screen toggle.
-        var isFullScreenExperience: Bool { self == .stream || self == .constellation || self == .timeline }
-        var isPhoneTab: Bool { Self.phoneTabs.contains(self) }
-
-        var label: String {
-            switch self {
-            case .home: "Home"
-            case .search: "Search"
-            case .notifications: "Notifications"
-            case .dms: "Messages"
-            case .gallery: "Gallery"
-            case .tv: "TV"
-            case .stream: "Stream"
-            case .reader: "Reader"
-            case .analytics: "Analytics"
-            case .constellation: "Constellation"
-            case .timeline: "Timeline"
-            case .settings: "Settings"
-            case .explore: "More"
-            case .channels: "Channels"
-            case .saved: "Saved"
-            }
-        }
-        var icon: String {
-            switch self {
-            case .home: "house"
-            case .search: "magnifyingglass"
-            case .notifications: "bell"
-            case .dms: "bubble.left.and.bubble.right"
-            case .gallery: "photo.stack"
-            case .tv: "iphone"
-            case .stream: "play.rectangle"
-            case .reader: "doc.text"
-            case .analytics: "chart.bar"
-            case .constellation: "network"
-            case .timeline: "calendar.day.timeline.leading"
-            case .settings: "gearshape"
-            case .explore: "square.grid.2x2"
-            case .channels: "number"
-            case .saved: "bookmark"
-            }
-        }
-        /// Reading surfaces whose post taps open the Duo detail pane. Full-screen media
-        /// (TV, Stream), the graph, Messages (which hosts chats) and Settings push instead.
-        var hostsPostPane: Bool {
-            switch self {
-            case .home, .search, .notifications, .gallery, .reader, .analytics, .saved: true
-            // Timeline takes the whole display like Constellation (§10.14).
-            case .dms, .tv, .stream, .constellation, .timeline, .settings, .explore, .channels: false
-            }
-        }
-    }
-
-    /// The three top-level feeds. Following is your follows, chronological. Conversations
-    /// (default) and Trending are both personalized + moderated discovery — they differ
-    /// only in ranking. ("In Network" was removed as redundant: network-awareness is
-    /// always on in discovery ranking; a chronological Following already covers your graph.)
-    enum FeedMode: String, CaseIterable {
-        case following = "Following"
-        case conversations = "Conversations"
-        case trending = "Trending"
-
-        /// Conversations + Trending are discovery feeds (personalized, ranked, with why-chips).
-        var isDiscovery: Bool { self != .following }
-        var icon: String {
-            switch self {
-            case .following: "person.2"
-            case .conversations: "bubble.left.and.bubble.right"
-            case .trending: "flame"
-            }
-        }
-    }
-
-    enum SearchMode: String, CaseIterable {
-        case posts = "Posts"
-        case people = "People"
+    /// The cloud history, for merging into SwiftData.
+    func loadSeenFromCloud(did: String) async -> [SeenEntry] {
+        (try? await ATProtocolClient.shared.getSeenRecord(repo: did)) ?? []
     }
 }
 
-/// Navigation destination that pushes a fresh AnalyticsView pre-loaded for a specific actor.
-/// Used by ProfileView's "ANALYTICS" button so the actor is injected at init time,
-/// avoiding any `.task` / `.onChange` timing issues.
-struct AnalyticsDestination: Hashable {
-    let actor: String   // handle or DID
+nonisolated struct SeenEntry: Sendable, Equatable {
+    let uri: String
+    let at: Date
 }
 
 /// Navigation destination that pushes a fresh ConstellationView pre-seeded for a specific actor.
@@ -749,7 +683,7 @@ final class NetworkMonitor {
         monitor.pathUpdateHandler = { [weak self] path in
             let offline = path.status != .satisfied
             let constrained = path.isConstrained || path.isExpensive
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.isOffline = offline
                 self?.isConstrained = constrained
             }

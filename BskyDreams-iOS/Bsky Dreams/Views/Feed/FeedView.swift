@@ -140,9 +140,9 @@ struct FeedView: View {
                     }
 
                     if let err = errorMessage, !items.isEmpty {
-                        NBErrorBanner(message: err) {
+                        NBErrorBanner(message: err, retry: {
                             Task { await loadFeed() }
-                        }
+                        })
                         .padding(.top, 10)
                     }
 
@@ -390,16 +390,9 @@ struct FeedView: View {
             // so using it directly would upload stale URIs and inflate the cloud record.
             let cutoff = Date().addingTimeInterval(-seenMaxAge)
             let descriptor = FetchDescriptor<SeenPost>(predicate: #Predicate { $0.seenAt >= cutoff })
-            let recentURIs = (try? modelContext.fetch(descriptor))?.map { $0.uri } ?? Array(seenURISet)
-            store.scheduleSeenSync(uris: recentURIs, did: did)
+            let recent = (try? modelContext.fetch(descriptor))?.map { SeenEntry(uri: $0.uri, at: $0.seenAt) } ?? []
+            store.scheduleSeenSync(entries: recent, did: did)
         }
-    }
-
-    /// Simple seen check matching the web app: filter if uri is in the map.
-    /// The bypass flag lets users see everything for the rest of the session.
-    private func isPostSeen(_ post: PostView) -> Bool {
-        guard !store.feedSeenBypass else { return false }
-        return seenURISet.contains(post.uri)
     }
 
     // MARK: - Load Feed

@@ -267,14 +267,6 @@ extension View {
             .overlay(shape.strokeBorder(color.map { $0.opacity(0.45) } ?? Color.nbBorder, lineWidth: 1))
     }
 
-    /// Neubrutalist card styling
-    func nbCard() -> some View {
-        self
-            .background(Color.nbWhite)
-            .nbBorder()
-            .nbShadow()
-    }
-
     /// Lift-on-hover effect (used in buttons)
     func nbButton() -> some View {
         self
@@ -832,16 +824,6 @@ extension View {
     }
 }
 
-// MARK: - iPad window controls
-//
-// On iPadOS 26+ the app's window draws its controls (close/minimize/zoom) in the
-// window's top-LEADING corner, over our custom nav bars' leading button — measured
-// ~63pt on the iPad Pro 12.9 (device run 2026-10-08). The iPhone-only app runs in
-// compatibility mode there, so this keys on iPad hardware, not the idiom.
-enum NBWindowControls {
-    static let leadingInset: CGFloat = AppDelegate.isIPadHardware ? 56 : 0
-}
-
 // MARK: - Offline banner as a modifier
 //
 // One line per screen instead of hand-placing NBOfflineBanner in each layout branch
@@ -1286,6 +1268,14 @@ final class SavedPosts {
     }
 
     func remove(_ uri: String) { uris.removeAll { $0 == uri } }
+
+    /// Saves stay with the account that made them.
+    func switchAccount(from old: String, to new: String) {
+        let defaults = UserDefaults.standard
+        defaults.set(uris, forKey: "stream_saved_uris.\(old)")
+        uris = defaults.stringArray(forKey: "stream_saved_uris.\(new)") ?? []
+        defaults.removeObject(forKey: "stream_saved_uris.\(new)")
+    }
 }
 
 // MARK: - Magazine typography (§13)

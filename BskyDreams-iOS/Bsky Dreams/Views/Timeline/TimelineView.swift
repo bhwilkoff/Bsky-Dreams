@@ -75,8 +75,10 @@ struct TimelineScrubberView: View {
     /// shows a tapped person) — the timeline stays where it was.
     @State private var selectedPost: PostView? = nil
     private var isWide: Bool { viewWidth >= 700 }
-    private var cardW: CGFloat { isWide ? 220 : 158 }
-    private var cardH: CGFloat { isWide ? 100 : 72 }
+    /// Cards grow with Dynamic Type, up to the size their text is capped at.
+    @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
+    private var cardW: CGFloat { (isWide ? 240 : 190) * min(typeScale, 2) }
+    private var cardH: CGFloat { (isWide ? 112 : 94) * min(typeScale, 2) }
 
     private var currentZoom: TLZoomLevel { kTLZoomLevels[zoomIndex] }
     private var windowSpan: TimeInterval { windowEnd.timeIntervalSince(windowStart) }
@@ -241,11 +243,11 @@ struct TimelineScrubberView: View {
                 Button { Task { await doSearch() } } label: {
                     Text("GO")
                         .font(.syne(12, weight: .bold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(query.trimmingCharacters(in: .whitespaces).isEmpty ? Color.nbTextSecondary : Color.nbOnAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .background(query.trimmingCharacters(in: .whitespaces).isEmpty
-                                    ? Color.nbTextTertiary
+                                    ? Color.nbBorder.opacity(0.6)
                                     : Color.nbAccent)
                         .nbBorder()
                 }
@@ -445,6 +447,7 @@ struct TimelineScrubberView: View {
                     ForEach(cards) { card in
                         TLPostCard(post: card.post, large: isWide)
                             .frame(width: cardW, height: cardH)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                             .overlay {
                                 if selectedPost?.uri == card.post.uri {
                                     Rectangle().strokeBorder(Color.nbAccent, lineWidth: 3)
@@ -850,7 +853,7 @@ struct TLAxisCanvas: View {
     }
 }
 
-// MARK: - Timeline Post Card (158×72pt)
+// MARK: - Timeline Post Card
 
 struct TLPostCard: View {
     let post: PostView
@@ -867,18 +870,17 @@ struct TLPostCard: View {
         VStack(alignment: .leading, spacing: 2) {
             // Author row: tiny circular avatar + @handle
             HStack(spacing: 4) {
-                AvatarView(url: post.author.avatar, size: large ? 20 : 14)
+                AvatarView(url: post.author.avatar, size: large ? 20 : 16)
                 Text("@\(post.author.handle)")
-                    .font(.system(size: large ? 12 : 9, weight: .semibold))
+                    .scaledSystemFont(12, weight: .semibold)
                     .foregroundStyle(Color.nbLinkColor)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .frame(height: large ? 22 : 16)
 
             // Post text — 2-line clamp (3 when large)
             Text(truncatedText)
-                .font(.system(size: large ? 13 : 10))
+                .scaledSystemFont(large ? 13 : 12)
                 .foregroundStyle(Color.nbBlack)
                 .lineLimit(large ? 3 : 2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -893,11 +895,11 @@ struct TLPostCard: View {
                 engagementCell("heart", post.likeCount ?? 0)
                 Spacer(minLength: 0)
             }
-            .frame(height: 12)
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 5)
-        .frame(width: large ? 220 : 158, height: large ? 100 : 72, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
         .background(Color.nbWhite)
         .nbBorder()
     }
@@ -905,10 +907,10 @@ struct TLPostCard: View {
     private func engagementCell(_ icon: String, _ count: Int) -> some View {
         HStack(spacing: 2) {
             Image(systemName: icon)
-                .font(.system(size: large ? 10 : 7))
+                .scaledSystemFont(large ? 12 : 11)
                 .foregroundStyle(Color.nbTextTertiary)
             Text(count >= 1000 ? "\(count / 1000)k" : "\(count)")
-                .font(.system(size: large ? 11 : 8))
+                .scaledSystemFont(12)
                 .foregroundStyle(Color.nbTextSecondary)
         }
     }

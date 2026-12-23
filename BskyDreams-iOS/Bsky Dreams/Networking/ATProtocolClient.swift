@@ -10,12 +10,22 @@ final class ATProtocolClient {
     let chatBaseURL = URL(string: "https://api.bsky.chat/xrpc/")!
 
     private var authManager: AuthManager?
+    let likes = ToggleLedger()
+    let reposts = ToggleLedger()
     private let session: URLSession
 
     private init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
         session = URLSession(configuration: config)
+    }
+
+    /// Forget everything tied to the signed-in account.
+    func resetAccountState() {
+        cachedPdsDid = nil
+        subscribedLabelers = []
+        likes.reset()
+        reposts.reset()
     }
 
     func configure(authManager: AuthManager) {
@@ -106,13 +116,13 @@ final class ATProtocolClient {
 
     /// Cached PDS DID for the current session (e.g. "did:web:porcini.us-east.host.bsky.network").
     /// Resolved once from the PLC directory and reused for the session lifetime.
-    private var cachedPdsDid: String? = nil
+    private var cachedPdsDid: (user: String, pds: String)? = nil
 
     /// Resolve the user's PDS DID by fetching their DID document from the PLC directory.
     /// video.bsky.app requires a service-scoped JWT whose audience is the user's PDS DID,
     /// not did:web:video.bsky.app.
     private func resolvePdsDid(userDid: String) async throws -> String {
-        if let cached = cachedPdsDid { return cached }
+        if let cached = cachedPdsDid, cached.user == userDid { return cached.pds }
         struct DidDoc: Decodable {
             struct Service: Decodable {
                 let id: String
@@ -131,7 +141,7 @@ final class ATProtocolClient {
             throw APIError.serverError(0, "No PDS service in DID document")
         }
         let pdsDid = "did:web:\(host)"
-        cachedPdsDid = pdsDid
+        cachedPdsDid = (userDid, pdsDid)
         print("[VideoUpload] Resolved PDS DID: \(pdsDid)")
         return pdsDid
     }
@@ -227,32 +237,44 @@ final class ATProtocolClient {
     private static let seenCollection = "app.bsky-dreams.seen"
     private static let seenRkey = "recent"
 
-    /// Fetch the seen-posts record from the user's AT Protocol repo.
-    /// Returns the list of URIs, or an empty array if the record doesn't exist yet.
-    func getSeenRecord(repo: String) async throws -> [String] {
-        struct SeenRecordResponse: Codable {
-            let value: SeenRecordValue
-            struct SeenRecordValue: Codable {
+    /// The seen-posts record. It holds `uris` with a parallel `times` (ms); records
+    /// written before `times` count from `syncedAt`. Throws when the read fails, so a
+    /// caller never mistakes a failure for an empty history.
+    func getSeenRecord(repo: String) async throws -> [SeenEntry] {
+        struct SeenRecordResponse: Decodable {
+            let value: Value
+            struct Value: Decodable {
                 let uris: [String]
+                let times: [Double]?
+                let syncedAt: Double?
             }
         }
-        let result: SeenRecordResponse = try await get(
-            "com.atproto.repo.getRecord",
-            params: [
-                "repo": repo,
-                "collection": ATProtocolClient.seenCollection,
-                "rkey": ATProtocolClient.seenRkey
-            ]
-        )
-        return result.value.uris
+        do {
+            let result: SeenRecordResponse = try await get(
+                "com.atproto.repo.getRecord",
+                params: [
+                    "repo": repo,
+                    "collection": ATProtocolClient.seenCollection,
+                    "rkey": ATProtocolClient.seenRkey
+                ]
+            )
+            let value = result.value
+            return value.uris.enumerated().map { i, uri in
+                let ms = value.times.flatMap { i < $0.count ? $0[i] : nil } ?? value.syncedAt ?? 0
+                return SeenEntry(uri: uri, at: Date(timeIntervalSince1970: ms / 1000))
+            }
+        } catch APIError.serverError(400, let detail) where detail.hasPrefix("RecordNotFound") {
+            return []
+        }
     }
 
     /// Write (upsert) the seen-posts record to the user's AT Protocol repo.
-    func putSeenRecord(repo: String, uris: [String]) async throws {
+    func putSeenRecord(repo: String, entries: [SeenEntry]) async throws {
         let record: [String: Any] = [
             "$type": ATProtocolClient.seenCollection,
-            "uris": uris,
-            "syncedAt": Date().timeIntervalSince1970 * 1000
+            "uris": entries.map(\.uri),
+            "times": entries.map { Int($0.at.timeIntervalSince1970 * 1000) },
+            "syncedAt": Int(Date().timeIntervalSince1970 * 1000)
         ]
         let body: [String: Any] = [
             "repo": repo,
