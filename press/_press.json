@@ -1,0 +1,168 @@
+{
+  "name": "Bsky Dreams",
+  "home": "../",
+  "icon": "icon.png",
+  "line": "A different way into Bluesky, made for reading and following conversations.",
+  "line_source": {
+    "file": "docs/appstore/description.txt",
+    "says": "Bsky Dreams is a different way into Bluesky. It's made for reading, for following a conversation all the way down"
+  },
+  "theme": {
+    "display": "\"Syne\", \"Inter\", system-ui, sans-serif",
+    "body": "\"Inter\", -apple-system, system-ui, sans-serif",
+    "stylesheets": [
+      "https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;600&display=swap"
+    ],
+    "light": {
+      "bg": "#FFFFFF",
+      "ink": "#0A0A0A",
+      "muted": "#555555",
+      "rule": "#0A0A0A",
+      "accent": "#0047FF"
+    },
+    "frame": "2px solid var(--rule)",
+    "radius": "0",
+    "shadow": "3px 3px 0 var(--rule)"
+  },
+  "links": [
+    {
+      "label": "App Store",
+      "url": "https://apps.apple.com/us/app/bsky-dreams/id6760909675",
+      "source": {
+        "file": "index.html",
+        "says": "https://apps.apple.com/us/app/bsky-dreams/id6760909675"
+      }
+    },
+    {
+      "label": "Open on the web",
+      "url": "https://bskydreams.com/",
+      "source": {
+        "file": "CNAME",
+        "says": "bskydreams.com"
+      }
+    }
+  ],
+  "about_from": "From the App Store listing for the iPhone app.",
+  "about": [
+    {
+      "heading": "Made for iPhone Duo",
+      "items": [
+        "Open the Duo and the app becomes a two-page spread.",
+        "Put any two views side by side.",
+        "Close the Duo and keep going on the outer display, on the same post."
+      ],
+      "source": {
+        "file": "docs/appstore/description.txt",
+        "says": [
+          "Open the Duo and Bsky Dreams becomes a two-page spread.",
+          "Put any two views side by side",
+          "Close the Duo mid-thought"
+        ]
+      }
+    },
+    {
+      "heading": "Reading",
+      "items": [
+        "Stream shows one post at a time, with a few of its best replies.",
+        "Reader shows the articles your network is sharing, without the clutter.",
+        "Gallery shows pictures from your feeds, whole.",
+        "TV pairs each video with its conversation."
+      ],
+      "source": {
+        "file": "docs/appstore/description.txt",
+        "says": [
+          "Stream",
+          "Reader pulls the articles your network is sharing",
+          "Gallery shows pictures from your feeds, whole",
+          "TV pairs each video with its conversation"
+        ]
+      }
+    },
+    {
+      "heading": "How ideas move",
+      "items": [
+        "Constellation maps who is talking with whom around a person or topic.",
+        "Timeline lays posts along real time.",
+        "Analytics shows how your own posts land."
+      ],
+      "source": {
+        "file": "docs/appstore/description.txt",
+        "says": [
+          "Constellation maps who is talking with whom",
+          "Timeline lays posts along real time",
+          "Analytics shows how your own posts land"
+        ]
+      }
+    },
+    {
+      "text": "Bsky Dreams is an independent app. It is not affiliated with or endorsed by Bluesky Social, PBC.",
+      "source": {
+        "file": "docs/appstore/description.txt",
+        "says": "Bsky Dreams is an independent app. It is not affiliated with or endorsed by Bluesky Social, PBC."
+      }
+    }
+  ],
+  "facts": [
+    {
+      "label": "Platforms",
+      "value": "iPhone, iPad, and web",
+      "source": {
+        "file": "index.html",
+        "says": "https://apps.apple.com/us/app/bsky-dreams/id6760909675"
+      }
+    },
+    {
+      "label": "Price",
+      "value": "Free",
+      "source": {
+        "url": "https://apps.apple.com/us/app/bsky-dreams/id6760909675"
+      }
+    },
+    {
+      "label": "Privacy",
+      "value": "The iPhone app has no ads, trackers, or third-party code",
+      "source": {
+        "file": "docs/appstore/description.txt",
+        "says": "No ads. No trackers. No third-party code."
+      }
+    },
+    {
+      "label": "Maker",
+      "value": "Learning is Change, Inc.",
+      "source": {
+        "url": "https://apps.apple.com/us/app/bsky-dreams/id6760909675"
+      }
+    },
+    {
+      "label": "First on the App Store",
+      "value": "March 2026",
+      "source": {
+        "url": "https://apps.apple.com/us/app/bsky-dreams/id6760909675"
+      }
+    },
+    {
+      "label": "Website",
+      "value": "bskydreams.com",
+      "source": {
+        "file": "CNAME",
+        "says": "bskydreams.com"
+      },
+      "url": "https://bskydreams.com/"
+    },
+    {
+      "label": "Contact",
+      "value": "support@bskydreams.com",
+      "source": {
+        "file": "support/index.html",
+        "says": "support@bskydreams.com"
+      },
+      "url": "mailto:support@bskydreams.com"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shots/stream.jpg",
+      "alt": "The Stream setup screen on iPhone"
+    }
+  ]
+}
