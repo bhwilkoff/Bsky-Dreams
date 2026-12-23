@@ -776,7 +776,7 @@ nonisolated enum PrefsMerge {
     }
 
     static func merge(base: SyncedPrefs, local: SyncedPrefs, cloud: SyncedPrefs) -> SyncedPrefs {
-        func pick<V: Equatable>(_ b: V, _ l: V, _ c: V) -> V { c }
+        func pick<V: Equatable>(_ b: V, _ l: V, _ c: V) -> V { l != b ? l : c }
         func byID(_ list: [SyncedChannel]) -> [String: SyncedChannel] {
             Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
