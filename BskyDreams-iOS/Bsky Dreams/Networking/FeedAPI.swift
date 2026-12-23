@@ -433,10 +433,4 @@ final class ToggleLedger {
             throw error
         }
     }
-
-    func reset() {
-        intents = [:]
-        records = [:]
-        writes = [:]
-    }
 }

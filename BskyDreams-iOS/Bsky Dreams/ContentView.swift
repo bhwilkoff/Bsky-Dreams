@@ -27,13 +27,16 @@ struct RootView: View {
             store.resetForAccountChange()
             ATProtocolClient.shared.resetAccountState()
             ViewMemory.shared.clear()
-            StreamSession.shared.presented = false
+            StreamSession.shared.resetForAccountChange()
         }
         guard let new else { return }
         let defaults = UserDefaults.standard
         let last = defaults.string(forKey: "last_account_did")
         defaults.set(new, forKey: "last_account_did")
-        if let last, last != new { switchStoredData(from: last, to: new) }
+        if let last, last != new {
+            store.failedPost = nil
+            switchStoredData(from: last, to: new)
+        }
     }
 
     /// A different account signed in. Seen history is a cache of that account's cloud
