@@ -46,12 +46,20 @@ struct RootView: View {
         let defaults = UserDefaults.standard
         try? modelContext.delete(model: SeenPost.self)
         let channels = (try? modelContext.fetch(FetchDescriptor<SavedSearch>())) ?? []
-        defaults.set(channels.map { [$0.name, $0.query, $0.channelType] }, forKey: "saved_channels.\(old)")
+        // The id goes too, so the next sync knows these are the same channels.
+        defaults.set(channels.map { [$0.name, $0.query, $0.channelType, $0.id] }, forKey: "saved_channels.\(old)")
         channels.forEach { modelContext.delete($0) }
-        for row in defaults.array(forKey: "saved_channels.\(new)") as? [[String]] ?? [] where row.count == 3 {
-            modelContext.insert(SavedSearch(name: row[0], query: row[1], channelType: row[2]))
+        for row in defaults.array(forKey: "saved_channels.\(new)") as? [[String]] ?? [] where row.count >= 3 {
+            modelContext.insert(SavedSearch(id: row.count > 3 ? row[3] : UUID().uuidString,
+                                            name: row[0], query: row[1], channelType: row[2]))
         }
         defaults.removeObject(forKey: "saved_channels.\(new)")
+        // One person's filters must not reach another's record.
+        let keys = [PrefKeys.hideAdult, PrefKeys.categories, PrefKeys.keywords]
+        defaults.set(defaults.dictionaryRepresentation().filter { keys.contains($0.key) }, forKey: "saved_prefs.\(old)")
+        let restored = defaults.dictionary(forKey: "saved_prefs.\(new)") ?? [:]
+        keys.forEach { defaults.set(restored[$0], forKey: $0) }
+        defaults.removeObject(forKey: "saved_prefs.\(new)")
         try? modelContext.save()
         SavedPosts.shared.switchAccount(from: old, to: new)
     }
@@ -71,6 +79,10 @@ struct MainAppView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Query private var seenPosts: [SeenPost]
+    @Query private var savedSearches: [SavedSearch]
+    @AppStorage(PrefKeys.hideAdult) private var hideAdult = true
+    @AppStorage(PrefKeys.categories) private var filterCategories = ""
+    @AppStorage(PrefKeys.keywords) private var filterKeywords = ""
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -167,6 +179,11 @@ struct MainAppView: View {
             await fetchCurrentUserAvatar()
             // Merge cloud seen-posts into local SwiftData on every login/cold start
             await mergeSeenFromCloud()
+            await syncPrefs()
+        }
+        // Anything saved, renamed, deleted, or filtered here goes to the website.
+        .onChange(of: syncedState) { _, _ in
+            if let did = auth.session?.did { PrefsSync.shared.schedule(did: did, context: modelContext) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             Task { await auth.refreshIfNeeded() }
@@ -175,6 +192,7 @@ struct MainAppView: View {
             Task { await refreshBadges() }
             // Re-merge cloud seen posts on every foreground (catches cross-device syncs)
             Task { await mergeSeenFromCloud() }
+            Task { await syncPrefs() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .bskyNotificationTapped)) { notification in
             let navType = notification.userInfo?["nav_type"] as? String
@@ -196,6 +214,7 @@ struct MainAppView: View {
                     let entries = seenPosts.map { SeenEntry(uri: $0.uri, at: $0.seenAt) }
                     Task { await store.saveSeenToCloud(entries: entries, did: did) }
                 }
+                Task { await syncPrefs() }
                 // Immediately check and deliver any pending notifications before the app
                 // suspends — this reduces latency compared to waiting for the next
                 // BGAppRefreshTask (which iOS can delay significantly past the 15-min minimum).
@@ -251,6 +270,16 @@ struct MainAppView: View {
             .badge(tab == .dms ? store.unreadDMCount : 0)
             .customizationID(tab.rawValue)
         }
+    }
+
+    private var syncedState: [String] {
+        savedSearches.map { "\($0.id)\n\($0.name)\n\($0.query)" }.sorted()
+            + [String(hideAdult), filterCategories, filterKeywords]
+    }
+
+    private func syncPrefs() async {
+        guard let did = auth.session?.did else { return }
+        await PrefsSync.shared.sync(did: did, context: modelContext)
     }
 
     /// Fetch the seen-posts record from the AT Protocol repo and insert any
@@ -722,6 +751,9 @@ struct SettingsView: View {
     @State private var cacheCleared = false
     @State private var hints = HintsManager.shared
     @AppStorage("reading_typeface") private var readingTypeface = "serif"
+    @AppStorage(PrefKeys.categories) private var filterCategories = ""
+    @AppStorage(PrefKeys.keywords) private var filterKeywords = ""
+    @State private var keywordDraft = ""
 
     private var prefs: CachedPreferences? { cachedPrefs.first }
 
@@ -771,6 +803,29 @@ struct SettingsView: View {
                 Text("Reading")
             } footer: {
                 Text("Editorial is New York, a serif made for long reading. Modern is San Francisco.")
+            }
+
+            Section {
+                ForEach(FeedFilterRules.categories, id: \.id) { category in
+                    Toggle(category.label, isOn: categoryBinding(category.id))
+                }
+                TextField("Other words, such as crypto, nft", text: $keywordDraft)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("Also hide posts containing")
+                    .onChange(of: keywordDraft) { _, draft in
+                        filterKeywords = FeedFilterRules.list(draft).joined(separator: ",")
+                    }
+                    .onChange(of: filterKeywords, initial: true) { _, stored in
+                        // A change from the website; typing already matches.
+                        if FeedFilterRules.list(keywordDraft) != FeedFilterRules.list(stored) {
+                            keywordDraft = FeedFilterRules.list(stored).joined(separator: ", ")
+                        }
+                    }
+            } header: {
+                Text("Hide From Home")
+            } footer: {
+                Text("Matches words, so it can miss. Filters and saved channels sync with the website and are public in your Bluesky repository.")
             }
 
             Section("Data & History") {
@@ -906,6 +961,16 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func categoryBinding(_ id: String) -> Binding<Bool> {
+        Binding(
+            get: { FeedFilterRules.list(filterCategories).contains(id) },
+            set: { on in
+                var chosen = Set(FeedFilterRules.list(filterCategories))
+                if on { chosen.insert(id) } else { chosen.remove(id) }
+                filterCategories = chosen.sorted().joined(separator: ",")
+            })
     }
 
     private func clearSeenPosts() {

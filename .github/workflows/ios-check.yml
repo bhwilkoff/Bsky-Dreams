@@ -11,12 +11,16 @@ on:
       - 'BskyDreams-iOS/**'
       - 'BskyDreams.xcworkspace/**'
       - '.github/workflows/ios-check.yml'
+      - 'tools/test_ios_sync.py'
+      - 'js/filter-words.json'
   push:
     branches: [main]
     paths:
       - 'BskyDreams-iOS/**'
       - 'BskyDreams.xcworkspace/**'
       - '.github/workflows/ios-check.yml'
+      - 'tools/test_ios_sync.py'
+      - 'js/filter-words.json'
 
 # Main runs do not share a group: a merge that skips the Mac must not cancel a direct push's build.
 concurrency:
@@ -29,6 +33,14 @@ permissions:
   pull-requests: read    # once per change: which pull request made a main commit
 
 jobs:
+  # Preference sync, Reader history, and feed filters: compiled and run, no Mac needed.
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/test_ios_sync.py
+
   once:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
 

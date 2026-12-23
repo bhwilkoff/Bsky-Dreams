@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""The iPhone's preference sync, Reader history, and feed filters, compiled and run.
+
+The project has no unit test target, so this compiles the plain-Foundation part of
+AppStore.swift (between the `sync-core` marks) with a driver, using `swiftc`. It
+also checks the iPhone hides the same words as the website.
+"""
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+APP = ROOT / "BskyDreams-iOS" / "Bsky Dreams"
+
+DRIVER = r'''
+var failures = 0
+func check(_ ok: Bool, _ what: String) {
+    if !ok { failures += 1; print("FAIL: \(what)") }
+}
+let now = Date(timeIntervalSince1970: 2_000_000)
+
+// A record as js/app.js writes it, plus a field this app has never heard of.
+let web: [String: Any] = [
+    "$type": "app.bsky-dreams.prefs",
+    "savedChannels": [["id": "1700000000000", "name": "Art", "query": "#art",
+                       "lastSeenAt": "2026-12-01T00:00:00Z", "unreadCount": 4] as [String: Any]],
+    "channelsSavedAt": 1_000,
+    "uiPrefs": ["hideAdult": false],
+    "feedFilters": ["categories": ["sports"], "custom": ["nft"]],
+    "somethingNew": "keep me",
+]
+let art = SyncedChannel(id: "1700000000000", name: "Art", query: "#art")
+let mine = SyncedChannel(id: "IOS-1", name: "Birds", query: "birds", type: "timeline")
+
+// A fresh iPhone takes what the website has, and writes nothing back.
+let untouched = SyncedPrefs()
+let first = PrefsMerge.merge(base: untouched, local: untouched,
+                             cloud: PrefsMerge.parse(web, fallback: untouched))
+check(first == SyncedPrefs(channels: [art], hideAdult: false, categories: ["sports"], keywords: ["nft"]),
+      "a fresh iPhone takes the website's preferences")
+check(!PrefsMerge.needsWrite(first, over: web), "nothing to write when nothing differs")
+
+// Channels saved on the phone before it ever synced reach the website; nothing is lost.
+let union = PrefsMerge.merge(base: untouched, local: SyncedPrefs(channels: [mine]),
+                             cloud: PrefsMerge.parse(web, fallback: untouched))
+check(union.channels == [art, mine], "first sync keeps both devices' channels")
+let written = PrefsMerge.record(union, over: web, now: now)
+let rows = written["savedChannels"] as? [[String: Any]] ?? []
+check(rows.count == 2, "both channels are written")
+check(rows.first?["unreadCount"] as? Int == 4 && rows.first?["lastSeenAt"] as? String == "2026-12-01T00:00:00Z",
+      "the website's own channel fields survive")
+check(rows.last?["channelType"] as? String == "timeline", "a timeline channel stays a timeline")
+check(written["somethingNew"] as? String == "keep me", "unknown fields survive")
+check(written["channelsSavedAt"] as? Int == 2_000_000_000, "new channels are dated so the website takes them")
+
+// The same search saved on both before the first sync is one channel.
+let twin = SyncedChannel(id: "IOS-2", name: "My art", query: "#ART")
+check(PrefsMerge.merge(base: untouched, local: SyncedPrefs(channels: [twin]),
+                       cloud: SyncedPrefs(channels: [art])).channels == [art],
+      "one channel per search")
+
+// Deletions travel both ways after a sync.
+let agreed = SyncedPrefs(channels: [art, mine])
+check(PrefsMerge.merge(base: agreed, local: agreed, cloud: SyncedPrefs(channels: [mine])).channels == [mine],
+      "deleted on the website, gone here")
+check(PrefsMerge.merge(base: agreed, local: SyncedPrefs(channels: [art]), cloud: agreed).channels == [art],
+      "deleted here, gone from the record")
+
+// A rename on the website arrives; a change made here while offline is not undone.
+var renamed = art; renamed.name = "Painting"
+check(PrefsMerge.merge(base: agreed, local: agreed, cloud: SyncedPrefs(channels: [renamed, mine])).channels
+        == [renamed, mine], "a website rename arrives")
+var off = agreed; off.keywords = ["crypto"]
+check(PrefsMerge.merge(base: agreed, local: off, cloud: agreed).keywords == ["crypto"],
+      "an offline change beats the old record")
+
+// Changing only filters must not make the website replace its channels.
+var filtered = first; filtered.categories = ["news"]
+check(PrefsMerge.needsWrite(filtered, over: web), "a filter change is written")
+check(PrefsMerge.record(filtered, over: web, now: now)["channelsSavedAt"] as? Int == 1_000,
+      "a filter change keeps the channels' date")
+
+// A record missing a field changes nothing about it.
+check(PrefsMerge.parse(["uiPrefs": ["hideAdult": false]], fallback: agreed).channels == agreed.channels,
+      "a missing channel list is not an empty one")
+check(!PrefsMerge.needsWrite(untouched, over: nil), "no record is created for untouched settings")
+
+// Reader history.
+check(ReaderHistory.adding(["c", "a", "d"], to: ["a", "b"], cap: 3) == ["b", "c", "d"],
+      "read articles keep the newest, without repeats")
+let cards = [("u1", 1, "first"), ("u2", 0, "other"), ("u1", 9, "popular")]
+check(ReaderHistory.onePerArticle(cards, url: { $0.0 }, score: { $0.1 }).map { $0.2 } == ["popular", "other"],
+      "one card per article, the busiest post, in first place")
+
+// Feed filters.
+let words = ["sports": ["nba"], "news": ["war"]]
+check(FeedFilterRules.hides("The NBA tonight", categories: ["sports"], words: words, keywords: []),
+      "a chosen category hides its words")
+check(!FeedFilterRules.hides("The NBA tonight", categories: ["news"], words: words, keywords: []),
+      "other categories do not")
+check(FeedFilterRules.hides("New NFT drop", categories: [], words: words,
+                            keywords: FeedFilterRules.list(" NFT, ,crypto ")), "keywords hide")
+
+if failures > 0 { exit(1) }
+print("ios sync: all checks passed")
+'''
+
+
+def main() -> int:
+    theirs = (ROOT / "js" / "filter-words.json").read_bytes()
+    ours = (APP / "Resources" / "filter-words.json").read_bytes()
+    if theirs != ours:
+        print("FAIL: the iPhone's filter-words.json differs from js/filter-words.json")
+        return 1
+    source = (APP / "Store" / "AppStore.swift").read_text()
+    core = source.split("// sync-core:begin\n", 1)[1].split("// sync-core:end", 1)[0]
+    with tempfile.TemporaryDirectory() as tmp:
+        program = pathlib.Path(tmp) / "main.swift"
+        program.write_text("import Foundation\n" + core + DRIVER)
+        binary = pathlib.Path(tmp) / "check"
+        subprocess.run(["swiftc", "-swift-version", "5", str(program), "-o", str(binary)], check=True)
+        return subprocess.run([str(binary)]).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

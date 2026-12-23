@@ -34,7 +34,7 @@ struct SearchView: View {
     @State private var filterSince = ""
     @State private var filterUntil = ""
     @State private var filterLang = ""
-    @State private var hideAdult = true
+    @AppStorage(PrefKeys.hideAdult) private var hideAdult = true
     /// The "Hide adult content" toggle, actually applied (it used to be decorative).
     private var visiblePosts: [PostView] { hideAdult ? posts.filter { !$0.isAdultContent } : posts }
 

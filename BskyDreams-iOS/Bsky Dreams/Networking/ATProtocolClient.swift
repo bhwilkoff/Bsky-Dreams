@@ -286,6 +286,29 @@ final class ATProtocolClient {
         try await postDictVoid("com.atproto.repo.putRecord", body: body)
     }
 
+    // MARK: - Preferences Sync (app.bsky-dreams.prefs)
+
+    /// The record as the website wrote it, unknown fields included. Nil when there is
+    /// none; throws when the read fails.
+    func getPrefsRecord(repo: String) async throws -> [String: Any]? {
+        struct Response: Decodable { let value: [String: JSONValue] }
+        do {
+            let result: Response = try await get(
+                "com.atproto.repo.getRecord",
+                params: ["repo": repo, "collection": "app.bsky-dreams.prefs", "rkey": "self"]
+            )
+            return result.value.mapValues(\.any)
+        } catch APIError.serverError(400, let detail) where detail.hasPrefix("RecordNotFound") {
+            return nil
+        }
+    }
+
+    func putPrefsRecord(repo: String, record: [String: Any]) async throws {
+        try await postDictVoid("com.atproto.repo.putRecord", body: [
+            "repo": repo, "collection": "app.bsky-dreams.prefs", "rkey": "self", "record": record
+        ])
+    }
+
     // MARK: - Private
 
     /// Bluesky's official moderation labeler — always included so adult/violence
@@ -410,6 +433,35 @@ struct VideoJobStatus: Codable {
 }
 
 struct EmptyResponse: Codable {}
+
+/// Any JSON value, for records whose unknown fields must survive a rewrite.
+enum JSONValue: Decodable {
+    case null, bool(Bool), int(Int), double(Double), string(String)
+    case array([JSONValue]), object([String: JSONValue])
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let v = try? c.decode(Bool.self) { self = .bool(v) }
+        else if let v = try? c.decode(Int.self) { self = .int(v) }
+        else if let v = try? c.decode(Double.self) { self = .double(v) }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else if let v = try? c.decode([JSONValue].self) { self = .array(v) }
+        else { self = .object(try c.decode([String: JSONValue].self)) }
+    }
+
+    var any: Any {
+        switch self {
+        case .null: NSNull()
+        case .bool(let v): v
+        case .int(let v): v
+        case .double(let v): v
+        case .string(let v): v
+        case .array(let v): v.map(\.any)
+        case .object(let v): v.mapValues(\.any)
+        }
+    }
+}
 
 struct CreateRecordResponse: Codable {
     let uri: String

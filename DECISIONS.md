@@ -1432,3 +1432,23 @@ has, and the next release cut from `main` would quietly roll back what people al
 **How to apply:** build every store release from `main`, or merge its branch into `main` the same
 day it is submitted. Before cutting a release, check `git branch -r --no-merged origin/main` and
 that `AppVersion.xcconfig` on `main` matches the live version.
+
+---
+
+## [iOS] Preferences merge three ways with the website's record
+*2026-12-23*
+
+The iPhone reads and writes `app.bsky-dreams.prefs`, the website's record (saved channels, search's
+hide-adult choice, feed filters). `PrefsMerge` compares this device and the record with what both
+agreed on last time: whichever side changed a value wins, and the phone wins if both did. Fields
+it does not know are written back. `channelsSavedAt` moves only when channels change, because
+the website replaces its whole list when that date is newer. A failed read writes nothing.
+
+Read articles stay on the device, as the website keeps them in the browser.
+
+**Why:** the website's own rule (newest list wins) has no memory of what was shared, so on a
+phone that works offline it would undo a deletion or drop a channel saved before the first sync.
+
+**How to apply:** a new synced preference goes into `SyncedPrefs`, `PrefsMerge`, and
+`tools/test_ios_sync.py`, and keeps the website's field name. Keep the code between the
+`sync-core` marks plain Foundation so CI can run it.
