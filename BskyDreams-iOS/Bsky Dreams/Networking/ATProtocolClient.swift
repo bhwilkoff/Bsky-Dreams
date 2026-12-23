@@ -10,8 +10,8 @@ final class ATProtocolClient {
     let chatBaseURL = URL(string: "https://api.bsky.chat/xrpc/")!
 
     private var authManager: AuthManager?
-    let likes = ToggleLedger()
-    let reposts = ToggleLedger()
+    private(set) var likes = ToggleLedger()
+    private(set) var reposts = ToggleLedger()
     private let session: URLSession
 
     private init() {
@@ -24,8 +24,9 @@ final class ATProtocolClient {
     func resetAccountState() {
         cachedPdsDid = nil
         subscribedLabelers = []
-        likes.reset()
-        reposts.reset()
+        // New ledgers, so a write still in flight finishes into the old one.
+        likes = ToggleLedger()
+        reposts = ToggleLedger()
     }
 
     func configure(authManager: AuthManager) {

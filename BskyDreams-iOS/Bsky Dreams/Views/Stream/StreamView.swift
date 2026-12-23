@@ -169,6 +169,9 @@ private final class StreamEngagement {
         var reposts: Int
     }
     private(set) var states: [String: State] = [:]
+
+    func reset() { states = [:] }
+
     /// Saves are app-wide (`SavedPosts`): a post saved here shows in Saved and every menu.
     var saved: [String] { SavedPosts.shared.uris }
 
@@ -291,6 +294,25 @@ final class StreamSession {
         AppDelegate.streamingActive = true
         streamRefreshSupportedOrientations()
         presented = true
+    }
+
+    /// Sign-out: the last account's posts, likes and seen list never show for the next.
+    func resetForAccountChange() {
+        if presented { playerDismissed() }
+        presented = false
+        scenes = []
+        currentIndex = 0
+        step = 0
+        clock.elapsed = 0
+        feedCursor = nil
+        source = .discover
+        replies = [:]
+        repliesRequested = []
+        seenURISet = []
+        errorMessage = nil
+        explore = nil
+        userPaused = false
+        engagement.reset()
     }
 
     /// The player went away (closed, or the system dismissed it): undo what playing set up.

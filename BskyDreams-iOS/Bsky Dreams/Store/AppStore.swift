@@ -311,6 +311,8 @@ final class AppStore {
     }
 
     /// Sign-out or account change: nothing in memory carries to the next person.
+    /// `failedPost` stays until a DIFFERENT account signs in (RootView): an expired
+    /// session also lands here, and that is when a post fails to send.
     func resetForAccountChange() {
         seenSyncTask?.cancel()
         seenSyncTask = nil
@@ -338,7 +340,6 @@ final class AppStore {
         composeVideo = nil
         composeLinkEmbed = nil
         composeQuote = nil
-        failedPost = nil
         actionError = nil
         notifications = []
         conversations = []
@@ -499,13 +500,15 @@ final class AppStore {
         let videoExts = ["mp4", "mov", "m4v", "avi"]
 
         if videoExts.contains(ext) {
+            // Size first: reading a long recording whole can end the app.
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            guard size <= 50 * 1024 * 1024 else {
+                showActionError("Videos need to be under 50 MB.")
+                return
+            }
             // Read now, while the security scope is open.
             guard let data = try? Data(contentsOf: url) else {
                 showActionError("That video didn't load.")
-                return
-            }
-            guard data.count <= 50 * 1024 * 1024 else {
-                showActionError("Videos need to be under 50 MB.")
                 return
             }
             composeVideo = ComposeVideo(videoData: data, mimeType: ext == "mov" ? "video/quicktime" : "video/mp4")
@@ -576,6 +579,115 @@ final class AppStore {
     func loadSeenFromCloud(did: String) async -> [SeenEntry] {
         (try? await ATProtocolClient.shared.getSeenRecord(repo: did)) ?? []
     }
+
+    enum AppTab: String, CaseIterable {
+        case home, search, notifications, dms, gallery, tv, stream, reader, analytics, constellation, timeline, settings
+        /// Posts saved for later, from any post's menu or Stream (§11).
+        case saved
+        /// Compact width only: the list of everything that isn't a tab-bar tab.
+        case explore
+        /// Regular width only: the saved channels, as a sidebar place.
+        case channels
+
+        /// The tab bar on every iPhone and the closed Duo (the system moves it into the
+        /// Duo's vertical bar). Five, so the system never adds its own More tab.
+        static let phoneTabs: [AppTab] = [.home, .search, .notifications, .reader, .explore]
+        /// The system sidebar's other places at regular width (the open Duo), in the
+        /// sidebar order of iOS-DESIGN §1.7. At compact width they are rows in More.
+        // Reader and Messages swapped places (owner, 2026-11-10): Reader is a tab (in the
+        // Duo's vertical bar), Messages is a place (sidebar / overflow / More).
+        static let sidebarPlaces: [AppTab] = [.gallery, .tv, .stream, .saved, .dms, .analytics,
+                                              .constellation, .timeline, .channels, .settings]
+        /// Views a column can show (the open Duo's right column picker).
+        static let columnChoices: [AppTab] = ([.home, .search, .notifications, .reader] + sidebarPlaces)
+            .filter { !$0.isFullScreenExperience }
+        /// Takes the whole display on the open Duo: never a right-side view, and no right
+        /// side beside it. Stream (owner: "Stream is a full screen experience"), and the two
+        /// canvases that need the width (owner: "Timeline and Constellation are also full
+        /// screen experiences"). TV is NOT here — it has its own full-screen toggle.
+        var isFullScreenExperience: Bool { self == .stream || self == .constellation || self == .timeline }
+        var isPhoneTab: Bool { Self.phoneTabs.contains(self) }
+
+        var label: String {
+            switch self {
+            case .home: "Home"
+            case .search: "Search"
+            case .notifications: "Notifications"
+            case .dms: "Messages"
+            case .gallery: "Gallery"
+            case .tv: "TV"
+            case .stream: "Stream"
+            case .reader: "Reader"
+            case .analytics: "Analytics"
+            case .constellation: "Constellation"
+            case .timeline: "Timeline"
+            case .settings: "Settings"
+            case .explore: "More"
+            case .channels: "Channels"
+            case .saved: "Saved"
+            }
+        }
+        var icon: String {
+            switch self {
+            case .home: "house"
+            case .search: "magnifyingglass"
+            case .notifications: "bell"
+            case .dms: "bubble.left.and.bubble.right"
+            case .gallery: "photo.stack"
+            case .tv: "iphone"
+            case .stream: "play.rectangle"
+            case .reader: "doc.text"
+            case .analytics: "chart.bar"
+            case .constellation: "network"
+            case .timeline: "calendar.day.timeline.leading"
+            case .settings: "gearshape"
+            case .explore: "square.grid.2x2"
+            case .channels: "number"
+            case .saved: "bookmark"
+            }
+        }
+        /// Reading surfaces whose post taps open the Duo detail pane. Full-screen media
+        /// (TV, Stream), the graph, Messages (which hosts chats) and Settings push instead.
+        var hostsPostPane: Bool {
+            switch self {
+            case .home, .search, .notifications, .gallery, .reader, .analytics, .saved: true
+            // Timeline takes the whole display like Constellation (§10.14).
+            case .dms, .tv, .stream, .constellation, .timeline, .settings, .explore, .channels: false
+            }
+        }
+    }
+
+    /// The three top-level feeds. Following is your follows, chronological. Conversations
+    /// (default) and Trending are both personalized + moderated discovery — they differ
+    /// only in ranking. ("In Network" was removed as redundant: network-awareness is
+    /// always on in discovery ranking; a chronological Following already covers your graph.)
+    enum FeedMode: String, CaseIterable {
+        case following = "Following"
+        case conversations = "Conversations"
+        case trending = "Trending"
+
+        /// Conversations + Trending are discovery feeds (personalized, ranked, with why-chips).
+        var isDiscovery: Bool { self != .following }
+        var icon: String {
+            switch self {
+            case .following: "person.2"
+            case .conversations: "bubble.left.and.bubble.right"
+            case .trending: "flame"
+            }
+        }
+    }
+
+    enum SearchMode: String, CaseIterable {
+        case posts = "Posts"
+        case people = "People"
+    }
+}
+
+/// Navigation destination that pushes a fresh AnalyticsView pre-loaded for a specific actor.
+/// Used by ProfileView's "ANALYTICS" button so the actor is injected at init time,
+/// avoiding any `.task` / `.onChange` timing issues.
+struct AnalyticsDestination: Hashable {
+    let actor: String   // handle or DID
 }
 
 nonisolated struct SeenEntry: Sendable, Equatable {
