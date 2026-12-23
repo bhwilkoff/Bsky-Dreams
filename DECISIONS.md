@@ -1432,3 +1432,27 @@ has, and the next release cut from `main` would quietly roll back what people al
 **How to apply:** build every store release from `main`, or merge its branch into `main` the same
 day it is submitted. Before cutting a release, check `git branch -r --no-merged origin/main` and
 that `AppVersion.xcconfig` on `main` matches the live version.
+
+---
+
+## [Web] One account's data leaves with it, and a save reads the record first
+*2026-12-23*
+
+`clearAccountData()` is the one place that forgets an account in the browser: every key in
+`ACCOUNT_DATA_KEYS`, the seen posts held in memory, and a flag that stops any further save. Sign-out
+calls it, and so does a sign-in by a different account after a session ran out (`bsky_data_owner`
+records whose data is here); both then load a fresh page. `savePrefsToCloud()` reads
+`app.bsky-dreams.prefs` before it writes: a read that fails for any reason but "no record yet"
+writes nothing, a list another device saved since the last sync is merged, and fields this version
+does not know are written back. Stream filters its posts with `_discoverShouldHide`, like the feeds.
+
+**Why:** a page that is being left still runs its page-hide handler, which saves the seen posts in
+memory, so removing the key alone put them straight back for whoever signs in next. Filter words
+were not in the list at all. And a save that never read the record replaced whatever a phone or
+another tab had saved.
+
+**How to apply:** a new per-account `localStorage` key goes into `ACCOUNT_DATA_KEYS`, and anything
+that saves account data on a timer or as the page hides checks `leavingAccount`. A new synced field
+is added to the record in `savePrefsToCloud()` beside the others, never by building the record from
+nothing. A new view that shows posts filters them with `_discoverShouldHide`.
+`tools/test_web_safety.mjs` holds the cases.
