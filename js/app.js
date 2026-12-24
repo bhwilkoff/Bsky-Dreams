@@ -217,6 +217,7 @@
   const FEED_SEEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days — matches cloud sync window
   let feedSeenMap     = loadFeedSeen();  // Map<uri, { seenAt, likeCount, repostCount }>
   let feedSeenBypass  = false;           // session flag: "show anyway" escape hatch
+  let leavingAccount  = false;           // set once the account's data is cleared; nothing is saved after
 
   // M20 — Cross-device prefs sync
   const PREFS_COLLECTION     = 'app.bsky-dreams.prefs';
@@ -245,6 +246,7 @@
   }
 
   function channelsSave(list) {
+    if (leavingAccount) return;
     localStorage.setItem(CHANNELS_KEY, JSON.stringify(list));
   }
 
@@ -550,6 +552,24 @@
     }
   });
 
+  // What this browser keeps for the signed-in account, and whose it is.
+  const ACCOUNT_DATA_KEYS = ['bsky_feed_seen', 'bsky_reader_seen', 'bsky_tv_seen', 'bsky_channels',
+    'bsky_channels_synced_at', 'bsky_video_daily', 'bsky_feed_filters'];
+  const DATA_OWNER_KEY = 'bsky_data_owner';
+
+  /**
+   * Forget the account's data, in storage and in memory. The page must be
+   * left right after: as it hides it would otherwise write the seen posts it
+   * still holds straight back.
+   */
+  function clearAccountData() {
+    leavingAccount = true;
+    feedSeenMap.clear();
+    [...ACCOUNT_DATA_KEYS, DATA_OWNER_KEY].forEach((k) => {
+      try { localStorage.removeItem(k); } catch { /* storage unavailable */ }
+    });
+  }
+
   /**
    * Sign out = forget this account entirely, then reload. Per-account state
    * (seen posts, channels, the 30s seen-sync timer, DM polling, players) lives
@@ -560,10 +580,7 @@
     clearTimeout(seenSyncTimer);
     AUTH.clearSession();
     AUTH.clearCredentials();
-    ['bsky_feed_seen', 'bsky_reader_seen', 'bsky_tv_seen', 'bsky_channels',
-     'bsky_channels_synced_at', 'bsky_video_daily'].forEach((k) => {
-      try { localStorage.removeItem(k); } catch { /* storage unavailable */ }
-    });
+    clearAccountData();
     location.replace(location.pathname);
   }
 
@@ -1031,6 +1048,7 @@
   }
 
   function saveFeedSeen() {
+    if (leavingAccount) return;
     try {
       pruneFeedSeen(); // drop entries older than 7 days before persisting
       localStorage.setItem(FEED_SEEN_KEY, JSON.stringify([...feedSeenMap.entries()]));
@@ -1095,10 +1113,12 @@
         const localSyncedAt = parseInt(localStorage.getItem(CHANNELS_SYNCED_KEY) || '0', 10);
 
         if (cloudSavedAt > localSyncedAt) {
-          // Cloud is authoritative — replace local with cloud list
-          channelsSave(prefs.savedChannels);
+          // Cloud is authoritative; a channel saved here since the last sync is kept
+          const merged = mergeChannels(channelsLoad(), prefs.savedChannels, localSyncedAt);
+          channelsSave(merged);
           localStorage.setItem(CHANNELS_SYNCED_KEY, String(cloudSavedAt));
           renderChannelsSidebar();
+          if (merged.length > prefs.savedChannels.length) schedulePrefsSync();
         } else if (localSyncedAt > 0) {
           // Local is newer or same — push local to cloud so other devices catch up
           schedulePrefsSync();
@@ -1146,17 +1166,46 @@
     }
   }
 
+  /**
+   * The list after another device wrote the record: its channels, plus any
+   * saved here since this browser last synced (a channel's id is the time it
+   * was made). An older one missing from the record was deleted there.
+   */
+  function mergeChannels(local, cloud, localSyncedAt) {
+    const ids     = new Set(cloud.map((c) => c?.id));
+    const queries = new Set(cloud.map((c) => String(c?.query || '').toLowerCase()));
+    const added = local.filter((c) => !ids.has(c.id) && Number(c.id) > localSyncedAt
+      && !queries.has(String(c.query || '').toLowerCase()));
+    return [...cloud, ...added];
+  }
+
   async function savePrefsToCloud() {
     const session = AUTH.getSession();
     if (!session?.did) return;
     try {
+      // The record is read first: writing blind would replace what another
+      // device saved. Only a record that does not exist yet may be skipped.
+      let cloud = {};
+      try {
+        cloud = (await API.getRecord(session.did, PREFS_COLLECTION, PREFS_RKEY))?.value || {};
+      } catch (err) {
+        if (err.error !== 'RecordNotFound') return;
+      }
+      const localSyncedAt = parseInt(localStorage.getItem(CHANNELS_SYNCED_KEY) || '0', 10);
+      let channels = channelsLoad();
+      if (Array.isArray(cloud.savedChannels) && (cloud.channelsSavedAt || 0) > localSyncedAt) {
+        channels = mergeChannels(channels, cloud.savedChannels, localSyncedAt);
+        channelsSave(channels);
+        renderChannelsSidebar();
+      }
       const now = Date.now();
       const record = {
+        ...cloud, // fields this version does not know are written back
         $type:           PREFS_COLLECTION,
-        savedChannels:   channelsLoad(),
+        savedChannels:   channels,
         channelsSavedAt: now,
-        uiPrefs:         { hideAdult: hideAdultContent },
-        feedFilters:     { categories: [...activeFilterCats], custom: customFilterKws },
+        uiPrefs:         { ...cloud.uiPrefs, hideAdult: hideAdultContent },
+        feedFilters:     { ...cloud.feedFilters, categories: [...activeFilterCats], custom: customFilterKws },
       };
       await API.putRecord(session.did, PREFS_COLLECTION, PREFS_RKEY, record);
       // Record the timestamp so future loads know local was authoritative at this moment
@@ -2834,6 +2883,8 @@
       // On cold launch the access token may already be expired.  Proactively
       // restore it before enterApp fires any API calls with a stale token.
       const session = AUTH.getSession();
+      // Recorded before the session can run out, so sign-in can tell whose data is here.
+      if (session?.did) localStorage.setItem(DATA_OWNER_KEY, session.did);
       const exp = session?.accessJwt ? getJwtExp(session.accessJwt) : null;
       if (exp !== null && exp - Date.now() < 0) {
         await tryRestoreSession(session);
@@ -2858,9 +2909,7 @@
     authSubmit.textContent = 'Signing in…';
 
     try {
-      await AUTH.login(handle, password);
-      AUTH.saveCredentials(handle, password); // enables silent re-login if refresh token expires
-      await enterApp(new URLSearchParams(window.location.search));
+      await signIn(handle, password);
     } catch (err) {
       showError(authError, err.message || 'Sign in failed. Check your handle and app password.');
     } finally {
@@ -2868,6 +2917,24 @@
       authSubmit.textContent = 'Sign in';
     }
   });
+
+  /**
+   * Sign in. After a session ran out the last account's seen posts, channels
+   * and filters are still here; a different account gets none of them, and a
+   * fresh page so nothing of them is left in memory either.
+   */
+  async function signIn(handle, password) {
+    const session = await AUTH.login(handle, password);
+    AUTH.saveCredentials(handle, password); // enables silent re-login if refresh token expires
+    const owner = localStorage.getItem(DATA_OWNER_KEY);
+    if (owner && owner !== session.did) {
+      clearAccountData();
+      location.reload();
+      return;
+    }
+    localStorage.setItem(DATA_OWNER_KEY, session.did);
+    await enterApp(new URLSearchParams(window.location.search));
+  }
 
   async function enterApp(urlParams) {
     authScreen.hidden = true;
@@ -5937,6 +6004,9 @@
           const r = await API.searchPosts(stSource.slice(7), 'latest', 20, feedCursor || undefined);
           posts = r.posts || []; nc = r.cursor;
         }
+        // Stream honors the same mutes, blocks, labels and muted words as the feeds.
+        if (!discoverContextReady) await buildDiscoverContext();
+        posts = posts.filter((p) => !_discoverShouldHide({ post: p }, moderationPrefs));
         const newSlides = posts.flatMap((p, i) => buildSlides(p, nextIdx + i));
         slides.push(...newSlides);
         feedCursor = nc;

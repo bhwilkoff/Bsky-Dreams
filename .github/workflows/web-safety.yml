@@ -1,0 +1,20 @@
+# The web app's account, preferences sync, and Stream moderation rules:
+# what sign-out removes, what a save keeps, and what Stream leaves out.
+name: Web safety
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  web-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --check js/app.js
+      - run: node --test tools/test_web_safety.mjs
