@@ -174,7 +174,7 @@ struct MainAppView: View {
                 initialText: store.composeText,
                 initialImages: store.composeImages,
                 initialVideo: store.composeVideo,
-                        initialGate: store.composeGate
+                initialGate: store.composeGate
             )
         }
         .task {

@@ -957,8 +957,8 @@ nonisolated struct PostGate: Equatable {
     var summary: String {
         let who = switch replies {
         case .everyone: "Everyone can reply"
-        case .mentioned: "Mentioned can reply"
-        case .following: "Following can reply"
+        case .mentioned: "Mentioned people can reply"
+        case .following: "People you follow can reply"
         }
         return allowQuotes ? who : who + ", no quotes"
     }

@@ -305,7 +305,8 @@ struct ComposeView: View {
             Text(gate.summary)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.nbLinkColor)
-                .lineLimit(1)
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
                 .minimumScaleFactor(0.8)
         }
     }
