@@ -1417,6 +1417,31 @@ change (no version bump here).
 
 ---
 
+## [iOS] Preferences merge three ways with the website's record
+*2026-12-23*
+
+The iPhone reads and writes `app.bsky-dreams.prefs`, the website's record (saved channels, search's
+hide-adult choice, feed filters). `PrefsMerge` compares this device and the record with what both
+agreed on last time: whichever side changed a value wins, and the phone wins if both did. Fields
+it does not know are written back. `channelsSavedAt` moves only when channels change, because
+the website replaces its whole list when that date is newer. A failed read writes nothing.
+
+Sharing from the iPhone is off until the person turns on Settings, "Sync Channels and Filters
+Publicly", per account (the owner chose "ask before sharing", 2026-12-23). Off means the record is
+neither read nor written, so turning it off leaves the website's record as it is. It also drops
+the agreed copy, so turning it on again is a first sync that only adds.
+
+Read articles stay on the device, as the website keeps them in the browser.
+
+**Why:** the website's own rule (newest list wins) has no memory of what was shared, so on a
+phone that works offline it would undo a deletion or drop a channel saved before the first sync.
+
+**How to apply:** a new synced preference goes into `SyncedPrefs`, `PrefsMerge`, and
+`tools/test_ios_sync.py`, and keeps the website's field name. Keep the code between the
+`sync-core` marks plain Foundation so CI can run it.
+
+---
+
 ## [iOS] What shipped is merged into main
 *2026-12-21*
 

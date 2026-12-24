@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import SwiftData
 import UIKit
 import Network
 
@@ -316,6 +317,7 @@ final class AppStore {
     func resetForAccountChange() {
         seenSyncTask?.cancel()
         seenSyncTask = nil
+        PrefsSync.shared.reset()
         selectedTab = .home
         paths = [:]
         detailPane = nil
@@ -680,6 +682,318 @@ final class AppStore {
     enum SearchMode: String, CaseIterable {
         case posts = "Posts"
         case people = "People"
+    }
+}
+
+// MARK: - Reader history, synced preferences, and feed filters
+//
+// The lines between the two `sync-core` marks are plain Foundation:
+// `tools/test_ios_sync.py` compiles and runs them in CI, so keep UIKit, SwiftUI,
+// and SwiftData out of them.
+
+// sync-core:begin
+nonisolated enum ReaderHistory {
+    static let cap = 10_000   // the website's READER_SEEN_MAX
+
+    /// Oldest first; the oldest fall off past the cap.
+    static func adding(_ urls: [String], to list: [String], cap: Int = ReaderHistory.cap) -> [String] {
+        var have = Set(list)
+        var out = list
+        for url in urls where have.insert(url).inserted { out.append(url) }
+        return Array(out.suffix(cap))
+    }
+
+    /// One card per article: the post with the most engagement, where the article first appeared.
+    static func onePerArticle<T>(_ items: [T], url: (T) -> String, score: (T) -> Int) -> [T] {
+        var order: [String] = []
+        var best: [String: T] = [:]
+        for item in items {
+            let key = url(item)
+            if let held = best[key] {
+                if score(item) > score(held) { best[key] = item }
+            } else {
+                order.append(key)
+                best[key] = item
+            }
+        }
+        return order.compactMap { best[$0] }
+    }
+}
+
+nonisolated enum FeedFilterRules {
+    static let categories: [(id: String, label: String)] = [
+        ("politics", "Politics"), ("sports", "Sports"),
+        ("news", "Current Events"), ("entertainment", "Entertainment"),
+    ]
+
+    static func list(_ commaSeparated: String) -> [String] {
+        commaSeparated.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The website's rule: the post text contains a word from a chosen category, or a keyword.
+    static func hides(_ text: String, categories: [String], words: [String: [String]], keywords: [String]) -> Bool {
+        let haystack = text.lowercased()
+        let needles = categories.flatMap { words[$0] ?? [] } + keywords
+        return needles.contains { !$0.isEmpty && haystack.contains($0.lowercased()) }
+    }
+}
+
+nonisolated struct SyncedChannel: Codable, Equatable, Sendable {
+    var id: String
+    var name: String
+    var query: String
+    var type: String = "search"
+}
+
+nonisolated struct SyncedPrefs: Codable, Equatable, Sendable {
+    var channels: [SyncedChannel] = []
+    var hideAdult = true
+    var categories: [String] = []
+    var keywords: [String] = []
+}
+
+/// The website's `app.bsky-dreams.prefs` record, merged three ways: what both sides
+/// agreed on last time (`base`), this device, and the record. Whichever side changed
+/// a value since `base` wins; if both did, this device does.
+nonisolated enum PrefsMerge {
+    /// A field the record lacks reads as `fallback`, which means "unchanged".
+    static func parse(_ record: [String: Any]?, fallback: SyncedPrefs) -> SyncedPrefs {
+        var out = fallback
+        if let rows = record?["savedChannels"] as? [[String: Any]] {
+            out.channels = rows.compactMap { row in
+                guard let id = row["id"] as? String, let query = row["query"] as? String else { return nil }
+                return SyncedChannel(id: id, name: row["name"] as? String ?? query, query: query,
+                                     type: row["type"] as? String ?? "search")
+            }
+        }
+        if let value = (record?["uiPrefs"] as? [String: Any])?["hideAdult"] as? Bool { out.hideAdult = value }
+        let filters = record?["feedFilters"] as? [String: Any]
+        if let value = filters?["categories"] as? [String] { out.categories = value.sorted() }
+        if let value = filters?["custom"] as? [String] { out.keywords = value }
+        return out
+    }
+
+    static func merge(base: SyncedPrefs, local: SyncedPrefs, cloud: SyncedPrefs) -> SyncedPrefs {
+        func pick<V: Equatable>(_ b: V, _ l: V, _ c: V) -> V { l != b ? l : c }
+        func byID(_ list: [SyncedChannel]) -> [String: SyncedChannel] {
+            Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        }
+        let b = byID(base.channels), l = byID(local.channels), c = byID(cloud.channels)
+        var ids = Set<String>(), queries = Set<String>()
+        var channels: [SyncedChannel] = []
+        for id in (cloud.channels + local.channels).map(\.id) where ids.insert(id).inserted {
+            // The same search saved on two devices before they first synced is one channel.
+            guard let channel = pick(b[id], l[id], c[id]),
+                  queries.insert(channel.type + "\n" + channel.query.lowercased()).inserted else { continue }
+            channels.append(channel)
+        }
+        return SyncedPrefs(channels: channels,
+                           hideAdult: pick(base.hideAdult, local.hideAdult, cloud.hideAdult),
+                           categories: pick(base.categories, local.categories.sorted(), cloud.categories),
+                           keywords: pick(base.keywords, local.keywords, cloud.keywords))
+    }
+
+    static func needsWrite(_ merged: SyncedPrefs, over record: [String: Any]?) -> Bool {
+        merged != parse(record, fallback: SyncedPrefs())
+    }
+
+    /// The record to write. Fields this app does not know are carried over.
+    static func record(_ merged: SyncedPrefs, over old: [String: Any]?, now: Date) -> [String: Any] {
+        var record = old ?? [:]
+        let oldRows = record["savedChannels"] as? [[String: Any]] ?? []
+        let rowsByID = Dictionary(oldRows.compactMap { row in (row["id"] as? String).map { ($0, row) } },
+                                  uniquingKeysWith: { first, _ in first })
+        let channelsChanged = parse(old, fallback: SyncedPrefs()).channels != merged.channels
+        record["$type"] = "app.bsky-dreams.prefs"
+        record["savedChannels"] = merged.channels.map { channel -> [String: Any] in
+            var row = rowsByID[channel.id]
+                ?? ["lastSeenAt": ISO8601DateFormatter().string(from: now), "unreadCount": 0]
+            row["id"] = channel.id
+            row["name"] = channel.name
+            row["query"] = channel.query
+            row["type"] = channel.type == "search" ? nil : channel.type   // the website's field
+            return row
+        }
+        // The website replaces its channels when this is newer than its last sync.
+        if channelsChanged || record["channelsSavedAt"] == nil {
+            record["channelsSavedAt"] = Int(now.timeIntervalSince1970 * 1000)
+        }
+        var ui = record["uiPrefs"] as? [String: Any] ?? [:]
+        ui["hideAdult"] = merged.hideAdult
+        record["uiPrefs"] = ui
+        var filters = record["feedFilters"] as? [String: Any] ?? [:]
+        filters["categories"] = merged.categories
+        filters["custom"] = merged.keywords
+        record["feedFilters"] = filters
+        return record
+    }
+}
+/// Nothing is shared from this phone until the person turns it on, per account: the
+/// record is public.
+nonisolated enum PrefsShare {
+    static func key(_ did: String) -> String { "prefs_sync_on.\(did)" }
+    static func base(_ did: String) -> String { "prefs_sync_base.\(did)" }
+    static func isOn(_ did: String, in defaults: UserDefaults) -> Bool { defaults.bool(forKey: key(did)) }
+
+    /// Turning it off leaves the record alone, and forgets what was agreed, so that
+    /// turning it on again only adds: nothing removed here meanwhile is removed there.
+    static func set(_ on: Bool, did: String, in defaults: UserDefaults) {
+        defaults.set(on, forKey: key(did))
+        if !on { defaults.removeObject(forKey: base(did)) }
+    }
+}
+
+/// One round trip with the record. `allowed` is asked again after the read, since
+/// sharing can be turned off, or the account changed, while it loads.
+@MainActor
+enum PrefsExchange {
+    static func run(allowed: () -> Bool,
+                    read: () async throws -> [String: Any]?,
+                    base: () -> SyncedPrefs,
+                    local: () throws -> SyncedPrefs,
+                    apply: (SyncedPrefs) throws -> Void,
+                    write: ([String: Any]) async throws -> Void,
+                    agreed: (SyncedPrefs) throws -> Void) async throws {
+        guard allowed() else { return }
+        let old = try await read()
+        guard allowed() else { return }
+        let base = base(), local = try local()
+        let merged = PrefsMerge.merge(base: base, local: local,
+                                      cloud: PrefsMerge.parse(old, fallback: base))
+        if merged != local { try apply(merged) }
+        if PrefsMerge.needsWrite(merged, over: old) {
+            try await write(PrefsMerge.record(merged, over: old, now: Date()))
+        }
+        guard allowed() else { return }
+        try agreed(merged)
+    }
+}
+// sync-core:end
+
+nonisolated enum PrefKeys {
+    static let hideAdult = "hide_adult_content"
+    static let categories = "feed_filter_categories"   // comma-separated
+    static let keywords = "feed_filter_keywords"       // comma-separated
+
+    static let filterWords: [String: [String]] = {
+        guard let url = Bundle.main.url(forResource: "filter-words", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let words = try? JSONDecoder().decode([String: [String]].self, from: data) else { return [:] }
+        return words
+    }()
+}
+
+/// Articles opened or marked in Reader, kept per account on this device (the website
+/// keeps its list in the browser).
+@MainActor @Observable
+final class ReadArticles {
+    static let shared = ReadArticles()
+    private(set) var urls: Set<String> = []
+    private var list: [String] = []
+    private var did = ""
+    private var key: String { "reader_read.\(did)" }
+
+    func load(did: String) {
+        guard did != self.did else { return }
+        self.did = did
+        list = UserDefaults.standard.stringArray(forKey: key) ?? []
+        urls = Set(list)
+    }
+
+    func mark(_ new: [String]) {
+        guard !did.isEmpty, new.contains(where: { !urls.contains($0) }) else { return }
+        list = ReaderHistory.adding(new, to: list)
+        urls = Set(list)
+        UserDefaults.standard.set(list, forKey: key)
+    }
+}
+
+/// Keeps saved channels, the adult-content choice, and feed filters the same here and
+/// on the website, once the person turns sharing on.
+@MainActor
+final class PrefsSync {
+    static let shared = PrefsSync()
+    private var pending: Task<Void, Never>?
+    private var running = false
+    private var again = false
+    private var generation = 0
+
+    func reset() {
+        pending?.cancel()
+        generation += 1
+    }
+
+    func schedule(did: String, context: ModelContext) {
+        pending?.cancel()
+        let asked = generation
+        pending = Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, asked == generation else { return }
+            // Not a child of `pending`: a later change must not cancel a write in flight.
+            Task { await sync(did: did, context: context) }
+        }
+    }
+
+    func sync(did: String, context: ModelContext) async {
+        // A store that failed to open runs in memory and looks empty, which would read
+        // as "every channel was deleted here".
+        guard !context.container.configurations.contains(where: \.isStoredInMemoryOnly) else { return }
+        guard !running else { again = true; return }
+        running = true
+        defer { running = false; again = false }
+        let asked = generation
+        let defaults = UserDefaults.standard
+        repeat {
+            again = false
+            do {
+                try await PrefsExchange.run(
+                    allowed: { asked == generation && PrefsShare.isOn(did, in: defaults) },
+                    read: { try await ATProtocolClient.shared.getPrefsRecord(repo: did) },
+                    base: {
+                        defaults.data(forKey: PrefsShare.base(did))
+                            .flatMap { try? JSONDecoder().decode(SyncedPrefs.self, from: $0) } ?? SyncedPrefs()
+                    },
+                    local: { try snapshot(context) },
+                    apply: { try apply($0, context) },
+                    write: { try await ATProtocolClient.shared.putPrefsRecord(repo: did, record: $0) },
+                    agreed: { defaults.set(try JSONEncoder().encode($0), forKey: PrefsShare.base(did)) })
+            } catch {
+                // Offline or refused: nothing is marked as synced, so the next change,
+                // foreground, or launch tries again.
+                return
+            }
+        } while again
+    }
+
+    private func snapshot(_ context: ModelContext) throws -> SyncedPrefs {
+        let defaults = UserDefaults.standard
+        let saved = try context.fetch(FetchDescriptor<SavedSearch>(sortBy: [SortDescriptor(\.createdAt)]))
+        return SyncedPrefs(
+            channels: saved.map { SyncedChannel(id: $0.id, name: $0.name, query: $0.query, type: $0.channelType) },
+            hideAdult: defaults.object(forKey: PrefKeys.hideAdult) as? Bool ?? true,
+            categories: FeedFilterRules.list(defaults.string(forKey: PrefKeys.categories) ?? "").sorted(),
+            keywords: FeedFilterRules.list(defaults.string(forKey: PrefKeys.keywords) ?? ""))
+    }
+
+    private func apply(_ prefs: SyncedPrefs, _ context: ModelContext) throws {
+        var wanted = Dictionary(uniqueKeysWithValues: prefs.channels.map { ($0.id, $0) })
+        for saved in try context.fetch(FetchDescriptor<SavedSearch>()) {
+            guard let channel = wanted.removeValue(forKey: saved.id) else { context.delete(saved); continue }
+            if saved.name != channel.name { saved.name = channel.name }
+            if saved.query != channel.query { saved.query = channel.query }
+            if saved.channelType != channel.type { saved.channelType = channel.type }
+        }
+        for channel in prefs.channels where wanted[channel.id] != nil {
+            context.insert(SavedSearch(id: channel.id, name: channel.name, query: channel.query,
+                                       channelType: channel.type))
+        }
+        try context.save()
+        let defaults = UserDefaults.standard
+        defaults.set(prefs.hideAdult, forKey: PrefKeys.hideAdult)
+        defaults.set(prefs.categories.joined(separator: ","), forKey: PrefKeys.categories)
+        defaults.set(prefs.keywords.joined(separator: ","), forKey: PrefKeys.keywords)
     }
 }
 
