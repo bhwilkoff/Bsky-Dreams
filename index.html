@@ -87,6 +87,15 @@
     </div>
   </div>
 
+  <!-- A shared post or profile, read without signing in -->
+  <div id="public-screen" class="screen public-screen" hidden>
+    <header class="public-bar">
+      <span class="public-title">Bsky Dreams</span>
+      <button type="button" class="btn btn-primary" id="public-signin">Sign In</button>
+    </header>
+    <main id="public-content" class="public-content"></main>
+  </div>
+
   <!-- ============================================================
        MAIN APP — shown when authenticated
   ============================================================ -->
@@ -356,7 +365,6 @@
               <button type="button" class="adv-media-chip" data-media="video">🎬 Video</button>
               <button type="button" class="adv-media-chip" data-media="link">🔗 Link</button>
             </div>
-            <p class="adv-media-note">Filters apply to fetched results — use "Load more" to find additional matches.</p>
           </div>
 
           <button type="submit" class="btn btn-primary search-submit">Search</button>
@@ -563,6 +571,7 @@
           <div id="tv-slide-b" class="tv-slide">
             <video id="tv-video-b" class="tv-video" playsinline></video>
           </div>
+          <div id="tv-state" class="tv-state" hidden></div>
           <div id="tv-overlay" class="tv-overlay">
 
             <!-- Auto-hide: author, text, mute + power -->
@@ -581,6 +590,12 @@
                 </div>
                 <p id="tv-post-text" class="tv-post-text"></p>
                 <div class="tv-playback-btns">
+                  <button class="tv-ctrl-icon-btn" id="tv-prev-btn" aria-label="Previous video" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>
+                  </button>
+                  <button class="tv-ctrl-icon-btn" id="tv-next-btn" aria-label="Next video">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
                   <button class="tv-ctrl-icon-btn" id="tv-mute-btn" aria-label="Mute">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -641,12 +656,10 @@
             <button class="stream-pill active" data-stream-source="discover">DISCOVER</button>
             <button class="stream-pill" data-stream-source="following">FOLLOWING</button>
           </div>
-          <div class="stream-search-row">
-            <input type="text" id="stream-search-input" class="field-input"
-                   placeholder="Search a keyword or topic..." autocapitalize="none" spellcheck="false">
-            <button type="button" id="stream-search-set" class="btn btn-ghost">SET</button>
-          </div>
-          <div id="stream-search-chip" class="stream-search-chip" hidden></div>
+          <form id="stream-search-form" class="stream-search-row">
+            <input type="text" id="stream-search-input" class="field-input" aria-label="Topic to stream"
+                   placeholder="Search a keyword or topic..." autocapitalize="none" spellcheck="false" enterkeyhint="go">
+          </form>
         </div>
 
         <!-- Settings -->
@@ -758,10 +771,10 @@
               <button class="stream-pill active" data-picker-src="discover">DISCOVER</button>
               <button class="stream-pill" data-picker-src="following">FOLLOWING</button>
             </div>
-            <div class="stream-search-row">
-              <input type="text" id="stream-picker-search" class="field-input" placeholder="Search a topic...">
-              <button type="button" id="stream-picker-go" class="btn btn-ghost">GO</button>
-            </div>
+            <form id="stream-picker-form" class="stream-search-row">
+              <input type="text" id="stream-picker-search" class="field-input" aria-label="Topic to stream" placeholder="Search a topic...">
+              <button type="submit" id="stream-picker-go" class="btn btn-ghost">GO</button>
+            </form>
           </div>
         </div>
       </div>
@@ -950,8 +963,8 @@
           </div>
         </div>
         <div id="timeline-loading" class="analytics-loading" hidden>Loading timeline…</div>
-        <div id="timeline-error" class="error-banner" hidden role="alert"></div>
-        <div id="timeline-empty" class="timeline-empty" hidden>No posts found for this search.</div>
+        <div id="timeline-error" hidden></div>
+        <div id="timeline-empty" class="timeline-empty" hidden></div>
         <div id="timeline-canvas-wrap" class="timeline-canvas-wrap" hidden>
           <div id="timeline-scroll-inner" class="timeline-scroll-inner">
             <!-- Axis + post cards rendered here by JS -->

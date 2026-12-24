@@ -4427,43 +4427,6 @@ a.post-timestamp:hover {
 ================================================================ */
 
 /* ================================================================
-   M30 — Repost action sheet (dropdown above repost button)
-================================================================ */
-.repost-action-sheet {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 300;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-elevated);
-  min-width: 148px;
-  overflow: hidden;
-}
-
-.repost-sheet-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  width: 100%;
-  text-align: left;
-  background: none;
-  border: none;
-  padding: var(--space-sm) var(--space-md);
-  font-size: 0.875rem;
-  font-family: inherit;
-  color: var(--color-text);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.repost-sheet-item:hover {
-  background: var(--color-surface-alt);
-}
-
-/* ================================================================
    Quote modal footer — stacked 2-row layout
 ================================================================ */
 .compose-footer--quote {
@@ -7921,13 +7884,6 @@ html[data-theme="dark"] .theme-toggle-btn {
 .stream-pill:hover:not(.active) { background: var(--nb-black); color: #fff; }
 .stream-search-row { display: flex; gap: 8px; margin-top: 8px; }
 .stream-search-row .field-input { flex: 1; }
-.stream-search-chip {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
-  font-family: 'Inter', sans-serif; font-size: 0.78rem; color: var(--color-accent);
-}
-.stream-search-chip button {
-  background: none; border: none; cursor: pointer; color: var(--color-text-muted); font-size: 1rem;
-}
 .stream-settings-card { border: 2px solid var(--nb-black); background: var(--color-bg); }
 .stream-setting-row {
   padding: 14px; border-bottom: 1px solid var(--color-border);
@@ -8149,3 +8105,135 @@ html[data-theme="dark"] .theme-toggle-btn {
 }
 .skip-link:focus { top: 8px; }
 .view:focus { outline: none; }
+
+/* ================================================================
+   Menus, questions, load states, and tap sizes
+================================================================ */
+.app-menu.channel-dropdown {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  min-width: 180px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  overflow-y: auto;
+  border: 2px solid var(--nb-black);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--nb-black);
+  color: var(--color-text);
+}
+.app-menu .channel-dropdown-item { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; }
+.app-menu .channel-dropdown-delete { color: var(--color-error-text); }
+.app-menu .channel-dropdown-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+
+.confirm-dialog {
+  margin: auto;
+  width: min(340px, calc(100vw - 32px));
+  padding: var(--space-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 3px solid var(--nb-black);
+  box-shadow: 4px 4px 0 var(--nb-black);
+}
+.confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.confirm-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; margin-bottom: var(--space-sm); overflow-wrap: anywhere; }
+.confirm-message { font-size: 0.9rem; color: var(--color-text-muted); }
+.confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); margin-top: var(--space-md); }
+.confirm-actions .btn { min-height: 44px; }
+
+.banner-action {
+  margin-left: var(--space-md);
+  min-height: 44px;
+  min-width: 44px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.view-state { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); padding: var(--space-lg); text-align: center; }
+.view-state-action { min-height: 44px; }
+.tv-state { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; color: #fff; pointer-events: none; }
+.tv-state[hidden] { display: none; }
+.tv-state .view-state-action { pointer-events: auto; }
+.tv-no-video .tv-actions, .tv-no-video .tv-author, .tv-no-video .tv-post-text,
+.tv-no-video #tv-pause-btn, .tv-no-video #tv-prev-btn, .tv-no-video #tv-next-btn { display: none; }
+.tv-ctrl-icon-btn { min-width: 44px; min-height: 44px; }
+.tv-ctrl-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.stream-slide .view-state { margin: auto; }
+
+/* An unavailable Post, Reply, or Quote stays readable. */
+.btn-primary:disabled {
+  opacity: 1;
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  box-shadow: none;
+}
+.field-input[aria-invalid="true"] { border-color: var(--color-error-text); outline: 2px solid var(--color-error-text); }
+
+/* Every control a finger uses is at least 44px; the drawn icon keeps its size. */
+.action-btn, .gallery-action-btn, .reader-action-btn, .nav-btn, .follow-btn,
+.compose-attach-btn, .collapse-toggle, button.post-timestamp, .feed-tab,
+.feed-filter-toggle-btn, .author-link, .repost-author-link, .discover-why-chip {
+  min-height: 44px;
+}
+.action-btn, .gallery-action-btn, .reader-action-btn, .nav-btn, .compose-attach-btn,
+.collapse-toggle, button.post-timestamp, img.author-link {
+  min-width: 44px;
+}
+.action-btn, .nav-btn, .compose-attach-btn { justify-content: center; }
+.compose-attach-btn { width: 44px; height: 44px; }
+img.author-link { height: 44px; }
+.post-actions { gap: var(--space-xs); }
+.discover-why-chip { min-height: 0; }
+.repost-author-link { min-width: 44px; }
+button.post-timestamp { background: none; border: none; padding: 0; font-family: inherit; cursor: pointer; text-align: right; }
+button.post-timestamp:hover { text-decoration: underline; }
+
+/* On a phone the three feed tabs have the whole row and Filters sits beneath. */
+@media (max-width: 767px) {
+  .feed-tabs--triple .feed-tab {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0;
+    text-transform: none;
+    padding: 4px 2px;
+    overflow: visible;
+  }
+  .feed-tabs--triple .feed-filter-toggle-btn { flex-basis: 100%; text-align: right; }
+
+  .timeline-search-row { flex-wrap: wrap; }
+  .timeline-search-row .timeline-search-wrap { flex: 1 1 100%; }
+  .timeline-range-wrap { flex: 1 1 100%; flex-direction: column; align-items: stretch; }
+  .timeline-range-sep { display: none; }
+  .timeline-datetime-input { flex: none; width: 100%; min-height: 44px; font-size: 0.9rem; }
+}
+
+.constellation-header { padding: var(--space-md) var(--space-md) 0; }
+
+.public-screen { overflow-y: auto; height: 100dvh; }
+.public-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-surface);
+  border-bottom: 3px solid var(--nb-black);
+}
+.public-bar .btn { min-height: 44px; }
+.public-title { font-family: 'Syne', sans-serif; font-weight: 800; text-transform: uppercase; }
+.public-content { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 640px; margin: 0 auto; padding: var(--space-md); }
+.public-content > article { flex-shrink: 0; }
+/* A notice lets taps through, except on its own Undo. */
+.banner-action { pointer-events: auto; }
+.report-success-banner { max-width: calc(100vw - 32px); width: max-content; }
+.nav-avatar-btn, .feed-seen-hint-btn { min-height: 44px; min-width: 44px; }
+[data-author-did][hidden], .feed-item[hidden] { display: none !important; }
+@media (max-width: 767px) { .timeline-search-row .timeline-search-wrap { flex: 1 1 calc(100% - 56px); } }

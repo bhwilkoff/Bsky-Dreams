@@ -43,6 +43,7 @@ const ACCOUNT_FUNCTIONS = ['ACCOUNT_DATA_KEYS?', 'DATA_OWNER_KEY?', 'FEED_SEEN_K
 
 function accountStubs(storage, extra = {}) {
   return {
+    replyDrafts: new Map(), quoteDrafts: new Map(),
     localStorage: storage,
     feedSeenMap: new Map([['at://did:plc:ana/app.bsky.feed.post/1', { seenAt: Date.now() }]]),
     leavingAccount: false,
@@ -204,6 +205,7 @@ test('Stream leaves out what the account hides', async () => {
   ].map((p) => ({ post: p }));
   const page = load(['_DISCOVER_ADULT_LABELS', '_discoverShouldHide', 'loadMore'], {
     loadingMore: false, slides: [], curIdx: 0, feedCursor: null,
+    loadRun: 0, resetTimer() {}, resetCtrlTimer() {},
     stLoading: { hidden: true }, stSlide: { innerHTML: '' }, stSource: 'following',
     DISCOVER_FEED_URI: 'at://feed',
     API: { getTimeline: async () => ({ feed, cursor: 'next' }) },
