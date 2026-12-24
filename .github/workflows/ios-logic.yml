@@ -1,0 +1,30 @@
+# Preference sync, Reader history, and feed filters: compiled and run on Linux. A change to the
+# website's filter words or to this check alone needs no Mac.
+name: iOS logic
+
+on:
+  pull_request:
+    paths: &ios
+      - 'BskyDreams-iOS/**'
+      - 'js/filter-words.json'
+      - 'tools/test_ios_sync.py'
+      - '.github/workflows/ios-logic.yml'
+  push:
+    branches: [main]
+    paths: *ios
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-logic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/test_ios_sync.py
