@@ -1,0 +1,41 @@
+{
+ "_": "Bsky Dreams's Pulse reading (docs/PRODUCT-PULSE.md in the template). Credentials never go in this file.",
+ "product": {
+  "name": "Bsky Dreams",
+  "site": "https://bskydreams.com",
+  "timezone": "America/Denver",
+  "repo": "bhwilkoff/Bsky-Dreams",
+  "ownerLogins": [
+   "bhwilkoff"
+  ],
+  "deployWorkflow": ""
+ },
+ "apple": {
+  "appStoreId": "6760909675",
+  "platforms": [
+   "IOS"
+  ]
+ },
+ "play": {
+  "package": "",
+  "stackMarker": ""
+ },
+ "mentions": {
+  "strict": [
+   "bskydreams.com",
+   "bskydreams"
+  ],
+  "loose": "bsky dreams",
+  "corroborate": [
+   "bluesky",
+   "app store",
+   "iphone",
+   "client"
+  ],
+  "query": "bskydreams"
+ },
+ "search": {
+  "site": "",
+  "pagePattern": ""
+ }
+}
