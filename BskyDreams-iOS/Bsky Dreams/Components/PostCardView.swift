@@ -33,8 +33,9 @@ struct PostCardView: View {
     @State private var showMuteConfirm = false
     @State private var showBlockConfirm = false
     @State private var showDeleteConfirm = false
-    @State private var isMuted = false
-    @State private var isBlocked = false
+    @Environment(\.shownProfile) private var shownProfile
+    private var isMuted: Bool { store.isMuted(post.author) }
+    private var isBlocked: Bool { store.blockURI(post.author) != nil }
     @State private var actionError: String?
 
     private var isOwnPost: Bool { post.author.did == auth.session?.did }
@@ -57,7 +58,7 @@ struct PostCardView: View {
     }
 
     var body: some View {
-        if store.deletedPostURIs.contains(post.uri) {
+        if store.deletedPostURIs.contains(post.uri) || store.hides(post.author, onProfile: shownProfile) {
             EmptyView()
         } else {
             card
@@ -67,7 +68,8 @@ struct PostCardView: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Parent preview for replies
-            if showParentPreview, let parent = post.reply?.parent?.postView {
+            if showParentPreview, let parent = post.reply?.parent?.postView,
+               !store.hides(parent.author, onProfile: shownProfile) {
                 ParentPreviewView(post: parent)
             }
 
@@ -100,7 +102,8 @@ struct PostCardView: View {
             // Each post is its own card on the accent-tinted page, with the signature
             // lift (§13): easy to tell one post from the next.
             .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 4)   // the 44pt action row brings its own space
             .background(Color.nbWhite)
             .overlay(alignment: .leading) {
                 if depth > 0 || accentBar {
@@ -146,19 +149,10 @@ struct PostCardView: View {
             ShareOptionsView(post: post)
         }
         .sheet(isPresented: $showReportSheet) {
-            ReportSheet(
-                title: "Report Post",
-                onReport: { reason in
-                    Task {
-                        do {
-                            try await ATProtocolClient.shared.reportPost(uri: post.uri, cid: post.cid, reason: reason)
-                            Haptics.success()
-                        } catch {
-                            showActionError("Couldn't submit report.")
-                        }
-                    }
-                }
-            )
+            ReportSheet(title: "Report Post") { reason, details in
+                try await ATProtocolClient.shared.reportPost(uri: post.uri, cid: post.cid,
+                                                             reason: reason, details: details)
+            }
         }
         .confirmationDialog("Mute @\(post.author.handle)?", isPresented: $showMuteConfirm, titleVisibility: .visible) {
             Button(isMuted ? "Unmute" : "Mute", role: isMuted ? .none : .destructive) { toggleMute() }
@@ -166,11 +160,13 @@ struct PostCardView: View {
         } message: {
             Text(isMuted ? "Their posts will show up again." : "You won't see their posts in your feed.")
         }
-        .confirmationDialog("Block @\(post.author.handle)?", isPresented: $showBlockConfirm, titleVisibility: .visible) {
-            Button("Block", role: .destructive) { performBlock() }
+        .confirmationDialog("\(isBlocked ? "Unblock" : "Block") @\(post.author.handle)?",
+                            isPresented: $showBlockConfirm, titleVisibility: .visible) {
+            Button(isBlocked ? "Unblock" : "Block", role: isBlocked ? .none : .destructive) { toggleBlock() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("You won't see each other's posts, and they can't interact with you.")
+            Text(isBlocked ? "You'll see each other's posts again."
+                           : "You won't see each other's posts, and they can't interact with you.")
         }
         .confirmationDialog("Delete this post?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { deletePost() }
@@ -180,8 +176,6 @@ struct PostCardView: View {
         }
         .onAppear {
             syncState()
-            isMuted = post.author.viewer?.muted == true
-            isBlocked = post.author.viewer?.blocking != nil
         }
     }
 
@@ -228,23 +222,22 @@ struct PostCardView: View {
         }
     }
 
-    /// Tappable relative time — opens the post in bsky.app.
+    /// The time opens the conversation. Open in Bluesky lives in the More menu.
     private var timeButton: some View {
-        Button {
-            let urlStr = "https://bsky.app/profile/\(post.author.handle)/post/\(post.rkey)"
-            if let url = URL(string: urlStr) {
-                UIApplication.shared.open(url)
-            }
-        } label: {
+        Button { openConversation() } label: {
             Text(post.relativeTime)
                 .font(.inter(11))
                 .foregroundStyle(Color.nbTextSecondary)
+                .frame(minWidth: 44, minHeight: 44, alignment: typeSize.isAccessibilitySize ? .leading : .topTrailing)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .allowsHitTesting(!suppressNavigation)
+        .accessibilityLabel(suppressNavigation ? post.relativeTime : "\(post.relativeTime), open conversation")
     }
 
     private var actionBar: some View {
-        HStack(spacing: 22) {   // 22 (was 28) keeps reply/repost/like/… on one line in a ~310pt Duo column
+        HStack(spacing: 14) {   // 14 with 44pt targets (was 22) keeps reply/repost/like/… on one line in a ~310pt Duo column
             // Reply
             Button {
                 // No local reply box here → reply in context (conversation + reply box).
@@ -323,8 +316,9 @@ struct PostCardView: View {
                         Label(isMuted ? "Unmute @\(post.author.handle)" : "Mute @\(post.author.handle)",
                               systemImage: isMuted ? "speaker.wave.2" : "speaker.slash")
                     }
-                    Button(role: .destructive) { showBlockConfirm = true } label: {
-                        Label("Block @\(post.author.handle)", systemImage: "person.slash")
+                    Button(role: isBlocked ? .none : .destructive) { showBlockConfirm = true } label: {
+                        Label(isBlocked ? "Unblock @\(post.author.handle)" : "Block @\(post.author.handle)",
+                              systemImage: "person.slash")
                     }
                     Button("Report Post", role: .destructive) { showReportSheet = true }
                 }
@@ -332,7 +326,8 @@ struct PostCardView: View {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.nbTextTertiary)
-                    .padding(4)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("More actions")
             .accessibilityAddTraits(.isButton)
@@ -374,31 +369,25 @@ struct PostCardView: View {
 
     private func toggleMute() {
         let wasMuted = isMuted
-        isMuted.toggle()
         Task {
             do {
-                if wasMuted {
-                    try await ATProtocolClient.shared.unmuteActor(actor: post.author.did)
-                } else {
-                    try await ATProtocolClient.shared.muteActor(actor: post.author.did)
-                }
+                try await store.setMuted(!wasMuted, author: post.author)
                 Haptics.success()
             } catch {
-                isMuted = wasMuted
                 showActionError(wasMuted ? "Couldn't unmute account." : "Couldn't mute account.")
             }
         }
     }
 
-    private func performBlock() {
+    private func toggleBlock() {
         guard let myDid = auth.session?.did else { return }
+        let wasBlocked = isBlocked
         Task {
             do {
-                _ = try await ATProtocolClient.shared.blockActor(did: post.author.did, myDid: myDid)
-                isBlocked = true
+                try await store.setBlocked(!wasBlocked, author: post.author, myDid: myDid)
                 Haptics.success()
             } catch {
-                showActionError("Couldn't block account.")
+                showActionError(wasBlocked ? "Couldn't unblock account." : "Couldn't block account.")
             }
         }
     }
@@ -533,6 +522,11 @@ struct HashtagDestination: Hashable {
     let tag: String
 }
 
+extension EnvironmentValues {
+    /// The profile these cards are listed on (a DID or handle), if any.
+    @Entry var shownProfile: String? = nil
+}
+
 // MARK: - Inline Reply Compose
 
 /// Compact reply box that inserts directly below a post card — no modal sheet.
@@ -549,6 +543,7 @@ struct InlineReplyView: View {
     @State private var selectedItems: [PhotosPickerItem] = []
     @State private var showGifPicker = false
     @State private var gifEmbed: ExternalCard? = nil
+    @State private var altImage: ComposeImage? = nil
     @FocusState private var isFocused: Bool
 
     private var remaining: Int { 300 - text.count }
@@ -580,6 +575,11 @@ struct InlineReplyView: View {
         .onChange(of: selectedItems) { _, items in
             Task { await loadImages(from: items) }
         }
+        .sheet(item: $altImage) { image in
+            AltTextSheet(image: image) { updated in
+                if let index = images.firstIndex(where: { $0.id == updated.id }) { images[index] = updated }
+            }
+        }
         .sheet(isPresented: $showGifPicker) {
             GifPickerView { gif in
                 // Build the Klipy embed the official Bluesky app parses for animation.
@@ -609,12 +609,12 @@ struct InlineReplyView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.nbTextTertiary)
-                    .padding(4)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Cancel reply")
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.leading, 12)
     }
 
     private var imagePreviewRow: some View {
@@ -626,9 +626,22 @@ struct InlineReplyView: View {
                             Image(uiImage: ui)
                                 .resizable()
                                 .scaledToFill()
-                                .frame(width: 60, height: 60)
+                                .frame(width: 72, height: 72)
                                 .clipped()
                                 .nbBorder()
+                                .accessibilityHidden(true)
+                                .overlay(alignment: .bottomLeading) {
+                                    Button { altImage = img } label: {
+                                        Label("ALT", systemImage: img.altText.isEmpty ? "plus" : "checkmark")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 4)
+                                            .background(Color.black.opacity(0.7), in: Capsule())
+                                    }
+                                    .accessibilityLabel(img.altText.isEmpty ? "Add image description" : "Edit image description")
+                                    .padding(4)
+                                }
                         }
                         Button { images.removeAll { $0.id == img.id } } label: {
                             Image(systemName: "xmark.circle.fill")
@@ -885,8 +898,14 @@ struct ShareOptionsView: View {
 
 struct ReportSheet: View {
     let title: String
-    let onReport: (String) -> Void
+    /// Sends one report: the reason's lexicon name and the optional note.
+    let send: (_ reason: String, _ details: String) async throws -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var reason: String?
+    @State private var details = ""
+    @State private var sending = false
+    @State private var sent = false
+    @State private var errorMessage: String?
 
     private let reasons: [(label: String, value: String)] = [
         ("Spam", "com.atproto.moderation.defs#reasonSpam"),
@@ -899,48 +918,69 @@ struct ReportSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Select a reason")
-                    .font(.inter(13))
-                    .foregroundStyle(Color.nbTextSecondary)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
-
-                ForEach(reasons, id: \.value) { reason in
-                    Button {
-                        onReport(reason.value)
-                        dismiss()
-                    } label: {
-                        HStack {
-                            Text(reason.label)
-                                .font(.inter(15))
-                                .foregroundStyle(Color.nbBlack)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12))
-                                .foregroundStyle(Color.nbTextTertiary)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .background(Color.nbWhite)
-                    }
-                    .buttonStyle(.plain)
-                    Divider().padding(.horizontal, 16)
+            Group {
+                if sent {
+                    ContentUnavailableView("Report sent", systemImage: "checkmark.circle")
+                } else {
+                    form
                 }
-
-                Spacer()
             }
-            .background(Color.nbBorder.opacity(0.1))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
+                if !sent {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }.disabled(sending)
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        if sending {
+                            ProgressView().accessibilityLabel("Sending report")
+                        } else {
+                            Button("Submit Report") { submit() }.disabled(reason == nil)
+                        }
+                    }
                 }
             }
         }
-        .presentationDetents([.medium])
+        .interactiveDismissDisabled(sending)
+    }
+
+    private var form: some View {
+        Form {
+            Picker("Reason", selection: $reason) {
+                ForEach(reasons, id: \.value) { Text($0.label).tag(String?.some($0.value)) }
+            }
+            .pickerStyle(.inline)
+            Section("Details (optional)") {
+                TextField("What happened?", text: $details, axis: .vertical)
+                    .lineLimit(2...5)
+            }
+            if let errorMessage {
+                NBErrorBanner(message: errorMessage, retry: { submit() },
+                              onDismiss: { self.errorMessage = nil })
+            }
+        }
+    }
+
+    private func submit() {
+        guard let reason, !sending else { return }
+        sending = true
+        errorMessage = nil
+        Task {
+            do {
+                try await send(reason, details.trimmingCharacters(in: .whitespacesAndNewlines))
+                Haptics.success()
+                sending = false
+                sent = true
+                AccessibilityNotification.Announcement("Report sent").post()
+                try? await Task.sleep(for: .seconds(1.5))
+                dismiss()
+            } catch {
+                Haptics.error()
+                sending = false
+                errorMessage = "Couldn't send the report. \(error.localizedDescription)"
+            }
+        }
     }
 }
 

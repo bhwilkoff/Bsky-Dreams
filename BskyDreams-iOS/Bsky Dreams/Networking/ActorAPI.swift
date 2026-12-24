@@ -59,7 +59,7 @@ extension ATProtocolClient {
         ])
     }
 
-    func reportPost(uri: String, cid: String, reason: String) async throws {
+    func reportPost(uri: String, cid: String, reason: String, details: String = "") async throws {
         struct Subject: Encodable {
             let type: String = "com.atproto.repo.strongRef"
             let uri: String
@@ -68,19 +68,19 @@ extension ATProtocolClient {
         }
         struct Body: Encodable {
             let reasonType: String
-            let reason: String
+            let reason: String?
             let subject: Subject
         }
         let body = Body(
             reasonType: reason,
-            reason: reason,
+            reason: details.isEmpty ? nil : details,
             subject: Subject(uri: uri, cid: cid)
         )
         struct R: Codable { let id: Int? }
         let _: R = try await post("com.atproto.moderation.createReport", body: body)
     }
 
-    func reportAccount(did: String, reason: String) async throws {
+    func reportAccount(did: String, reason: String, details: String = "") async throws {
         struct Subject: Encodable {
             let type: String = "com.atproto.admin.defs#repoRef"
             let did: String
@@ -88,10 +88,10 @@ extension ATProtocolClient {
         }
         struct Body: Encodable {
             let reasonType: String
-            let reason: String
+            let reason: String?
             let subject: Subject
         }
-        let body = Body(reasonType: reason, reason: reason, subject: Subject(did: did))
+        let body = Body(reasonType: reason, reason: details.isEmpty ? nil : details, subject: Subject(did: did))
         struct R: Codable { let id: Int? }
         let _: R = try await post("com.atproto.moderation.createReport", body: body)
     }

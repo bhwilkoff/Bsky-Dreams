@@ -309,6 +309,16 @@ final class ATProtocolClient {
         ])
     }
 
+    // MARK: - Reply and quote settings
+
+    func applyGate(_ gate: PostGate, post uri: String, did: String) async throws {
+        for write in gate.writes(post: uri, now: Date()) {
+            try await postDictVoid("com.atproto.repo.putRecord", body: [
+                "repo": did, "collection": write.collection, "rkey": write.rkey, "record": write.record
+            ])
+        }
+    }
+
     // MARK: - Private
 
     /// Bluesky's official moderation labeler — always included so adult/violence

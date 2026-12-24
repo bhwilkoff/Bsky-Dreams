@@ -105,6 +105,16 @@ permanently per-device, governed by the Settings "Show Tips" toggle and
 "Reset All Tips". A hint is a one-time tip, categorically different from an
 empty state or an error. Don't conflate them — it trains users to ignore both.
 
+2.4 **Undo notice.** An action that takes content off the screen (mute, block) says
+so in `NBUndoBanner`: a plain card (not one of the banner colors), the name of what
+happened, **Undo**, and Dismiss. It closes after 8 seconds, and stays put under
+VoiceOver. An action that can't be undone, or that loses typed work (closing a composer
+with content), asks first with a `confirmationDialog` instead.
+
+2.5 **Empty is only said after a request succeeds.** While an error banner is up, or
+before the first load or the submitted search has finished, show no `NBEmptyState`
+about the content.
+
 ---
 
 ## 3. Color: Brand vs. Semantic
@@ -199,6 +209,9 @@ haptics where they add noise; pick the meaning, not the generator.
 
 6.1 **VoiceOver labels on every icon-only button** via `.accessibilityLabel`.
 (Toolbar POST-style plain views also need `.accessibilityAddTraits(.isButton)`.)
+
+6.1a **Every control is at least 44×44pt**, with `contentShape` on the whole frame,
+however small its glyph.
 
 6.2 **Dynamic Type** — see §4.2. Test at the largest accessibility text size;
 dense rows should reflow, not clip.

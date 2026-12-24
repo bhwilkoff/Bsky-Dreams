@@ -32,7 +32,7 @@ the same `times` beside `uris` from version 1.52 (#147).
 | Seen-post deduplication (bypass flag) | ✅ | ✅ | Web: localStorage Map; iOS: SwiftData |
 | Compose (rich text, images, video, GIF, link preview) | ✅ | ✅ | |
 | Share Extension (save image → App Group → open app) | 📱 | ✅ | iOS only; web is browser-native |
-| Post settings (threadgate / postgate) | ✅ | ✅ | |
+| Post settings (threadgate / postgate) | ✅ | ✅ | iOS from 1.53, on new posts and quotes |
 | @mention autocomplete in compose | ✅ | ✅ | |
 | Conversation view (depth-colored nesting, depth ≥ 4 → continue) | ✅ | ✅ | |
 | Inline reply compose (in-feed) | ✅ | ✅ | |

@@ -34,13 +34,16 @@ struct ComposeView: View {
 
     init(replyTo: PostView? = nil, quotePost: PostView? = nil,
          initialText: String = "", initialImages: [ComposeImage] = [],
-         initialVideo: ComposeVideo? = nil) {
+         initialVideo: ComposeVideo? = nil, initialGate: PostGate = PostGate()) {
+        _gate = State(initialValue: initialGate)
         self.replyTo = replyTo
         self.quotePost = quotePost
         _text = State(initialValue: initialText)
         _images = State(initialValue: initialImages)
         _composeVideo = State(initialValue: initialVideo)
     }
+    @State private var gate: PostGate
+    @State private var confirmDiscard = false
     @State private var selectedItems: [PhotosPickerItem] = []
     @State private var selectedVideoItem: PhotosPickerItem? = nil
     @State private var composeVideo: ComposeVideo? = nil
@@ -60,6 +63,13 @@ struct ComposeView: View {
     private let maxLength = 300
     private var remaining: Int { maxLength - text.count }
     private var canPost: Bool { (!text.isEmpty || !images.isEmpty || gifEmbed != nil || composeVideo != nil) && remaining >= 0 && !isPosting }
+
+    /// Anything that Cancel or a swipe would throw away. Shared and restored text
+    /// counts: it arrived with the sheet, and leaving would lose it.
+    private var hasContent: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !images.isEmpty || composeVideo != nil || gifEmbed != nil || linkEmbed != nil
+    }
 
     var body: some View {
         NavigationStack {
@@ -141,7 +151,14 @@ struct ComposeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        if hasContent { confirmDiscard = true } else { dismiss() }
+                    }
+                    .confirmationDialog("Discard this post?", isPresented: $confirmDiscard,
+                                        titleVisibility: .visible) {
+                        Button("Discard Post", role: .destructive) { dismiss() }
+                        Button("Keep Writing", role: .cancel) {}
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) { characterCounter }
                 ToolbarItem(placement: .confirmationAction) {
@@ -159,6 +176,7 @@ struct ComposeView: View {
                 }
             }
         }
+        .interactiveDismissDisabled(hasContent)
         .onChange(of: selectedItems) { _, items in
             Task { await loadImages(from: items) }
         }
@@ -270,6 +288,26 @@ struct ComposeView: View {
             .accessibilityLabel("Attach GIF")
 
             Spacer()
+
+            // A reply joins someone else's conversation; only its first post sets who can.
+            if replyTo == nil { replyGateMenu }
+        }
+    }
+
+    private var replyGateMenu: some View {
+        Menu {
+            Picker("Who can reply", selection: $gate.replies) {
+                ForEach(PostGate.Replies.allCases, id: \.self) { Text($0.choice).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Toggle("Allow Quotes", isOn: $gate.allowQuotes)
+        } label: {
+            Text(gate.summary)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.nbLinkColor)
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
+                .minimumScaleFactor(0.8)
         }
     }
 
@@ -587,6 +625,7 @@ struct ComposeView: View {
         let capturedGifEmbed = gifEmbed
         let capturedLinkEmbed = linkEmbed
         let capturedQuotePost = quotePost
+        let capturedGate = gate
 
         let replyRef: PostReplyRef? = replyTo.map { parent in
             let root = parent.record.reply?.root ?? StrongRef(uri: parent.uri, cid: parent.cid)
@@ -633,7 +672,7 @@ struct ComposeView: View {
                     effectiveLinkEmbed = embed
                 }
 
-                _ = try await ATProtocolClient.shared.createPost(
+                let created = try await ATProtocolClient.shared.createPost(
                     text: capturedText,
                     did: did,
                     reply: replyRef,
@@ -650,11 +689,21 @@ struct ComposeView: View {
                     quoteCid: capturedQuotePost?.cid
                 )
                 Haptics.success()
+                // The post is up: a failure here must not offer to send it again.
+                if replyRef == nil {
+                    do {
+                        try await ATProtocolClient.shared.applyGate(capturedGate, post: created.uri, did: did)
+                    } catch {
+                        Haptics.error()
+                        store.showActionError("Your post is up, but the reply setting didn't save.")
+                    }
+                }
             } catch {
                 Haptics.error()
                 // The sheet is gone: keep the post so the in-app banner can reopen it.
                 store.failedPost = AppStore.FailedPost(text: capturedText, images: capturedImages,
                                                        video: capturedVideo, quote: capturedQuotePost,
+                                                       gate: capturedGate,
                                                        reason: error.localizedDescription)
                 // Also notify if the user has already left the app.
                 guard UIApplication.shared.applicationState != .active else { return }

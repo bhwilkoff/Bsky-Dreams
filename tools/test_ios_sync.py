@@ -136,6 +136,32 @@ await exchange(web, local: SyncedPrefs())
 check(writes == 1, "turning it off writes nothing, so the website keeps its record")
 defaults.removePersistentDomain(forName: "ios-sync-check")
 
+// Who can reply: the defaults write nothing; a choice writes one record under the post's rkey.
+let at = "at://did:plc:me/app.bsky.feed.post/3kabc"
+check(PostGate().writes(post: at, now: now).isEmpty, "everyone may reply and quote writes no record")
+let limited = PostGate(replies: .following).writes(post: at, now: now)
+check(limited.count == 1 && limited.first?.collection == "app.bsky.feed.threadgate"
+        && limited.first?.rkey == "3kabc" && limited.first?.record["post"] as? String == at,
+      "a reply limit is one threadgate record with the post's rkey")
+check((limited.first?.record["allow"] as? [[String: String]])?.first?["$type"]
+        == "app.bsky.feed.threadgate#followingRule", "Following uses the following rule")
+check(PostGate(allowQuotes: false).writes(post: at, now: now).map(\.collection) == ["app.bsky.feed.postgate"],
+      "no quotes is one postgate record")
+
+// Search says "nothing" only about a finished search for the words in the field.
+let moon = SearchState.Request(query: "moon", mode: "Posts", sort: "latest")
+func state(_ query: String, _ searched: SearchState.Request?, loading: Bool = false,
+           results: Bool = false, error: Bool = false) -> SearchState {
+    SearchState.of(query: query, searched: searched, isLoading: loading, hasResults: results, hasError: error)
+}
+check(state("m", nil) == .prompt, "typing without submitting is not an empty result")
+check(state("moons", moon) == .prompt, "edited words have not been searched")
+check(state("moon", moon, loading: true) == .loading, "a search in flight is loading")
+check(state("moon", moon) == .nothing, "a finished empty search says so")
+check(state("moon", moon, error: true) == .failed, "a failure is not an empty result")
+check(moon != SearchState.Request(query: "moon", mode: "People", sort: "latest"),
+      "a late answer for the old mode no longer matches")
+
 if failures > 0 { exit(1) }
 print("ios sync: all checks passed")
 '''
