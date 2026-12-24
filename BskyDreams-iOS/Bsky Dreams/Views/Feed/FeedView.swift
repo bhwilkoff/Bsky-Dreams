@@ -49,6 +49,20 @@ struct FeedView: View {
     @State private var seenURISet: Set<String> = []
     private let seenMaxAge: TimeInterval = 7 * 24 * 3600 // 7 days
 
+    @AppStorage(PrefKeys.categories) private var filterCategories = ""
+    @AppStorage(PrefKeys.keywords) private var filterKeywords = ""
+
+    /// The loaded posts minus the ones your filters hide (Settings, synced with the website).
+    private var visibleItems: [FeedItem] {
+        let categories = FeedFilterRules.list(filterCategories)
+        let keywords = FeedFilterRules.list(filterKeywords)
+        guard !categories.isEmpty || !keywords.isEmpty else { return items }
+        return items.filter {
+            !FeedFilterRules.hides($0.post.record.text, categories: categories,
+                                   words: PrefKeys.filterWords, keywords: keywords)
+        }
+    }
+
     var body: some View {
         Group {
             if isLoading && items.isEmpty {
@@ -140,9 +154,9 @@ struct FeedView: View {
                     }
 
                     if let err = errorMessage, !items.isEmpty {
-                        NBErrorBanner(message: err) {
+                        NBErrorBanner(message: err, retry: {
                             Task { await loadFeed() }
-                        }
+                        })
                         .padding(.top, 10)
                     }
 
@@ -180,7 +194,25 @@ struct FeedView: View {
                         .padding(.top, 40)
                     }
 
-                    ForEach(items) { item in
+                    let shown = visibleItems
+                    if shown.count < items.count {
+                        Text("\(items.count - shown.count) filtered")
+                            .font(.footnote)
+                            .foregroundStyle(Color.nbTextSecondary)
+                            .padding(.vertical, 4)
+                    }
+                    if shown.isEmpty && !items.isEmpty && !isLoading {
+                        NBEmptyState(
+                            icon: "line.3.horizontal.decrease.circle",
+                            title: "All filtered",
+                            message: "Your filters hid everything loaded so far.",
+                            actionTitle: "Load More",
+                            action: { Task { await loadFeed(loadMore: true) } }
+                        )
+                        .padding(.top, 40)
+                    }
+
+                    ForEach(shown) { item in
                         VStack(alignment: .leading, spacing: 4) {
                             if feedMode.isDiscovery, let why = whyReasons[item.post.uri] {
                                 DiscoverWhyChip(text: why)
@@ -217,8 +249,8 @@ struct FeedView: View {
                             markPostSeen(item.post)
                             // Trigger next page when within last 10 items — loads ahead
                             // of the scroll position so images are cached before they're visible.
-                            let count = items.count
-                            if let idx = items.lastIndex(where: { $0.id == item.id }),
+                            let count = shown.count
+                            if let idx = shown.lastIndex(where: { $0.id == item.id }),
                                idx >= count - 10 {
                                 Task { await loadFeed(loadMore: true) }
                             }
@@ -390,16 +422,9 @@ struct FeedView: View {
             // so using it directly would upload stale URIs and inflate the cloud record.
             let cutoff = Date().addingTimeInterval(-seenMaxAge)
             let descriptor = FetchDescriptor<SeenPost>(predicate: #Predicate { $0.seenAt >= cutoff })
-            let recentURIs = (try? modelContext.fetch(descriptor))?.map { $0.uri } ?? Array(seenURISet)
-            store.scheduleSeenSync(uris: recentURIs, did: did)
+            let recent = (try? modelContext.fetch(descriptor))?.map { SeenEntry(uri: $0.uri, at: $0.seenAt) } ?? []
+            store.scheduleSeenSync(entries: recent, did: did)
         }
-    }
-
-    /// Simple seen check matching the web app: filter if uri is in the map.
-    /// The bypass flag lets users see everything for the rest of the session.
-    private func isPostSeen(_ post: PostView) -> Bool {
-        guard !store.feedSeenBypass else { return false }
-        return seenURISet.contains(post.uri)
     }
 
     // MARK: - Load Feed

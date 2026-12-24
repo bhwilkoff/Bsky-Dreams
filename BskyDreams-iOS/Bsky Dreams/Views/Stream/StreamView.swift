@@ -169,13 +169,22 @@ private final class StreamEngagement {
         var reposts: Int
     }
     private(set) var states: [String: State] = [:]
+
+    func reset() { states = [:] }
+
     /// Saves are app-wide (`SavedPosts`): a post saved here shows in Saved and every menu.
     var saved: [String] { SavedPosts.shared.uris }
 
     func state(_ post: PostView) -> State {
-        states[post.uri] ?? State(liked: post.viewer?.like != nil, likeURI: post.viewer?.like,
-                                  likes: post.likeCount ?? 0, reposted: post.viewer?.repost != nil,
-                                  repostURI: post.viewer?.repost, reposts: post.repostCount ?? 0)
+        if let state = states[post.uri] { return state }
+        let likes = ATProtocolClient.shared.likes, reposts = ATProtocolClient.shared.reposts
+        let like = post.viewer?.like, repost = post.viewer?.repost
+        return State(liked: likes.isOn(post.uri, loaded: like),
+                     likeURI: likes.record(post.uri, loaded: like),
+                     likes: likes.count(post.uri, loaded: like, base: post.likeCount ?? 0),
+                     reposted: reposts.isOn(post.uri, loaded: repost),
+                     repostURI: reposts.record(post.uri, loaded: repost),
+                     reposts: reposts.count(post.uri, loaded: repost, base: post.repostCount ?? 0))
     }
 
     func isSaved(_ uri: String) -> Bool { SavedPosts.shared.contains(uri) }
@@ -285,6 +294,25 @@ final class StreamSession {
         AppDelegate.streamingActive = true
         streamRefreshSupportedOrientations()
         presented = true
+    }
+
+    /// Sign-out: the last account's posts, likes and seen list never show for the next.
+    func resetForAccountChange() {
+        if presented { playerDismissed() }
+        presented = false
+        scenes = []
+        currentIndex = 0
+        step = 0
+        clock.elapsed = 0
+        feedCursor = nil
+        source = .discover
+        replies = [:]
+        repliesRequested = []
+        seenURISet = []
+        errorMessage = nil
+        explore = nil
+        userPaused = false
+        engagement.reset()
     }
 
     /// The player went away (closed, or the system dismissed it): undo what playing set up.
@@ -836,23 +864,6 @@ struct StreamView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func typefacePill(_ label: String, value: String) -> some View {
-        let selected = typeface == value
-        return Button { typeface = value } label: {
-            HStack(spacing: 8) {
-                Text("Aa").font(.system(size: 18, weight: .semibold, design: value == "serif" ? .serif : .default))
-                Text(label.uppercased()).font(.syne(12, weight: .bold))
-            }
-            .foregroundStyle(selected ? Color.nbOnAccent : Color.nbBlack)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(selected ? Color.nbAccent : Color.nbWhite)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(label) typeface")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     private var paceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionTitle("PACE & CONTENT")
@@ -1023,6 +1034,9 @@ struct StreamView: View {
 
     // MARK: Stage
 
+    /// The clock's measured height; the post starts below it.
+    @State private var clockHeight: CGFloat = 0
+
     private var stage: some View {
         ZStack {
             backdrop
@@ -1030,7 +1044,7 @@ struct StreamView: View {
                 .ignoresSafeArea()
 
             sceneLayer
-                .padding(.top, showClock || interacting ? 70 : 24)
+                .padding(.top, showClock || interacting ? max(70, clockHeight + 26) : 24)
                 .padding(.bottom, 14)
                 .modifier(OverviewInset(active: overview, height: stageSize.height,
                                         top: 0, bottom: showsFilmstrip ? 200 : 96))
@@ -1225,7 +1239,10 @@ struct StreamView: View {
         ZStack {
             VStack {
                 HStack(alignment: .top) {
-                    if showClock { StreamClockView(color: foreground, serif: serif) }
+                    if showClock {
+                        StreamClockView(color: foreground, serif: serif)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { clockHeight = $0 }
+                    }
                     Spacer()
                     if userPaused && !session.debugQuietHold {
                         Label("Paused", systemImage: "pause.fill")
@@ -1813,23 +1830,7 @@ struct StreamView: View {
         }
     }
 
-    // MARK: - Settings Helpers (setup screen)
-
     // MARK: - Settings Helpers
-
-    private func settingsCard<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.syne(11, weight: .bold))
-                .tracking(2)
-                .foregroundStyle(Color.nbTextTertiary)
-            VStack(spacing: 0) {
-                content()
-            }
-            .background(Color.nbWhite)
-            .nbBorder()
-        }
-    }
 
     private func settingsRow<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1843,47 +1844,6 @@ struct StreamView: View {
 
     private func nbDivider() -> some View {
         Divider().background(Color.nbBlack.opacity(0.12))
-    }
-
-    private func sourcePill(label: String, src: StreamSource) -> some View {
-        let isSelected = source == src
-        return Button {
-            if source != src { source = src }
-        } label: {
-            Text(label.uppercased())
-                .font(.syne(13, weight: .bold))
-                .foregroundStyle(isSelected ? Color.nbOnAccent : Color.nbBlack)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .background(isSelected ? Color.nbAccent : Color.nbWhite)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func durationPill(_ d: Double) -> some View {
-        let isSelected = streamDuration == d
-        return Button { streamDuration = d } label: {
-            Text(d < 10 ? "\(Int(d))s" : "\(Int(d))s")
-                .font(.syne(12, weight: .bold))
-                .foregroundStyle(isSelected ? Color.nbOnAccent : Color.nbBlack)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 9)
-                .background(isSelected ? Color.nbAccent : Color.nbWhite)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func filterPill(_ label: String, value: String) -> some View {
-        let isSelected = streamFilter == value
-        return Button { streamFilter = value } label: {
-            Text(label)
-                .font(.syne(12, weight: .bold))
-                .foregroundStyle(isSelected ? Color.nbOnAccent : Color.nbBlack)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 9)
-                .background(isSelected ? Color.nbAccent : Color.nbWhite)
-        }
-        .buttonStyle(.plain)
     }
 
     private func bgPill(label: String, value: String) -> some View {

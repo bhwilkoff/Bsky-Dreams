@@ -55,7 +55,8 @@ struct ReaderView: View {
     @State private var selectedArticle: PostView? = nil
     @Environment(\.navColumn) private var navColumn
     @Environment(AppStore.self) private var store
-    @State private var readURLs: Set<String> = []
+    @Environment(AuthManager.self) private var auth
+    private var history: ReadArticles { .shared }
     // In-memory seen-URI cache — avoids @Query cascade re-renders on every
     // mark-seen insert (same pattern as FeedView).
     @State private var seenURISet: Set<String> = []
@@ -92,7 +93,17 @@ struct ReaderView: View {
             }
         }
         .nbNavBar(title: mastheadVisible ? "" : "Reader", leading: { NBHamburger() })
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Mark All Read", systemImage: "checkmark.circle") {
+                    history.mark(articlesWithCards.map { $0.card.uri })
+                    Haptics.success()
+                }
+                .disabled(articlesWithCards.allSatisfy { history.urls.contains($0.card.uri) })
+            }
+        }
         .task {
+            history.load(did: auth.session?.did ?? "")
             // Load seen URIs from SwiftData once, then manage in memory
             if seenURISet.isEmpty {
                 let descriptor = FetchDescriptor<SeenPost>()
@@ -122,9 +133,9 @@ struct ReaderView: View {
                 }
 
                 if let err = errorMessage, !articlesWithCards.isEmpty {
-                    NBErrorBanner(message: err) {
+                    NBErrorBanner(message: err, retry: {
                         Task { await load() }
-                    }
+                    })
                     .padding(.top, 10)
                 }
 
@@ -160,14 +171,15 @@ struct ReaderView: View {
                     ArticleCardView(
                         post: item.post,
                         card: item.card,
-                        isRead: readURLs.contains(item.card.uri)
+                        isRead: history.urls.contains(item.card.uri),
+                        onMarkRead: { history.mark([item.card.uri]) }
                     ) {
-                        readURLs.insert(item.card.uri)
+                        history.mark([item.card.uri])
                         selectedArticle = item.post
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .opacity(readURLs.contains(item.card.uri) ? 0.5 : 1.0)
+                    .opacity(history.urls.contains(item.card.uri) ? 0.5 : 1.0)
                     .onAppear {
                         markSeenPost(item.post)
                         // Trigger next page within last 5 articles
@@ -189,7 +201,6 @@ struct ReaderView: View {
         }
         .nbRemembersScroll(memoryKey, ready: !articlesWithCards.isEmpty)
         .onChange(of: articles.count) { _, _ in saveSnapshot() }
-        .onChange(of: readURLs) { _, _ in saveSnapshot() }
         .onDisappear { saveSnapshot() }
         .scrollIndicators(.hidden)
         .refreshable {
@@ -242,7 +253,6 @@ struct ReaderView: View {
     private struct Snapshot {
         var articles: [PostView]
         var timelineCursor, discoverCursor, newsCursor: String?
-        var readURLs: Set<String>
         var autoFetchCount: Int
     }
     private var memoryKey: String { "reader.\(navColumn.memoryKey)" }
@@ -251,7 +261,7 @@ struct ReaderView: View {
         guard !articles.isEmpty else { return }
         ViewMemory.shared.save(Snapshot(articles: articles, timelineCursor: timelineCursor,
                                         discoverCursor: discoverCursor, newsCursor: newsCursor,
-                                        readURLs: readURLs, autoFetchCount: autoFetchCount),
+                                        autoFetchCount: autoFetchCount),
                                for: memoryKey)
     }
 
@@ -262,7 +272,6 @@ struct ReaderView: View {
         timelineCursor = snap.timelineCursor
         discoverCursor = snap.discoverCursor
         newsCursor = snap.newsCursor
-        readURLs = snap.readURLs
         autoFetchCount = snap.autoFetchCount
         return true
     }
@@ -304,12 +313,16 @@ struct ReaderView: View {
                 // Filter on the ARTICLE's language (card text), not the post's lang tag.
                 guard articleIsEnglish(post: item.post, card: ext) else { return nil }
                 guard !seenURISet.contains(item.post.uri) else { return nil }
+                guard !history.urls.contains(ext.uri) else { return nil }
                 return item.post
             }
 
             if loadMore {
                 let existingUris = Set(articles.map { $0.uri })
-                let newArticles = filtered.filter { !existingUris.contains($0.uri) }
+                let existingLinks = Set(articles.compactMap { $0.embed?.external?.uri })
+                let newArticles = onePerArticle(filtered.filter {
+                    !existingUris.contains($0.uri) && !existingLinks.contains($0.embed?.external?.uri ?? "")
+                })
                 articles.append(contentsOf: newArticles)
                 let urlsToWarm = newArticles.flatMap { feedItemImageURLs(for: $0) }
                 Task.detached(priority: .background) { prefetchImageURLs(urlsToWarm) }
@@ -324,7 +337,7 @@ struct ReaderView: View {
                 autoFetchCount = 0
             } else {
                 var dedup = Set<String>()
-                articles = filtered.filter { dedup.insert($0.uri).inserted }
+                articles = onePerArticle(filtered.filter { dedup.insert($0.uri).inserted })
                 let urlsToWarm = articles.flatMap { feedItemImageURLs(for: $0) }
                 Task.detached(priority: .background) { prefetchImageURLs(urlsToWarm) }
 
@@ -340,6 +353,11 @@ struct ReaderView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func onePerArticle(_ posts: [PostView]) -> [PostView] {
+        ReaderHistory.onePerArticle(posts, url: { $0.embed?.external?.uri ?? $0.uri },
+                                    score: { ($0.likeCount ?? 0) + ($0.repostCount ?? 0) + ($0.replyCount ?? 0) })
     }
 
     private func markSeenPost(_ post: PostView) {
@@ -388,6 +406,7 @@ struct ArticleCardView: View {
     let post: PostView
     let card: ExternalCard
     let isRead: Bool
+    let onMarkRead: () -> Void
     let onTap: () -> Void
 
     @Environment(AuthManager.self) private var auth
@@ -482,6 +501,15 @@ struct ArticleCardView: View {
                     .accessibilityLabel(isLiked ? "Unlike, \(likeCount) likes" : "Like, \(likeCount) likes")
 
                 Spacer()
+
+                Button(action: onMarkRead) {
+                    Image(systemName: isRead ? "checkmark.circle.fill" : "checkmark.circle")
+                        .font(.inter(12))
+                        .foregroundStyle(Color.nbTextSecondary)
+                }
+                .buttonStyle(.plain)
+                .disabled(isRead)
+                .accessibilityLabel(isRead ? "Read" : "Mark as read")
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -490,12 +518,14 @@ struct ArticleCardView: View {
         .nbBorder()
         .nbShadow()
         .onAppear {
-            isLiked = post.viewer?.like != nil
-            likeURI = post.viewer?.like
-            repostURI = post.viewer?.repost
-            likeCount = post.likeCount ?? 0
-            isReposted = post.viewer?.repost != nil
-            repostCount = post.repostCount ?? 0
+            isLiked = ATProtocolClient.shared.likes.isOn(post.uri, loaded: post.viewer?.like)
+            likeURI = ATProtocolClient.shared.likes.record(post.uri, loaded: post.viewer?.like)
+            repostURI = ATProtocolClient.shared.reposts.record(post.uri, loaded: post.viewer?.repost)
+            likeCount = ATProtocolClient.shared.likes.count(post.uri, loaded: post.viewer?.like,
+                                                      base: post.likeCount ?? 0)
+            isReposted = ATProtocolClient.shared.reposts.isOn(post.uri, loaded: post.viewer?.repost)
+            repostCount = ATProtocolClient.shared.reposts.count(post.uri, loaded: post.viewer?.repost,
+                                                          base: post.repostCount ?? 0)
         }
         .confirmationDialog("Repost Options", isPresented: $showRepostSheet) {
             Button(isReposted ? "Undo Repost" : "Repost") { toggleRepost() }

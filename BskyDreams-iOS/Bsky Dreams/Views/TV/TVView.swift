@@ -42,6 +42,7 @@ struct TVView: View {
     @State private var videos: [PostView] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var loadFailed = false
     @State private var timelineCursor: String?
     @State private var discoverCursor: String?
 
@@ -257,6 +258,7 @@ struct TVView: View {
                                         Image(systemName: "xmark.circle.fill")
                                             .foregroundStyle(Color.nbTextTertiary)
                                     }
+                                    .accessibilityLabel("Clear search")
                                 }
                             }
                             .padding(.horizontal, 12)
@@ -288,7 +290,9 @@ struct TVView: View {
                 }
 
                 if let err = errorMessage {
-                    NBErrorBanner(message: err, onDismiss: { errorMessage = nil })
+                    NBErrorBanner(message: err,
+                                  retry: loadFailed ? { Task { await startTV() } } : nil,
+                                  onDismiss: { errorMessage = nil })
                         .padding(.horizontal, 20)
                         .padding(.bottom, 8)
                 }
@@ -548,6 +552,7 @@ struct TVView: View {
         guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
+        loadFailed = false
         defer { isLoading = false }
 
         let query = customSearch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -570,8 +575,14 @@ struct TVView: View {
                 allPosts = (home.feed + (discover?.feed ?? []) + (videoFeed?.feed ?? [])).map { $0.post }
             } else {
                 let tagResp = try? await ATProtocolClient.shared.searchPosts(q: "#\(query)", sort: "top", limit: 50)
-                let plainResp = try? await ATProtocolClient.shared.searchPosts(q: query, sort: "top", limit: 50)
-                allPosts = (tagResp?.posts ?? []) + (plainResp?.posts ?? [])
+                do {
+                    let plain = try await ATProtocolClient.shared.searchPosts(q: query, sort: "top", limit: 50)
+                    allPosts = (tagResp?.posts ?? []) + plain.posts
+                } catch {
+                    // One search that worked is still an answer; two failures are not "no match".
+                    guard let tagResp else { throw error }
+                    allPosts = tagResp.posts
+                }
             }
 
             let filtered = applyFilters(allPosts)
@@ -586,6 +597,7 @@ struct TVView: View {
             }
         } catch {
             errorMessage = error.localizedDescription
+            loadFailed = true
         }
     }
 
@@ -631,8 +643,8 @@ struct TVView: View {
         seenPosts.filter { $0.seenAt < cutoff }.forEach { modelContext.delete($0) }
         // Debounced cloud sync
         if let did = auth.session?.did {
-            let recentURIs = seenPosts.map { $0.uri } + [post.uri]
-            store.scheduleSeenSync(uris: recentURIs, did: did)
+            let recent = seenPosts.map { SeenEntry(uri: $0.uri, at: $0.seenAt) } + [SeenEntry(uri: post.uri, at: Date())]
+            store.scheduleSeenSync(entries: recent, did: did)
         }
     }
 }
@@ -845,9 +857,10 @@ struct TVOverlayView: View {
             .padding(.bottom, 48)
         }
         .onAppear {
-            isLiked = post.viewer?.like != nil
-            likeURI = post.viewer?.like
-            likeCount = post.likeCount ?? 0
+            isLiked = ATProtocolClient.shared.likes.isOn(post.uri, loaded: post.viewer?.like)
+            likeURI = ATProtocolClient.shared.likes.record(post.uri, loaded: post.viewer?.like)
+            likeCount = ATProtocolClient.shared.likes.count(post.uri, loaded: post.viewer?.like,
+                                                      base: post.likeCount ?? 0)
         }
     }
 

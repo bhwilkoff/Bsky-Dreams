@@ -303,6 +303,9 @@ struct GalleryCardView: View {
             .onTapGesture {
                 store.openPost(uri: post.uri, post: post, column: navColumn)
             }
+            .accessibilityAction(named: "Open conversation") {
+                store.openPost(uri: post.uri, post: post, column: navColumn)
+            }
         }
         .background(Color.nbWhite)
         .nbBorder()
@@ -347,12 +350,14 @@ struct GalleryCardView: View {
     }
 
     private func syncState() {
-        isLiked = post.viewer?.like != nil
-        likeURI = post.viewer?.like
-        repostURI = post.viewer?.repost
-        likeCount = post.likeCount ?? 0
-        isReposted = post.viewer?.repost != nil
-        repostCount = post.repostCount ?? 0
+        isLiked = ATProtocolClient.shared.likes.isOn(post.uri, loaded: post.viewer?.like)
+        likeURI = ATProtocolClient.shared.likes.record(post.uri, loaded: post.viewer?.like)
+        repostURI = ATProtocolClient.shared.reposts.record(post.uri, loaded: post.viewer?.repost)
+        likeCount = ATProtocolClient.shared.likes.count(post.uri, loaded: post.viewer?.like,
+                                                      base: post.likeCount ?? 0)
+        isReposted = ATProtocolClient.shared.reposts.isOn(post.uri, loaded: post.viewer?.repost)
+        repostCount = ATProtocolClient.shared.reposts.count(post.uri, loaded: post.viewer?.repost,
+                                                          base: post.repostCount ?? 0)
     }
 
     private func toggleLike() {

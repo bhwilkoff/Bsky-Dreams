@@ -34,8 +34,7 @@ final class DuoInteractionTests: XCTestCase {
         if rowExists {
             row.tap()
         } else {
-            // Fall back to a coordinate tap where the second row sits.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.33)).tap()
+            XCTFail("No chat row named Kee; refusing to tap blind"); return
         }
         sleep(3)
         report(app, "messages-after-tap")
@@ -99,7 +98,8 @@ final class DuoInteractionTests: XCTestCase {
         // verified drag and pan by hand.
     }
 
-    /// GIFs in a list (Search): scroll through and capture; every GIF should be drawn.
+    /// GIFs in a list (Search): scroll away and back. Asserts that GIFs still draw; whether
+    /// every one did is judged from the captures.
     func testGifsInList() throws {
         let app = launch(["BSKY_SEARCH_QUERY": "domain:static.klipy.com"])
         sleep(10)
@@ -149,8 +149,9 @@ final class DuoInteractionTests: XCTestCase {
 
     /// The first three handles on screen, without positions.
     private func topAuthors(_ app: XCUIApplication) -> [String] {
-        Array(app.staticTexts.allElementsBoundByIndex.prefix(60)
-            .filter { $0.frame.minY > 0 && $0.frame.minY < 1000 && $0.label.hasPrefix("@") }
+        // A card's name and handle are one button, "Name, @handle".
+        Array(app.buttons.matching(NSPredicate(format: "label CONTAINS ', @'")).allElementsBoundByIndex.prefix(60)
+            .filter { $0.frame.minY > 0 && $0.frame.minY < 1000 }
             .map { $0.label }.prefix(3))
     }
 
@@ -339,8 +340,8 @@ final class DuoInteractionTests: XCTestCase {
         btn(app, "Delete Post").tap(); sleep(1)
         let confirm = btn(app, "Delete")
         print("[DuoTest] confirm=\(confirm.waitForExistence(timeout: 3))")
-        confirm.tap(); sleep(5)
-        print("[DuoTest] after delete, navBars=\(app.navigationBars.allElementsBoundByIndex.map { $0.identifier })")
+        confirm.tap()
+        XCTAssertTrue(more.firstMatch.waitForNonExistence(timeout: 10), "The deleted post should leave the screen")
     }
 
     /// Inline reply from Home (phone-style: One Column, so Reply opens the box in the feed),
@@ -352,10 +353,14 @@ final class DuoInteractionTests: XCTestCase {
         app.buttons["Following"].firstMatch.tap(); sleep(6)
         let replies = app.buttons.matching(NSPredicate(format: "label == 'Reply'"))
         print("[DuoTest] reply buttons=\(replies.count)")
-        let firstPostText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bsky Dreams test'")).firstMatch
+        let firstPostText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Bsky Dreams test \(stamp)")).firstMatch
         print("[DuoTest] test post visible=\(firstPostText.waitForExistence(timeout: 5))")
         guard firstPostText.exists else { XCTFail("Test post not at top"); return }
-        replies.firstMatch.tap(); sleep(2)
+        // The Reply button of that post: the first one below its text.
+        let textBottom = firstPostText.frame.maxY
+        guard let reply = replies.allElementsBoundByIndex.filter({ $0.frame.minY >= textBottom })
+            .min(by: { $0.frame.minY < $1.frame.minY }) else { XCTFail("No reply button under the test post"); return }
+        reply.tap(); sleep(2)
         let field = app.textFields.firstMatch
         print("[DuoTest] inline field=\(field.waitForExistence(timeout: 4))")
         field.tap(); field.typeText("Bsky Dreams test \(stamp): an inline reply from Home.")

@@ -329,7 +329,7 @@
         <h3>Preferences, saved searches, and seen posts</h3>
         <ul>
             <li><strong>On your device:</strong> the web app uses <code>localStorage</code>, and the iOS app uses on-device storage (SwiftData).</li>
-            <li><strong>Between your devices:</strong> while you are signed in, preferences and seen-post history are also written to your own Bluesky repository, in the collections <code>app.bsky-dreams.prefs</code> and <code>app.bsky-dreams.seen</code>. That data sits on Bluesky's infrastructure in your repository. Records in a repository are public: anyone who knows your handle can read them, without signing in. This includes which posts you have seen, your saved searches, and your filter words.</li>
+            <li><strong>Between your devices:</strong> while you are signed in, preferences and seen-post history are also written to your own Bluesky repository, in the collections <code>app.bsky-dreams.prefs</code> and <code>app.bsky-dreams.seen</code>. The iPhone app writes preferences only if you turn on "Sync Channels and Filters Publicly" in Settings. That data sits on Bluesky's infrastructure in your repository. Records in a repository are public: anyone who knows your handle can read them, without signing in. This includes which posts you have seen, your saved searches, and your filter words.</li>
         </ul>
 
         <h3>What we do not collect</h3>

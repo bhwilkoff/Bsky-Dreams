@@ -38,7 +38,7 @@ struct LoginView: View {
                     Text("SIGN IN")
                         .font(.syne(18, weight: .heavy))
                         .tracking(3)
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.nbOnAccent)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -95,21 +95,22 @@ struct LoginView: View {
                             HStack {
                                 if auth.isLoading {
                                     ProgressView()
-                                        .tint(.white)
+                                        .tint(Color.nbOnAccent)
                                         .scaleEffect(0.8)
                                 }
                                 Text(auth.isLoading ? "SIGNING IN..." : "SIGN IN")
                                     .font(.syne(15, weight: .heavy))
                                     .tracking(2)
-                                    .foregroundStyle(Color.white)
+                                    .foregroundStyle(signInReady ? Color.nbOnAccent : Color.nbTextSecondary)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(Color.nbAccent)
+                            .background(signInReady ? Color.nbAccent : Color.nbBorder.opacity(0.6))
                             .nbBorder()
                             .nbShadow(size: 4)
                         }
-                        .disabled(handle.isEmpty || appPassword.isEmpty || auth.isLoading)
+                        .buttonStyle(.plain)   // the system would dim the pair again
+                        .disabled(!signInReady || auth.isLoading)
                         .offset(x: -2, y: -2)
                     }
                     .padding(20)
@@ -124,6 +125,8 @@ struct LoginView: View {
             }
         }
     }
+
+    private var signInReady: Bool { !handle.isEmpty && !appPassword.isEmpty }
 
     private func signIn() {
         guard !handle.isEmpty, !appPassword.isEmpty else { return }

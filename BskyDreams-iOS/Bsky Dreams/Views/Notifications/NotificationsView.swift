@@ -92,7 +92,6 @@ struct NotificationsView: View {
                                 NBUnreadMark().padding(.top, 20).padding(.leading, 3)
                             }
                         }
-                        .accessibilityValue(group.primary.isRead ? "" : "Unread")
                         .onAppear {
                             if group.id == groups.last?.id {
                                 Task { await loadMore() }
@@ -288,17 +287,27 @@ struct NotificationGroupRowView: View {
             }
 
             Spacer()
-
-            if !notification.isRead {
-                Circle()
-                    .fill(Color.nbAccent)
-                    .frame(width: 8, height: 8)
-                    .padding(.top, 4)
-            }
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onTapGesture { navigate() }
+        // One element: a button that opens the post, with the profile as a named action.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenLabel)
+        .accessibilityValue(notification.isRead ? "" : "Unread")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { navigate() }
+        .accessibilityAction(named: "View \(notification.author.name)'s profile") {
+            store.openProfile(notification.author.did, column: navColumn)
+        }
+    }
+
+    private var spokenLabel: String {
+        let others = group.isGrouped ? " and \(group.notifications.count - 1) others" : ""
+        let text = group.subjectText ?? notification.record?.text ?? ""
+        return ["\(notification.author.name)\(others) \(notification.reason.displayName)",
+                text, ATDate.relative(notification.indexedAt)]
+            .filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     @ViewBuilder

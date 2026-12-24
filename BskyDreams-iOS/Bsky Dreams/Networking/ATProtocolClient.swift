@@ -10,12 +10,23 @@ final class ATProtocolClient {
     let chatBaseURL = URL(string: "https://api.bsky.chat/xrpc/")!
 
     private var authManager: AuthManager?
+    private(set) var likes = ToggleLedger()
+    private(set) var reposts = ToggleLedger()
     private let session: URLSession
 
     private init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
         session = URLSession(configuration: config)
+    }
+
+    /// Forget everything tied to the signed-in account.
+    func resetAccountState() {
+        cachedPdsDid = nil
+        subscribedLabelers = []
+        // New ledgers, so a write still in flight finishes into the old one.
+        likes = ToggleLedger()
+        reposts = ToggleLedger()
     }
 
     func configure(authManager: AuthManager) {
@@ -106,13 +117,13 @@ final class ATProtocolClient {
 
     /// Cached PDS DID for the current session (e.g. "did:web:porcini.us-east.host.bsky.network").
     /// Resolved once from the PLC directory and reused for the session lifetime.
-    private var cachedPdsDid: String? = nil
+    private var cachedPdsDid: (user: String, pds: String)? = nil
 
     /// Resolve the user's PDS DID by fetching their DID document from the PLC directory.
     /// video.bsky.app requires a service-scoped JWT whose audience is the user's PDS DID,
     /// not did:web:video.bsky.app.
     private func resolvePdsDid(userDid: String) async throws -> String {
-        if let cached = cachedPdsDid { return cached }
+        if let cached = cachedPdsDid, cached.user == userDid { return cached.pds }
         struct DidDoc: Decodable {
             struct Service: Decodable {
                 let id: String
@@ -131,7 +142,7 @@ final class ATProtocolClient {
             throw APIError.serverError(0, "No PDS service in DID document")
         }
         let pdsDid = "did:web:\(host)"
-        cachedPdsDid = pdsDid
+        cachedPdsDid = (userDid, pdsDid)
         print("[VideoUpload] Resolved PDS DID: \(pdsDid)")
         return pdsDid
     }
@@ -227,32 +238,44 @@ final class ATProtocolClient {
     private static let seenCollection = "app.bsky-dreams.seen"
     private static let seenRkey = "recent"
 
-    /// Fetch the seen-posts record from the user's AT Protocol repo.
-    /// Returns the list of URIs, or an empty array if the record doesn't exist yet.
-    func getSeenRecord(repo: String) async throws -> [String] {
-        struct SeenRecordResponse: Codable {
-            let value: SeenRecordValue
-            struct SeenRecordValue: Codable {
+    /// The seen-posts record. It holds `uris` with a parallel `times` (ms); records
+    /// written before `times` count from `syncedAt`. Throws when the read fails, so a
+    /// caller never mistakes a failure for an empty history.
+    func getSeenRecord(repo: String) async throws -> [SeenEntry] {
+        struct SeenRecordResponse: Decodable {
+            let value: Value
+            struct Value: Decodable {
                 let uris: [String]
+                let times: [Double]?
+                let syncedAt: Double?
             }
         }
-        let result: SeenRecordResponse = try await get(
-            "com.atproto.repo.getRecord",
-            params: [
-                "repo": repo,
-                "collection": ATProtocolClient.seenCollection,
-                "rkey": ATProtocolClient.seenRkey
-            ]
-        )
-        return result.value.uris
+        do {
+            let result: SeenRecordResponse = try await get(
+                "com.atproto.repo.getRecord",
+                params: [
+                    "repo": repo,
+                    "collection": ATProtocolClient.seenCollection,
+                    "rkey": ATProtocolClient.seenRkey
+                ]
+            )
+            let value = result.value
+            return value.uris.enumerated().map { i, uri in
+                let ms = value.times.flatMap { i < $0.count ? $0[i] : nil } ?? value.syncedAt ?? 0
+                return SeenEntry(uri: uri, at: Date(timeIntervalSince1970: ms / 1000))
+            }
+        } catch APIError.serverError(400, let detail) where detail.hasPrefix("RecordNotFound") {
+            return []
+        }
     }
 
     /// Write (upsert) the seen-posts record to the user's AT Protocol repo.
-    func putSeenRecord(repo: String, uris: [String]) async throws {
+    func putSeenRecord(repo: String, entries: [SeenEntry]) async throws {
         let record: [String: Any] = [
             "$type": ATProtocolClient.seenCollection,
-            "uris": uris,
-            "syncedAt": Date().timeIntervalSince1970 * 1000
+            "uris": entries.map(\.uri),
+            "times": entries.map { Int($0.at.timeIntervalSince1970 * 1000) },
+            "syncedAt": Int(Date().timeIntervalSince1970 * 1000)
         ]
         let body: [String: Any] = [
             "repo": repo,
@@ -261,6 +284,29 @@ final class ATProtocolClient {
             "record": record
         ]
         try await postDictVoid("com.atproto.repo.putRecord", body: body)
+    }
+
+    // MARK: - Preferences Sync (app.bsky-dreams.prefs)
+
+    /// The record as the website wrote it, unknown fields included. Nil when there is
+    /// none; throws when the read fails.
+    func getPrefsRecord(repo: String) async throws -> [String: Any]? {
+        struct Response: Decodable { let value: [String: JSONValue] }
+        do {
+            let result: Response = try await get(
+                "com.atproto.repo.getRecord",
+                params: ["repo": repo, "collection": "app.bsky-dreams.prefs", "rkey": "self"]
+            )
+            return result.value.mapValues(\.any)
+        } catch APIError.serverError(400, let detail) where detail.hasPrefix("RecordNotFound") {
+            return nil
+        }
+    }
+
+    func putPrefsRecord(repo: String, record: [String: Any]) async throws {
+        try await postDictVoid("com.atproto.repo.putRecord", body: [
+            "repo": repo, "collection": "app.bsky-dreams.prefs", "rkey": "self", "record": record
+        ])
     }
 
     // MARK: - Private
@@ -387,6 +433,35 @@ struct VideoJobStatus: Codable {
 }
 
 struct EmptyResponse: Codable {}
+
+/// Any JSON value, for records whose unknown fields must survive a rewrite.
+enum JSONValue: Decodable {
+    case null, bool(Bool), int(Int), double(Double), string(String)
+    case array([JSONValue]), object([String: JSONValue])
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let v = try? c.decode(Bool.self) { self = .bool(v) }
+        else if let v = try? c.decode(Int.self) { self = .int(v) }
+        else if let v = try? c.decode(Double.self) { self = .double(v) }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else if let v = try? c.decode([JSONValue].self) { self = .array(v) }
+        else { self = .object(try c.decode([String: JSONValue].self)) }
+    }
+
+    var any: Any {
+        switch self {
+        case .null: NSNull()
+        case .bool(let v): v
+        case .int(let v): v
+        case .double(let v): v
+        case .string(let v): v
+        case .array(let v): v.map(\.any)
+        case .object(let v): v.mapValues(\.any)
+        }
+    }
+}
 
 struct CreateRecordResponse: Codable {
     let uri: String

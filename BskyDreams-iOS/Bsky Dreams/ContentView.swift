@@ -5,6 +5,7 @@ import UserNotifications
 struct RootView: View {
     @Environment(AuthManager.self) private var auth
     @Environment(AppStore.self) private var store
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         Group {
@@ -14,10 +15,53 @@ struct RootView: View {
                 LoginView()
             }
         }
+        .onChange(of: auth.session?.did, initial: true) { old, new in accountChanged(from: old, to: new) }
         #if DEBUG
         .task { await DebugLaunchDoors.apply(auth: auth, store: store) }
         .modifier(DebugTypeSizeOverride())
         #endif
+    }
+
+    private func accountChanged(from old: String?, to new: String?) {
+        if let old, old != new {
+            store.resetForAccountChange()
+            ATProtocolClient.shared.resetAccountState()
+            ViewMemory.shared.clear()
+            StreamSession.shared.resetForAccountChange()
+        }
+        guard let new else { return }
+        let defaults = UserDefaults.standard
+        let last = defaults.string(forKey: "last_account_did")
+        defaults.set(new, forKey: "last_account_did")
+        if let last, last != new {
+            store.failedPost = nil
+            switchStoredData(from: last, to: new)
+        }
+    }
+
+    /// A different account signed in. Seen history is a cache of that account's cloud
+    /// record, so it goes. Saved channels and posts exist only here: they are set
+    /// aside under their owner and come back when that account does.
+    private func switchStoredData(from old: String, to new: String) {
+        let defaults = UserDefaults.standard
+        try? modelContext.delete(model: SeenPost.self)
+        let channels = (try? modelContext.fetch(FetchDescriptor<SavedSearch>())) ?? []
+        // The id goes too, so the next sync knows these are the same channels.
+        defaults.set(channels.map { [$0.name, $0.query, $0.channelType, $0.id] }, forKey: "saved_channels.\(old)")
+        channels.forEach { modelContext.delete($0) }
+        for row in defaults.array(forKey: "saved_channels.\(new)") as? [[String]] ?? [] where row.count >= 3 {
+            modelContext.insert(SavedSearch(id: row.count > 3 ? row[3] : UUID().uuidString,
+                                            name: row[0], query: row[1], channelType: row[2]))
+        }
+        defaults.removeObject(forKey: "saved_channels.\(new)")
+        // One person's filters must not reach another's record.
+        let keys = [PrefKeys.hideAdult, PrefKeys.categories, PrefKeys.keywords]
+        defaults.set(defaults.dictionaryRepresentation().filter { keys.contains($0.key) }, forKey: "saved_prefs.\(old)")
+        let restored = defaults.dictionary(forKey: "saved_prefs.\(new)") ?? [:]
+        keys.forEach { defaults.set(restored[$0], forKey: $0) }
+        defaults.removeObject(forKey: "saved_prefs.\(new)")
+        try? modelContext.save()
+        SavedPosts.shared.switchAccount(from: old, to: new)
     }
 }
 
@@ -35,6 +79,10 @@ struct MainAppView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Query private var seenPosts: [SeenPost]
+    @Query private var savedSearches: [SavedSearch]
+    @AppStorage(PrefKeys.hideAdult) private var hideAdult = true
+    @AppStorage(PrefKeys.categories) private var filterCategories = ""
+    @AppStorage(PrefKeys.keywords) private var filterKeywords = ""
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -131,6 +179,11 @@ struct MainAppView: View {
             await fetchCurrentUserAvatar()
             // Merge cloud seen-posts into local SwiftData on every login/cold start
             await mergeSeenFromCloud()
+            await syncPrefs()
+        }
+        // Anything saved, renamed, deleted, or filtered here goes to the website.
+        .onChange(of: syncedState) { _, _ in
+            if let did = auth.session?.did { PrefsSync.shared.schedule(did: did, context: modelContext) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             Task { await auth.refreshIfNeeded() }
@@ -139,6 +192,7 @@ struct MainAppView: View {
             Task { await refreshBadges() }
             // Re-merge cloud seen posts on every foreground (catches cross-device syncs)
             Task { await mergeSeenFromCloud() }
+            Task { await syncPrefs() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .bskyNotificationTapped)) { notification in
             let navType = notification.userInfo?["nav_type"] as? String
@@ -157,10 +211,10 @@ struct MainAppView: View {
             } else if phase == .background {
                 // Flush seen-posts to cloud immediately when app goes to background
                 if let did = auth.session?.did {
-                    let cutoff = Date().addingTimeInterval(-seenMaxAge)
-                    let recentURIs = seenPosts.filter { $0.seenAt >= cutoff }.map { $0.uri }
-                    Task { await store.saveSeenToCloud(uris: recentURIs, did: did) }
+                    let entries = seenPosts.map { SeenEntry(uri: $0.uri, at: $0.seenAt) }
+                    Task { await store.saveSeenToCloud(entries: entries, did: did) }
                 }
+                Task { await syncPrefs() }
                 // Immediately check and deliver any pending notifications before the app
                 // suspends — this reduces latency compared to waiting for the next
                 // BGAppRefreshTask (which iOS can delay significantly past the 15-min minimum).
@@ -218,18 +272,29 @@ struct MainAppView: View {
         }
     }
 
+    private var syncedState: [String] {
+        savedSearches.map { "\($0.id)\n\($0.name)\n\($0.query)" }.sorted()
+            + [String(hideAdult), filterCategories, filterKeywords]
+    }
+
+    private func syncPrefs() async {
+        guard let did = auth.session?.did else { return }
+        await PrefsSync.shared.sync(did: did, context: modelContext)
+    }
+
     /// Fetch the seen-posts record from the AT Protocol repo and insert any
     /// URIs that aren't already in local SwiftData. Cloud wins on merge
     /// (union strategy — never removes local records).
     private func mergeSeenFromCloud() async {
         guard let did = auth.session?.did else { return }
-        let cloudURIs = await store.loadSeenFromCloud(did: did)
-        guard !cloudURIs.isEmpty else { return }
+        let cloud = await store.loadSeenFromCloud(did: did)
+        // The account may have changed while the record was loading.
+        guard !cloud.isEmpty, did == auth.session?.did else { return }
         let existingURIs = Set(seenPosts.map { $0.uri })
         let cutoff = Date().addingTimeInterval(-seenMaxAge)
         var added = 0
-        for uri in cloudURIs where !existingURIs.contains(uri) {
-            modelContext.insert(SeenPost(uri: uri))
+        for entry in cloud where entry.at >= cutoff && !existingURIs.contains(entry.uri) {
+            modelContext.insert(SeenPost(uri: entry.uri, seenAt: entry.at))
             added += 1
         }
         // Prune local entries beyond 7-day window
@@ -686,6 +751,10 @@ struct SettingsView: View {
     @State private var cacheCleared = false
     @State private var hints = HintsManager.shared
     @AppStorage("reading_typeface") private var readingTypeface = "serif"
+    @AppStorage(PrefKeys.categories) private var filterCategories = ""
+    @AppStorage(PrefKeys.keywords) private var filterKeywords = ""
+    @State private var keywordDraft = ""
+    @State private var sharesPrefs = false
 
     private var prefs: CachedPreferences? { cachedPrefs.first }
 
@@ -735,6 +804,38 @@ struct SettingsView: View {
                 Text("Reading")
             } footer: {
                 Text("Editorial is New York, a serif made for long reading. Modern is San Francisco.")
+            }
+
+            Section {
+                ForEach(FeedFilterRules.categories, id: \.id) { category in
+                    Toggle(category.label, isOn: categoryBinding(category.id))
+                }
+                TextField("Other words, such as crypto, nft", text: $keywordDraft)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("Also hide posts containing")
+                    .onChange(of: keywordDraft) { _, draft in
+                        filterKeywords = FeedFilterRules.list(draft).joined(separator: ",")
+                    }
+                    .onChange(of: filterKeywords, initial: true) { _, stored in
+                        // A change from the website; typing already matches.
+                        if FeedFilterRules.list(keywordDraft) != FeedFilterRules.list(stored) {
+                            keywordDraft = FeedFilterRules.list(stored).joined(separator: ", ")
+                        }
+                    }
+            } header: {
+                Text("Hide From Home")
+            } footer: {
+                Text("Matches words, so it can miss.")
+            }
+
+            Section {
+                Toggle("Sync Channels and Filters Publicly", isOn: Binding(
+                    get: { sharesPrefs },
+                    set: { setSharesPrefs($0) }))
+            }
+            .onAppear {
+                sharesPrefs = PrefsShare.isOn(auth.session?.did ?? "", in: .standard)
             }
 
             Section("Data & History") {
@@ -872,6 +973,27 @@ struct SettingsView: View {
         }
     }
 
+    private func setSharesPrefs(_ on: Bool) {
+        guard let did = auth.session?.did else { return }
+        PrefsShare.set(on, did: did, in: .standard)
+        sharesPrefs = on
+        if on {
+            Task { await PrefsSync.shared.sync(did: did, context: modelContext) }
+        } else {
+            PrefsSync.shared.reset()
+        }
+    }
+
+    private func categoryBinding(_ id: String) -> Binding<Bool> {
+        Binding(
+            get: { FeedFilterRules.list(filterCategories).contains(id) },
+            set: { on in
+                var chosen = Set(FeedFilterRules.list(filterCategories))
+                if on { chosen.insert(id) } else { chosen.remove(id) }
+                filterCategories = chosen.sorted().joined(separator: ",")
+            })
+    }
+
     private func clearSeenPosts() {
         for post in seenPosts { modelContext.delete(post) }
         if let did = auth.session?.did { Task { await store.clearSeenInCloud(did: did) } }
@@ -920,7 +1042,7 @@ nonisolated struct FoldGeometry: Equatable, Sendable {
     var foldY: ClosedRange<CGFloat>? = nil   // a fold running across (rotated / tabletop)
 
     init() {}
-    @MainActor init(proxy: GeometryProxy) {
+    init(proxy: GeometryProxy) {
         isTall = proxy.size.height > proxy.size.width
         if #available(iOS 27.1, *) {
             for region in proxy.reservedRegions(kind: .division) where region.isActive {

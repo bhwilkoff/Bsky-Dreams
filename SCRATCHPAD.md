@@ -33,7 +33,10 @@ the same `times` beside `uris` from version 1.52 (#147).
 | Profile view (feed, follow/unfollow, report) | ✅ | ✅ | |
 | Profile interaction graph (frequent conversations) | ✅ | ⏳ | |
 | Search (posts + actors, advanced filters) | ✅ | ✅ | |
-| Search: saved channels | ✅ | ✅ | |
+| Search: saved channels | ✅ | ✅ | Synced through `app.bsky-dreams.prefs` |
+| Feed content filters (categories + keywords) | ✅ | ✅ | Web: Filters panel on Home; iOS: Settings, "Hide From Home"; synced |
+| Preferences sync between devices | ✅ | ✅ | Saved channels, search's hide-adult choice, feed filters; iOS: off until turned on in Settings (public record) |
+| Reader: read articles remembered, mark read / mark all read | ✅ | ✅ | Kept on the device (web: browser) per account |
 | Search: channel rename/delete | ✅ | ✅ | |
 | Notifications (type-coded, unread badge) | ✅ | ✅ | |
 | Notification tap → navigate to relevant post/profile | ✅ | ✅ | |
@@ -115,6 +118,12 @@ the same `times` beside `uris` from version 1.52 (#147).
 
 ## iOS App Status
 
+**Audit fixes (2026-12-23):** quote with media, account change, like and repost
+state, shared-photo size, chat paging and dates, opened videos, double posting,
+seen-sync `times`, VoiceOver, Dynamic Type on the Timeline, and Swift warnings.
+Not yet seen on a device. **Open:** the Stream store screenshot needs retaking;
+CI compiles the UI tests but runs none, and there is no unit test target.
+
 **All primary views implemented.** App is live on the App Store (v1.26).
 
 **2026-11-16: 1.50 (58) submitted for App Review (57 pulled from the queue to add the GIF fix) (auto-release on approval) — the redesign release** (Stream rebuilt as a screen saver, One Column, Design Language 2 → Editorial Native → magazine typography, Saved, Stream from anywhere, Constellation rebuilt on SwiftUI gestures, every string in Ben's voice; iOS-DESIGN §10.5, §11–§13). 1.49 (56) is live.
@@ -170,8 +179,8 @@ App Store: https://apps.apple.com/us/app/bsky-dreams/id6760909675
 - **iPhone Duo — verify on device (history)** (build 51 verified the open-Duo sidebar on device 2026-11-10; build 52 adds the collapsible sidebar + two columns; 53 formatting; 54 side-strip rail (withdrawn); 55 native shell — system TabView/sidebar/nav bars + ArrangementView; `xcode-27` runner, iOS 27.2 SDK): portrait split lands on the fold; pane continuity on close; Stream on the inner display; edge strip vs `NBNavBar`/`FeedNavBar` on the closed Duo; then consider `ArrangementView`/`ReservedRegion`, tabletop TV/Stream, Duo screenshots (required April 2027), second window (needs per-scene state)
 
 - **Profile interaction graph**: port from web (fetch author feed, tally reply targets, show top 6 chips)
-- **Reader read-state persistence**: persist `readURLs` to SwiftData so articles stay dimmed across sessions
-- **Cross-device channel/prefs sync**: read/write `app.bsky-dreams.prefs` via AT Protocol repo
+- ~~Reader read-state persistence~~ DONE (1.52): `ReadArticles`, in UserDefaults per account
+- ~~Cross-device channel/prefs sync~~ DONE (1.52): `PrefsSync`; not yet seen on a device
 - ~~Scroll position on back navigation~~ DONE 2026-11-28 (§1.8)
 
 ### Done in the 2026-06-17 world-class polish update (was here)
@@ -194,8 +203,6 @@ App Store: https://apps.apple.com/us/app/bsky-dreams/id6760909675
 3. ~~Klipy not yet on Bluesky animated-GIF allowlist (issue #9728)~~ **RESOLVED 2026-06-17**: Klipy is now Bluesky's official GIF provider; GIFs render animated when the embed matches Bluesky's parser (`static.klipy.com/ii/…?hh=&ww=&mp4=&webm=` + `ALT:` description + thumb blob). Implemented on both platforms.
 
 ### iOS
-1. Reader `readURLs` (`@State`) is separate from SwiftData `SeenPost` — needs reconciliation for persistent read-state display
-2. `app.bsky-dreams.prefs` sync not yet wired — iOS uses SwiftData `CachedPreferences` only
 4. ~~Notifications badge undercount~~ FIXED 2026-10-08: `getUnreadCount` + DM unread sum
 5. Block: unblock works from Profile (2026-10-08); still none from a post card
 

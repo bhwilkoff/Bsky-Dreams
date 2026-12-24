@@ -1224,6 +1224,10 @@ struct YouTubeLinkCardView: View {
         .nbBorder()
         .contentShape(Rectangle())
         .onTapGesture { openYouTube() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("YouTube video: \(card.title.isEmpty ? "untitled" : card.title)")
+        .accessibilityAddTraits(.isLink)
+        .accessibilityAction { openYouTube() }
     }
 
     private func openYouTube() {
@@ -1351,7 +1355,7 @@ struct VideoThumbnailView: View {
                 Color.black
                 MediaBackdrop(url: thumbURL)
                 if isGif, let playlist = video.playlist, let url = URL(string: playlist) {
-                    LoopingVideoView(url: url, poster: thumbURL)
+                    LoopingVideoView(url: url, poster: thumbURL, alt: video.alt ?? "")
                 } else if isPlaying, let player {
                     VideoPlayer(player: player)
                 } else {
@@ -1476,6 +1480,7 @@ struct VideoThumbnailView: View {
 struct LoopingVideoView: View {
     let url: URL
     var poster: URL? = nil
+    var alt = ""
     @State private var paused = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -1491,9 +1496,10 @@ struct LoopingVideoView: View {
         .onTapGesture { paused.toggle(); Haptics.selection() }
         .onAppear { paused = reduceMotion }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Animated GIF")
+        .accessibilityLabel(alt.isEmpty ? "Animated GIF" : "Animated GIF: \(alt)")
         .accessibilityValue(paused ? "Paused" : "Playing")
         .accessibilityAddTraits(.isButton)
+        .accessibilityHint(paused ? "Plays it" : "Pauses it")
     }
 }
 
@@ -1531,60 +1537,6 @@ private struct LoopingPlayerLayerView: UIViewRepresentable {
         v.queue?.pause()
         v.looper?.disableLooping()
         v.playerLayer.player = nil
-    }
-}
-
-// MARK: - Retry-capable Image loader
-
-/// CachedImage wrapper with one automatic retry followed by a manual retry button.
-/// The single auto-retry fires after 1.5 s (not on scroll) to avoid Task stutter.
-/// Backs the single-image feed post — the highest-churn image in the app — so it uses
-/// CachedImage (off-main downsample, URL-bound) per design rule 7.1, not AsyncImage.
-struct RetryAsyncImage: View {
-    let url: URL?
-    var contentMode: ContentMode = .fill
-    /// Longest side in points; a feed image is at most ~screen width.
-    var maxPixelSize: CGFloat = 800
-
-    @State private var retryCount = 0
-    @State private var autoRetried = false
-
-    var body: some View {
-        CachedImage(url: url, maxPixelSize: maxPixelSize) { phase in
-            switch phase {
-            case .success(let image):
-                if contentMode == .fill {
-                    image.resizable().scaledToFill()
-                } else {
-                    image.resizable().scaledToFit()
-                }
-            case .failure:
-                if autoRetried {
-                    // Auto-retry already attempted — show manual button
-                    Color.nbBorder.opacity(0.2)
-                        .overlay(
-                            Button {
-                                retryCount += 1
-                            } label: {
-                                Image(systemName: "arrow.clockwise")
-                                    .foregroundStyle(Color.nbTextTertiary)
-                            }
-                            .accessibilityLabel("Retry loading image")
-                        )
-                } else {
-                    // First failure — auto-retry once after a short delay
-                    Color.nbBorder.opacity(0.15)
-                        .task {
-                            try? await Task.sleep(for: .milliseconds(1500))
-                            autoRetried = true
-                            retryCount += 1
-                        }
-                }
-            case .empty:
-                Color.nbBorder.opacity(0.15)
-            }
-        }
-        .id(retryCount)
     }
 }
 

@@ -8,6 +8,8 @@ struct DMsView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.navColumn) private var navColumn
     @State private var conversations: [Conversation] = []
+    @State private var nextCursor: String? = nil
+    @State private var isLoadingMore = false
     @State private var isLoading = false
     @State private var loadError: String? = nil
     @State private var showNewConvo = false
@@ -49,10 +51,7 @@ struct DMsView: View {
         .task { await loadRequests() }
         .onChange(of: store.pendingDMConvoId) { _, convoId in
             guard navColumn == .primary, let convoId else { return }   // deep links target the primary column
-            store.pendingDMConvoId = nil
-            if let convo = conversations.first(where: { $0.id == convoId }) {
-                store.openChat(convo, column: navColumn)
-            }
+            Task { await openPending(convoId) }
         }
         .sheet(isPresented: $showNewConvo, onDismiss: {
             // Navigate after the sheet is fully dismissed to avoid presentation conflicts
@@ -133,6 +132,9 @@ struct DMsView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .onAppear {
+                    if convo.id == conversations.last?.id { Task { await loadMoreConversations() } }
+                }
                 .listRowBackground(store.detailPane?.id == "chat:\(convo.id)" ? Color.nbAccent.opacity(0.12) : Color.clear)
                 .listRowSeparator(.hidden)
                 // Items in a sequence: the dotted list rule, from where the text starts (§13.9).
@@ -182,17 +184,44 @@ struct DMsView: View {
         do {
             let resp = try await ATProtocolClient.shared.listConversations()
             conversations = resp.convos
-            // If a DM deep-link is pending and the convo is now loaded, open it
-            if navColumn == .primary, let convoId = store.pendingDMConvoId,
-               let convo = conversations.first(where: { $0.id == convoId }) {
-                store.pendingDMConvoId = nil
-                store.openChat(convo, column: navColumn)
+            nextCursor = resp.cursor
+            if navColumn == .primary, let convoId = store.pendingDMConvoId {
+                await openPending(convoId)
             }
         } catch {
             if conversations.isEmpty {
                 Haptics.error()
                 loadError = error.localizedDescription
             }
+        }
+    }
+
+    private func loadMoreConversations() async {
+        guard let cursor = nextCursor, !isLoadingMore else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+        do {
+            let resp = try await ATProtocolClient.shared.listConversations(cursor: cursor)
+            let known = Set(conversations.map(\.id))
+            conversations += resp.convos.filter { !known.contains($0.id) }
+            nextCursor = resp.cursor
+        } catch {
+            actionError = "Couldn't load older chats."
+        }
+    }
+
+    /// Open the chat a notification named, fetching it if it isn't on a loaded page.
+    private func openPending(_ convoId: String) async {
+        store.pendingDMConvoId = nil
+        if let convo = conversations.first(where: { $0.id == convoId }) {
+            store.openChat(convo, column: navColumn)
+            return
+        }
+        do {
+            let resp = try await ATProtocolClient.shared.getConvo(convoId: convoId)
+            store.openChat(resp.convo, column: navColumn)
+        } catch {
+            actionError = "Couldn't open that chat."
         }
     }
 
@@ -605,7 +634,7 @@ struct ChatView: View {
 
     @ViewBuilder
     private func daySeparator(for iso: String) -> some View {
-        if let date = ISO8601DateFormatter().date(from: iso) {
+        if let date = ATDate.parse(iso) {
             Text(dayLabel(for: date))
                 .font(.inter(11, weight: .semibold))
                 .foregroundStyle(Color.nbTextTertiary)
@@ -616,8 +645,8 @@ struct ChatView: View {
 
     private func sameDay(_ a: String?, _ b: String?) -> Bool {
         guard let a, let b,
-              let da = ISO8601DateFormatter().date(from: a),
-              let db = ISO8601DateFormatter().date(from: b)
+              let da = ATDate.parse(a),
+              let db = ATDate.parse(b)
         else { return false }
         return Calendar.current.isDate(da, inSameDayAs: db)
     }
@@ -895,7 +924,7 @@ struct MessageBubbleView: View {
     }
 
     private func timeLabel(_ iso: String) -> String {
-        guard let date = ISO8601DateFormatter().date(from: iso) else { return "" }
+        guard let date = ATDate.parse(iso) else { return "" }
         let fmt = DateFormatter()
         fmt.dateFormat = "HH:mm"
         return fmt.string(from: date)
@@ -1002,21 +1031,24 @@ struct NewConversationView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(selected) { actor in
-                    HStack(spacing: 6) {
-                        AvatarView(url: actor.avatar, size: 22)
-                        Text(actor.name)
-                            .font(.inter(13, weight: .semibold))
-                            .lineLimit(1)
-                        Image(systemName: "xmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Color.nbTextSecondary)
+                    Button { selected.removeAll { $0.did == actor.did } } label: {
+                        HStack(spacing: 6) {
+                            AvatarView(url: actor.avatar, size: 22)
+                            Text(actor.name)
+                                .font(.inter(13, weight: .semibold))
+                                .lineLimit(1)
+                            Image(systemName: "xmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Color.nbTextSecondary)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(Color.nbMessageBubble)
+                        .nbBorder()
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(Color.nbMessageBubble)
-                    .nbBorder()
-                    .contentShape(Rectangle())
-                    .onTapGesture { selected.removeAll { $0.did == actor.did } }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove \(actor.name)")
                 }
             }
             .padding(.vertical, 2)
@@ -1537,21 +1569,24 @@ struct AddPeopleView: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
                                     ForEach(selected) { actor in
-                                        HStack(spacing: 6) {
-                                            AvatarView(url: actor.avatar, size: 22)
-                                            Text(actor.name)
-                                                .font(.inter(13, weight: .semibold))
-                                                .lineLimit(1)
-                                            Image(systemName: "xmark")
-                                                .font(.system(size: 10, weight: .bold))
-                                                .foregroundStyle(Color.nbTextSecondary)
+                                        Button { selected.removeAll { $0.did == actor.did } } label: {
+                                            HStack(spacing: 6) {
+                                                AvatarView(url: actor.avatar, size: 22)
+                                                Text(actor.name)
+                                                    .font(.inter(13, weight: .semibold))
+                                                    .lineLimit(1)
+                                                Image(systemName: "xmark")
+                                                    .font(.system(size: 10, weight: .bold))
+                                                    .foregroundStyle(Color.nbTextSecondary)
+                                            }
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 5)
+                                            .background(Color.nbMessageBubble)
+                                            .nbBorder()
+                                            .contentShape(Rectangle())
                                         }
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 5)
-                                        .background(Color.nbMessageBubble)
-                                        .nbBorder()
-                                        .contentShape(Rectangle())
-                                        .onTapGesture { selected.removeAll { $0.did == actor.did } }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel("Remove \(actor.name)")
                                     }
                                 }
                                 .padding(.vertical, 2)

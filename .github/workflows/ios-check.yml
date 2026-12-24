@@ -4,10 +4,23 @@ name: iOS check
 # It does NOT run the UI tests: they need a device signed in to a real account,
 # and several of them post to it. Run those by hand on a test device.
 
+# Only Apple changes boot a Mac.
 on:
   pull_request:
+    paths:
+      - 'BskyDreams-iOS/**'
+      - 'BskyDreams.xcworkspace/**'
+      - '.github/workflows/ios-check.yml'
+      - 'tools/test_ios_sync.py'
+      - 'js/filter-words.json'
   push:
     branches: [main]
+    paths:
+      - 'BskyDreams-iOS/**'
+      - 'BskyDreams.xcworkspace/**'
+      - '.github/workflows/ios-check.yml'
+      - 'tools/test_ios_sync.py'
+      - 'js/filter-words.json'
 
 # Main runs do not share a group: a merge that skips the Mac must not cancel a direct push's build.
 concurrency:
@@ -20,6 +33,14 @@ permissions:
   pull-requests: read    # once per change: which pull request made a main commit
 
 jobs:
+  # Preference sync, Reader history, and feed filters: compiled and run, no Mac needed.
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/test_ios_sync.py
+
   once:
     uses: bhwilkoff/UniversalAppTemplate/.github/workflows/reusable-apple-once.yml@main
 
@@ -49,4 +70,9 @@ jobs:
             -project "BskyDreams-iOS/Bsky Dreams/Bsky Dreams.xcodeproj" \
             -scheme BskyDreamsScreenshots \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO
+
+      # Home's category filters read this file from the app; without it they hide nothing.
+      - name: The filter word lists are in the app
+        run: find build/dd -path '*Bsky Dreams.app/filter-words.json' | grep -q .
