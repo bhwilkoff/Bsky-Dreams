@@ -195,7 +195,7 @@ App Store: https://apps.apple.com/us/app/bsky-dreams/id6760909675
 3. ~~Klipy not yet on Bluesky animated-GIF allowlist (issue #9728)~~ **RESOLVED 2026-06-17**: Klipy is now Bluesky's official GIF provider; GIFs render animated when the embed matches Bluesky's parser (`static.klipy.com/ii/…?hh=&ww=&mp4=&webm=` + `ALT:` description + thumb blob). Implemented on both platforms.
 
 ### iOS
-1. The website writes `app.bsky-dreams.prefs` without reading it first, so a tab left open since before a phone change can overwrite it (the phone then follows)
+1. Until the website reads `app.bsky-dreams.prefs` before writing it (#151), a tab left open since before a phone change can overwrite it (the phone then follows)
 4. ~~Notifications badge undercount~~ FIXED 2026-10-08: `getUnreadCount` + DM unread sum
 5. Block: unblock works from Profile (2026-10-08); still none from a post card
 

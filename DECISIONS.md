@@ -1417,24 +1417,6 @@ change (no version bump here).
 
 ---
 
-## [iOS] What shipped is merged into main
-*2026-12-21*
-
-1.51 (59) went to the App Store from the side branch `claude/peaceful-heisenberg-ut9ubw`, and
-`main` stayed at 1.50 (58) for three weeks while the 2026-12-18 contact changes landed on top of
-it. The branch is now merged into `main` by pull request. The only conflict was this file: both
-sides appended entries at the end, and both are kept, in date order. `ContentView.swift` merged
-cleanly with the bskydreams.com Settings links intact. No web file changed.
-
-**Why:** a release built from a branch that never merges leaves `main` describing an app nobody
-has, and the next release cut from `main` would quietly roll back what people already use.
-
-**How to apply:** build every store release from `main`, or merge its branch into `main` the same
-day it is submitted. Before cutting a release, check `git branch -r --no-merged origin/main` and
-that `AppVersion.xcconfig` on `main` matches the live version.
-
----
-
 ## [iOS] Preferences merge three ways with the website's record
 *2026-12-23*
 
@@ -1452,3 +1434,21 @@ phone that works offline it would undo a deletion or drop a channel saved before
 **How to apply:** a new synced preference goes into `SyncedPrefs`, `PrefsMerge`, and
 `tools/test_ios_sync.py`, and keeps the website's field name. Keep the code between the
 `sync-core` marks plain Foundation so CI can run it.
+
+---
+
+## [iOS] What shipped is merged into main
+*2026-12-21*
+
+1.51 (59) went to the App Store from the side branch `claude/peaceful-heisenberg-ut9ubw`, and
+`main` stayed at 1.50 (58) for three weeks while the 2026-12-18 contact changes landed on top of
+it. The branch is now merged into `main` by pull request. The only conflict was this file: both
+sides appended entries at the end, and both are kept, in date order. `ContentView.swift` merged
+cleanly with the bskydreams.com Settings links intact. No web file changed.
+
+**Why:** a release built from a branch that never merges leaves `main` describing an app nobody
+has, and the next release cut from `main` would quietly roll back what people already use.
+
+**How to apply:** build every store release from `main`, or merge its branch into `main` the same
+day it is submitted. Before cutting a release, check `git branch -r --no-merged origin/main` and
+that `AppVersion.xcconfig` on `main` matches the live version.
