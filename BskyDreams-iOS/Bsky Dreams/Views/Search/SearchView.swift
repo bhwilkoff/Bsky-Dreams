@@ -27,6 +27,9 @@ struct SearchView: View {
     @State private var showSaveChannelAlert = false
     @State private var newChannelName = ""
     @State private var errorMessage: String?
+    /// The search that last ran, and its task: a newer choice replaces it.
+    @State private var searched: SearchState.Request?
+    @State private var searchTask: Task<Void, Never>?
 
 
     // Advanced filters
@@ -164,7 +167,11 @@ struct SearchView: View {
                     .submitLabel(.search)
                     .onSubmit { performSearch() }
                 if !query.isEmpty {
-                    Button { query = ""; posts = []; actors = [] } label: {
+                    Button {
+                        searchTask?.cancel()
+                        query = ""; posts = []; actors = []; cursor = nil
+                        searched = nil; isLoading = false; errorMessage = nil
+                    } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(Color.nbTextTertiary)
                     }
@@ -253,28 +260,30 @@ struct SearchView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
 
-                // Loading state (initial)
-                if isLoading && posts.isEmpty && actors.isEmpty {
+                switch SearchState.of(query: query, searched: searched, isLoading: isLoading,
+                                      hasResults: !posts.isEmpty || !actors.isEmpty,
+                                      hasError: errorMessage != nil) {
+                case .loading:
                     ProgressView("Searching...")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 40)
-                } else if posts.isEmpty && actors.isEmpty {
-                    if query.isEmpty {
-                        NBEmptyState(
-                            icon: "magnifyingglass",
-                            title: "Search Bluesky",
-                            message: "Find posts and folks from all over Bluesky."
-                        )
-                        .padding(.top, 40)
-                    } else {
-                        NBEmptyState(
-                            icon: "magnifyingglass",
-                            title: "Nothing turned up",
-                            message: "No \(mode == .posts ? "posts" : "people") found for \u{201C}\(query)\u{201D}."
-                        )
-                        .padding(.top, 40)
-                    }
-                } else {
+                case .prompt:
+                    NBEmptyState(
+                        icon: "magnifyingglass",
+                        title: "Search Bluesky",
+                        message: "Find posts and folks from all over Bluesky."
+                    )
+                    .padding(.top, 40)
+                case .nothing:
+                    NBEmptyState(
+                        icon: "magnifyingglass",
+                        title: "Nothing turned up",
+                        message: "No \(mode == .posts ? "posts" : "people") found for \u{201C}\(query)\u{201D}."
+                    )
+                    .padding(.top, 40)
+                case .failed:
+                    EmptyView()   // the banner above says what happened and offers Retry
+                case .results:
                     // Results
                     if mode == .posts {
                         ForEach(visiblePosts) { post in
@@ -370,8 +379,8 @@ struct SearchView: View {
     }
 
     private func saveSnapshot() {
-        guard !query.isEmpty, !posts.isEmpty || !actors.isEmpty else { return }
-        ViewMemory.shared.save(Snapshot(query: query, mode: mode, sort: sort, posts: posts,
+        guard let searched, !posts.isEmpty || !actors.isEmpty else { return }
+        ViewMemory.shared.save(Snapshot(query: searched.query, mode: mode, sort: sort, posts: posts,
                                         actors: actors, cursor: cursor), for: memoryKey)
     }
 
@@ -379,37 +388,46 @@ struct SearchView: View {
         guard let snap = ViewMemory.shared.restore(Snapshot.self, for: memoryKey),
               !snap.posts.isEmpty || !snap.actors.isEmpty else { return false }
         query = snap.query; mode = snap.mode; sort = snap.sort
+        searched = SearchState.Request(query: snap.query, mode: snap.mode.rawValue, sort: snap.sort)
         posts = snap.posts; actors = snap.actors; cursor = snap.cursor
         return true
     }
 
     private func performSearch() {
         guard !query.isEmpty else { return }
+        searchTask?.cancel()
         posts = []
         actors = []
         cursor = nil
-        Task { await doSearch() }
+        errorMessage = nil
+        let request = SearchState.Request(query: query, mode: mode.rawValue, sort: sort)
+        searched = request
+        isLoading = true
+        searchTask = Task { await fetch(request, after: nil) }
     }
 
-    private func searchMore() async { await doSearch(loadMore: true) }
-
-    private func doSearch(loadMore: Bool = false) async {
-        guard !isLoading else { return }
+    private func searchMore() async {
+        guard !isLoading, let cursor, let request = searched else { return }
         isLoading = true
-        defer { isLoading = false }
-        let cleanQuery = query.hasPrefix("@") ? String(query.dropFirst()) : query
+        searchTask = Task { await fetch(request, after: cursor) }
+    }
+
+    /// Results count only while their query, mode, and sort are still the chosen ones.
+    private func fetch(_ request: SearchState.Request, after: String?) async {
+        let cleanQuery = request.query.hasPrefix("@") ? String(request.query.dropFirst()) : request.query
         let cleanAuthor = filterAuthor.hasPrefix("@") ? String(filterAuthor.dropFirst()) : filterAuthor
+        func current() -> Bool { !Task.isCancelled && searched == request }
         do {
-            let fetchCursor = loadMore ? cursor : nil
-            if mode == .posts {
+            if request.mode == AppStore.SearchMode.posts.rawValue {
                 let result = try await ATProtocolClient.shared.searchPosts(
-                    q: cleanQuery, sort: sort, cursor: fetchCursor,
+                    q: cleanQuery, sort: request.sort, cursor: after,
                     author: cleanAuthor.isEmpty ? nil : cleanAuthor,
                     since: filterSince.isEmpty ? nil : filterSince,
                     until: filterUntil.isEmpty ? nil : filterUntil,
                     lang: filterLang.isEmpty ? nil : filterLang.lowercased()
                 )
-                if loadMore {
+                guard current() else { return }
+                if after != nil {
                     let existingUris = Set(posts.map { $0.uri })
                     posts.append(contentsOf: result.posts.filter { !existingUris.contains($0.uri) })
                 } else {
@@ -419,12 +437,15 @@ struct SearchView: View {
                 cursor = result.cursor
             } else {
                 let result = try await ATProtocolClient.shared.searchActors(q: cleanQuery)
+                guard current() else { return }
                 actors = result.actors
             }
-            errorMessage = nil
         } catch {
+            guard current() else { return }
+            Haptics.error()
             errorMessage = "Search failed. \(error.localizedDescription)"
         }
+        isLoading = false
     }
 }
 

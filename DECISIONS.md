@@ -1481,3 +1481,19 @@ that saves account data on a timer or as the page hides checks `leavingAccount`.
 is added to the record in `savePrefsToCloud()` beside the others, never by building the record from
 nothing. A new view that shows posts filters them with `_discoverShouldHide`.
 `tools/test_web_safety.mjs` holds the cases.
+
+---
+
+## [iOS] Nothing is thrown away or hidden without a way back
+*2026-12-24*
+
+A composer with content asks before Cancel discards it, and can't be swiped away. A report is
+sent only by Submit Report. A mute or block takes that author's loaded posts off the screen and
+offers Undo (`AppStore.mutes` / `blocks`, `hides(_:onProfile:)`); a muted person's own profile
+still shows their posts. A new post's reply and quote settings are written after the post, and a
+failure there never offers to send the post again. A reply has no "Who can reply" control: the
+reply limit belongs to the first post of a conversation.
+
+**Why:** a design audit found each of these done in one tap, with nothing on screen to say so.
+
+**How to apply:** iOS-DESIGN §2.4 and §2.5. A new list of posts filters with `store.hides`.

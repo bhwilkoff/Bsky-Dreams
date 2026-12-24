@@ -325,6 +325,8 @@ struct NeubrutalistButtonStyle: ButtonStyle {
 struct NeubrutalistIconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .frame(minWidth: 44, minHeight: 44, alignment: .leading)   // Apple's smallest target
+            .contentShape(Rectangle())
             .offset(
                 x: configuration.isPressed ? 1 : 0,
                 y: configuration.isPressed ? 1 : 0
@@ -470,6 +472,47 @@ extension String {
         guard self == uppercased(), contains(where: \.isLetter) else { return self }
         let lower = lowercased()
         return lower.prefix(1).uppercased() + lower.dropFirst()
+    }
+}
+
+/// Says what just left the screen and offers it back (iOS-DESIGN §2.4).
+struct NBUndoBanner: View {
+    let message: String
+    let undo: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(message)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.nbBlack)
+            Spacer(minLength: 0)
+            Button("Undo", action: undo)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Color.nbAccentLegible)
+                .frame(minWidth: 44, minHeight: 44)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.nbTextSecondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .background(Color.nbWhite)
+        .nbBorder()
+        .nbShadow()
+        .padding(.horizontal, 12)
+        .task {
+            AccessibilityNotification.Announcement("\(message). Undo is available.").post()
+            // VoiceOver needs longer than any timer: there it stays until dismissed.
+            guard !UIAccessibility.isVoiceOverRunning else { return }
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { onDismiss() }
+        }
     }
 }
 

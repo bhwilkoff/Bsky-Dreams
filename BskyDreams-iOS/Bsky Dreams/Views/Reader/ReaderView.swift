@@ -66,7 +66,7 @@ struct ReaderView: View {
     /// Prevents empty/invisible rows in the LazyVStack.
     private var articlesWithCards: [(post: PostView, card: ExternalCard)] {
         articles.compactMap { post in
-            guard let card = post.embed?.external else { return nil }
+            guard !store.hides(post.author), let card = post.embed?.external else { return nil }
             return (post: post, card: card)
         }
     }

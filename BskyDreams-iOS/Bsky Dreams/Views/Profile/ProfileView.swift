@@ -18,9 +18,10 @@ struct ProfileView: View {
     @State private var followUri: String?
     @State private var showUnfollowConfirm = false
     @State private var replyingToURI: String? = nil
-    @State private var isMuted = false
-    @State private var isBlocked = false
-    @State private var blockURI: String?
+    private var isMuted: Bool { profile.map { store.isMuted($0) } ?? false }
+    private var isBlocked: Bool { profile.flatMap { store.blockURI($0) } != nil }
+    @State private var postsError: String?
+    @State private var postsLoaded = false
     @State private var showMuteConfirm = false
     @State private var showBlockConfirm = false
     @State private var showReportSheet = false
@@ -89,17 +90,9 @@ struct ProfileView: View {
             Text(isBlocked ? "You'll see each other's posts again." : "You won't see each other's posts, and they can't interact with you.")
         }
         .sheet(isPresented: $showReportSheet) {
-            ReportSheet(title: "Report Account") { reason in
+            ReportSheet(title: "Report Account") { reason, details in
                 guard let did = profile?.did else { return }
-                Task {
-                    do {
-                        try await ATProtocolClient.shared.reportAccount(did: did, reason: reason)
-                        Haptics.success()
-                    } catch {
-                        Haptics.error()
-                        errorMessage = "Couldn't submit report. \(error.localizedDescription)"
-                    }
-                }
+                try await ATProtocolClient.shared.reportAccount(did: did, reason: reason, details: details)
             }
         }
         .task { await loadProfile() }
@@ -141,7 +134,8 @@ struct ProfileView: View {
                 if includeHeader { profileHeader(profile) }
 
                 ForEach(posts) { item in
-                    if let reposted = item.repostAttribution {
+                    if let reposted = item.repostAttribution,
+                       !store.hides(item.post.author, onProfile: actor) {
                         DiscoverWhyChip(text: reposted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12)
@@ -173,7 +167,14 @@ struct ProfileView: View {
                     }
                 }
 
-                if posts.isEmpty && !postsLoading {
+                if let postsError {
+                    NBErrorBanner(message: postsError,
+                                  retry: { Task { await loadPosts(loadMore: !posts.isEmpty) } },
+                                  onDismiss: { self.postsError = nil })
+                        .padding(.vertical, 8)
+                }
+
+                if posts.isEmpty && !postsLoading && postsLoaded && postsError == nil {
                     NBEmptyState(
                         icon: "square.stack.3d.up.slash",
                         title: "No posts yet",
@@ -182,12 +183,13 @@ struct ProfileView: View {
                     .padding(.top, 40)
                 }
 
-                if postsLoading && !posts.isEmpty {
+                if postsLoading {
                     ProgressView().frame(maxWidth: .infinity).padding()
                 }
             }
             .nbReadableWidth()
         }
+        .environment(\.shownProfile, actor)
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await loadProfile() }
@@ -260,13 +262,10 @@ struct ProfileView: View {
                 HStack(spacing: 8) {
                     Spacer()
                     toolButton("chart.bar", "ANALYTICS", a11y: "View analytics") {
-                        // Clear the stack first so Back goes to the root, then push.
-                        store.navigationPath = NavigationPath()
                         store.push(AnalyticsDestination(actor: profile.handle), column: navColumn)
                     }
                     Spacer()
                     toolButton("network", "NETWORK", a11y: "View network constellation") {
-                        store.navigationPath = NavigationPath()
                         store.push(ConstellationDestination(actor: profile.handle), column: navColumn)
                     }
                     Spacer()
@@ -409,19 +408,13 @@ struct ProfileView: View {
     }
 
     private func toggleMute() {
+        guard let profile else { return }
         let wasMuted = isMuted
-        isMuted.toggle()
-        guard let did = profile?.did else { return }
         Task {
             do {
-                if wasMuted {
-                    try await ATProtocolClient.shared.unmuteActor(actor: did)
-                } else {
-                    try await ATProtocolClient.shared.muteActor(actor: did)
-                }
+                try await store.setMuted(!wasMuted, author: profile)
                 Haptics.success()
             } catch {
-                isMuted = wasMuted
                 Haptics.error()
                 errorMessage = wasMuted ? "Couldn't unmute this account. \(error.localizedDescription)" : "Couldn't mute this account. \(error.localizedDescription)"
             }
@@ -429,18 +422,11 @@ struct ProfileView: View {
     }
 
     private func toggleBlock() {
-        guard let myDid = auth.session?.did, let did = profile?.did else { return }
+        guard let myDid = auth.session?.did, let profile else { return }
         let unblocking = isBlocked
         Task {
             do {
-                if unblocking, let blockURI {
-                    try await ATProtocolClient.shared.unblockActor(blockUri: blockURI, myDid: myDid)
-                    self.blockURI = nil
-                    isBlocked = false
-                } else if !unblocking {
-                    blockURI = try await ATProtocolClient.shared.blockActor(did: did, myDid: myDid).uri
-                    isBlocked = true
-                }
+                try await store.setBlocked(!unblocking, author: profile, myDid: myDid)
                 Haptics.success()
             } catch {
                 Haptics.error()
@@ -460,9 +446,6 @@ struct ProfileView: View {
             profile = p
             isFollowing = p.viewer?.following != nil
             followUri = p.viewer?.following
-            isMuted = p.viewer?.muted == true
-            isBlocked = p.viewer?.blocking != nil
-            blockURI = p.viewer?.blocking
             await loadPosts()
         } catch {
             errorMessage = "Couldn't load this profile. \(error.localizedDescription)"
@@ -472,7 +455,8 @@ struct ProfileView: View {
     private func loadPosts(loadMore: Bool = false) async {
         guard !postsLoading, !(loadMore && cursor == nil) else { return }   // no cursor = end of feed
         postsLoading = true
-        defer { postsLoading = false }
+        postsError = nil
+        defer { postsLoading = false; postsLoaded = true }
         do {
             let fetchCursor = loadMore ? cursor : nil
             let response = try await ATProtocolClient.shared.getAuthorFeed(
@@ -487,7 +471,8 @@ struct ProfileView: View {
             }
             cursor = response.cursor
         } catch {
-            errorMessage = "Couldn't load posts. \(error.localizedDescription)"
+            Haptics.error()
+            postsError = "Couldn't load posts. \(error.localizedDescription)"
         }
     }
 }

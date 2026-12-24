@@ -214,7 +214,9 @@ struct FeedView: View {
 
                     ForEach(shown) { item in
                         VStack(alignment: .leading, spacing: 4) {
-                            if feedMode.isDiscovery, let why = whyReasons[item.post.uri] {
+                            if store.hides(item.post.author) {
+                                EmptyView()   // its card is gone, so its chip goes too
+                            } else if feedMode.isDiscovery, let why = whyReasons[item.post.uri] {
                                 DiscoverWhyChip(text: why)
                             } else if let reposted = item.repostAttribution {
                                 DiscoverWhyChip(text: reposted)

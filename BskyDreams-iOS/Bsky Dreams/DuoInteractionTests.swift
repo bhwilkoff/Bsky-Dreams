@@ -202,6 +202,26 @@ final class DuoInteractionTests: XCTestCase {
         XCTAssertFalse(app.textViews.firstMatch.exists, "The composer should close once the post is sent")
     }
 
+    /// Cancel asks before it throws away typed words, and closes an empty composer at
+    /// once. Sends nothing.
+    func testCancelAsksBeforeDiscarding() throws {
+        let app = launch(["BSKY_START_VIEW": "home"])
+        sleep(6)
+        let newPost = app.buttons["New Post"].firstMatch
+        XCTAssertTrue(newPost.waitForExistence(timeout: 8), "Home should offer New Post")
+        newPost.tap(); sleep(2)
+        type(into: app, "A draft that is never sent")
+        app.buttons["Cancel"].firstMatch.tap()
+        let discard = app.buttons["Discard Post"]
+        XCTAssertTrue(discard.waitForExistence(timeout: 4), "Cancel should ask before discarding")
+        report(app, "compose-discard")
+        discard.tap(); sleep(2)
+        XCTAssertFalse(app.textViews.firstMatch.exists, "Discard Post should close the composer")
+        newPost.tap(); sleep(2)
+        app.buttons["Cancel"].firstMatch.tap(); sleep(2)
+        XCTAssertFalse(app.textViews.firstMatch.exists, "An empty composer should close at once")
+    }
+
     /// On the run's test post: like, repost, quote, reply (all from the conversation view).
     func testInteractOnOwnPost() throws {
         let uri = ProcessInfo.processInfo.environment["BSKY_POST"] ?? ""

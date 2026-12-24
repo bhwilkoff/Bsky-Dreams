@@ -147,6 +147,12 @@ struct MainAppView: View {
             } else if let message = store.actionError {
                 NBErrorBanner(message: message, onDismiss: { store.actionError = nil })
                     .padding(.bottom, 24)
+            } else if let notice = store.undoNotice {
+                NBUndoBanner(message: notice.message,
+                             undo: { store.undoNotice = nil; notice.undo() },
+                             onDismiss: { store.undoNotice = nil })
+                    .id(notice.id)
+                    .padding(.bottom, 64)   // clear of the tab bar
             }
         }
         // Stream's full-screen player lives here, at the root, not on the Stream screen:
@@ -159,6 +165,7 @@ struct MainAppView: View {
         .sheet(isPresented: Bindable(store).showComposeSheet, onDismiss: {
             store.composeQuote = nil
             store.composeText = ""
+            store.composeGate = PostGate()
             store.composeImages = []
             store.composeVideo = nil
         }) {
@@ -166,7 +173,8 @@ struct MainAppView: View {
                 quotePost: store.composeQuote,
                 initialText: store.composeText,
                 initialImages: store.composeImages,
-                initialVideo: store.composeVideo
+                initialVideo: store.composeVideo,
+                        initialGate: store.composeGate
             )
         }
         .task {

@@ -262,6 +262,66 @@ final class AppStore {
     /// testing on the owner's account, 2026-11-28).
     var deletedPostURIs: Set<String> = []
 
+    // MARK: Mute and block
+    /// What was muted or unmuted since launch, by DID. It overrides what was loaded.
+    var mutes: [String: Bool] = [:]
+    /// The block record made since launch, by DID; empty once unblocked.
+    var blocks: [String: String] = [:]
+    /// What just left the screen, with the way to bring it back.
+    var undoNotice: UndoNotice?
+
+    struct UndoNotice: Identifiable {
+        let id = UUID()
+        let message: String
+        let undo: () -> Void
+    }
+
+    func isMuted(_ author: ActorProfile) -> Bool { mutes[author.did] ?? (author.viewer?.muted == true) }
+
+    func blockURI(_ author: ActorProfile) -> String? {
+        guard let made = blocks[author.did] else { return author.viewer?.blocking }
+        return made.isEmpty ? nil : made
+    }
+
+    /// Whether this author's loaded posts leave the screen. A muted person's own profile
+    /// still shows their posts, as on Bluesky; a blocked person's doesn't.
+    func hides(_ author: ActorProfile, onProfile profile: String? = nil) -> Bool {
+        if blocks[author.did]?.isEmpty == false { return true }
+        return mutes[author.did] == true && profile != author.did && profile != author.handle
+    }
+
+    func setMuted(_ muted: Bool, author: ActorProfile) async throws {
+        if muted {
+            try await ATProtocolClient.shared.muteActor(actor: author.did)
+        } else {
+            try await ATProtocolClient.shared.unmuteActor(actor: author.did)
+        }
+        withAnimation { mutes[author.did] = muted }
+        undoNotice = muted ? UndoNotice(message: "Muted @\(author.handle)") { [weak self] in
+            Task { @MainActor in
+                do { try await self?.setMuted(false, author: author) }
+                catch { self?.showActionError("Couldn't unmute @\(author.handle).") }
+            }
+        } : nil
+    }
+
+    func setBlocked(_ blocked: Bool, author: ActorProfile, myDid: String) async throws {
+        if blocked {
+            let made = try await ATProtocolClient.shared.blockActor(did: author.did, myDid: myDid).uri
+            withAnimation { blocks[author.did] = made }
+        } else {
+            guard let uri = blockURI(author) else { return }
+            try await ATProtocolClient.shared.unblockActor(blockUri: uri, myDid: myDid)
+            withAnimation { blocks[author.did] = "" }
+        }
+        undoNotice = blocked ? UndoNotice(message: "Blocked @\(author.handle)") { [weak self] in
+            Task { @MainActor in
+                do { try await self?.setBlocked(false, author: author, myDid: myDid) }
+                catch { self?.showActionError("Couldn't unblock @\(author.handle).") }
+            }
+        } : nil
+    }
+
     // Unread badge
     var unreadNotificationCount: Int = 0
     var unreadDMCount: Int = 0
@@ -280,6 +340,7 @@ final class AppStore {
 
     // Compose state (shared for sheet presentation)
     var composeText: String = ""
+    var composeGate = PostGate()
     var composeImages: [ComposeImage] = []
     var composeVideo: ComposeVideo? = nil
     var composeLinkEmbed: ExternalCard?
@@ -295,6 +356,7 @@ final class AppStore {
         let images: [ComposeImage]
         let video: ComposeVideo?
         let quote: PostView?
+        var gate = PostGate()
         let reason: String
     }
 
@@ -338,6 +400,10 @@ final class AppStore {
         pendingDMConvoId = nil
         showComposeSheet = false
         composeText = ""
+        composeGate = PostGate()
+        mutes = [:]
+        blocks = [:]
+        undoNotice = nil
         composeImages = []
         composeVideo = nil
         composeLinkEmbed = nil
@@ -356,6 +422,7 @@ final class AppStore {
     func retryFailedPost() {
         guard let f = failedPost else { return }
         composeText = f.text
+        composeGate = f.gate
         composeImages = f.images
         composeVideo = f.video
         composeQuote = f.quote
@@ -868,6 +935,80 @@ enum PrefsExchange {
         }
         guard allowed() else { return }
         try agreed(merged)
+    }
+}
+
+/// Who can answer a new post: Bluesky keeps this in records beside the post, under the
+/// post's own rkey. Only a post that starts a conversation can carry a reply limit.
+nonisolated struct PostGate: Equatable {
+    nonisolated enum Replies: String, CaseIterable {
+        case everyone, mentioned, following
+        var choice: String {
+            switch self {
+            case .everyone: "Everyone"
+            case .mentioned: "Mentioned"
+            case .following: "Following"
+            }
+        }
+    }
+    var replies: Replies = .everyone
+    var allowQuotes = true
+
+    var summary: String {
+        let who = switch replies {
+        case .everyone: "Everyone can reply"
+        case .mentioned: "Mentioned can reply"
+        case .following: "Following can reply"
+        }
+        return allowQuotes ? who : who + ", no quotes"
+    }
+
+    nonisolated struct Write {
+        let collection: String
+        let rkey: String
+        let record: [String: Any]
+    }
+
+    /// The records to write for a new post. The defaults need none.
+    func writes(post uri: String, now: Date) -> [Write] {
+        guard let rkey = uri.split(separator: "/").last.map(String.init) else { return [] }
+        let created = ISO8601DateFormatter().string(from: now)
+        var out: [Write] = []
+        if replies != .everyone {
+            let rule = replies == .mentioned ? "mentionRule" : "followingRule"
+            out.append(Write(collection: "app.bsky.feed.threadgate", rkey: rkey, record: [
+                "$type": "app.bsky.feed.threadgate", "post": uri, "createdAt": created,
+                "allow": [["$type": "app.bsky.feed.threadgate#\(rule)"]]
+            ]))
+        }
+        if !allowQuotes {
+            out.append(Write(collection: "app.bsky.feed.postgate", rkey: rkey, record: [
+                "$type": "app.bsky.feed.postgate", "post": uri, "createdAt": created,
+                "embeddingRules": [["$type": "app.bsky.feed.postgate#disableRule"]]
+            ]))
+        }
+        return out
+    }
+}
+
+/// What the search screen shows under its pickers. "Nothing turned up" is only said
+/// about a search that actually ran and finished for the words now in the field.
+nonisolated enum SearchState: Equatable {
+    case prompt, loading, results, nothing, failed
+
+    nonisolated struct Request: Equatable {
+        var query: String
+        var mode: String
+        var sort: String
+    }
+
+    static func of(query: String, searched: Request?, isLoading: Bool,
+                   hasResults: Bool, hasError: Bool) -> SearchState {
+        if hasResults { return .results }
+        if query.isEmpty { return .prompt }
+        if isLoading { return .loading }
+        if hasError { return .failed }
+        return searched?.query == query ? .nothing : .prompt
     }
 }
 // sync-core:end

@@ -104,7 +104,7 @@ struct GalleryView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top),
                                      count: galleryWidth >= 600 ? 2 : 1),
                       spacing: 0) {
-                ForEach(posts) { item in
+                ForEach(posts.filter { !store.hides($0.post.author) }) { item in
                     GalleryCardView(post: item.post, seenURIs: seenURISet, markedSeen: markedSeen)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)

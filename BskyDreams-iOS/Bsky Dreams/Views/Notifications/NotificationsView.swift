@@ -31,6 +31,8 @@ struct NotificationsView: View {
     @State private var cursor: String?
     @State private var isLoading = false
     @State private var errorMessage: String?
+    /// The first load has finished. Until then an empty list means nothing.
+    @State private var hasLoaded = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,9 +45,11 @@ struct NotificationsView: View {
                 )
             }
             Group {
-                if isLoading && notifications.isEmpty {
+                if (isLoading || !hasLoaded) && notifications.isEmpty && errorMessage == nil {
                     ProgressView("Loading notifications...")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if groups.isEmpty && errorMessage != nil {
+                    Color.clear   // the banner above says what happened and offers Retry
                 } else if groups.isEmpty {
                     NBEmptyState(
                         icon: "bell.slash",
@@ -176,7 +180,7 @@ struct NotificationsView: View {
 
     private func load() async {
         isLoading = true
-        defer { isLoading = false }
+        defer { isLoading = false; hasLoaded = true }
         do {
             let resp = try await ATProtocolClient.shared.listNotifications()
             // Merge: prepend genuinely new notifications, preserve cached older ones
