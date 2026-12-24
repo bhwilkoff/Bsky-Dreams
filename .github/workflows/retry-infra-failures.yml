@@ -6,7 +6,7 @@ on:
   # As soon as a Mac build fails: GitHub runs the cron below hours apart, not every 30 minutes.
   # A new workflow that uses a Mac goes in this list, by its name.
   workflow_run:
-    workflows: ["App Store build (cloud)", "Apple build check", "iOS check"]
+    workflows: ["App Store build (cloud)", "iOS check"]
     types: [completed]
   schedule:
     - cron: "*/30 * * * *"
