@@ -536,6 +536,10 @@ const API = (() => {
     return `at://${identity.did}/app.bsky.feed.post/${rkey}`;
   }
 
+  async function resolveHandle(handle) {
+    return get('com.atproto.identity.resolveHandle', { handle });
+  }
+
   async function muteActor(did) {
     return authPost('app.bsky.graph.muteActor', { actor: did });
   }
@@ -601,9 +605,24 @@ const API = (() => {
   /* ---- Chat API helpers (M16) ---- */
   const CHAT_BASE = 'https://api.bsky.chat/xrpc/';
 
+  async function chatFetch(nsid, url, init = {}) {
+    return withAuth(async (token) => {
+      const res = await fetch(url, {
+        ...init,
+        headers: { ...init.headers, Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const e = new Error(err.message || `Chat ${nsid} failed: ${res.status}`);
+        e.status = res.status;
+        e.error  = err.error;
+        throw e;
+      }
+      return res.json();
+    });
+  }
+
   async function chatGet(nsid, params = {}) {
-    const session = AUTH.getSession();
-    if (!session?.accessJwt) throw new Error('Not authenticated');
     const url = new URL(CHAT_BASE + nsid);
     Object.entries(params).forEach(([k, v]) => {
       if (v === undefined || v === null) return;
@@ -613,32 +632,15 @@ const API = (() => {
         url.searchParams.set(k, v);
       }
     });
-    const res = await fetch(url.toString(), {
-      headers: { Authorization: `Bearer ${session.accessJwt}` },
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `Chat GET ${nsid} failed: ${res.status}`);
-    }
-    return res.json();
+    return chatFetch(nsid, url.toString());
   }
 
   async function chatPost(nsid, body = {}) {
-    const session = AUTH.getSession();
-    if (!session?.accessJwt) throw new Error('Not authenticated');
-    const res = await fetch(CHAT_BASE + nsid, {
+    return chatFetch(nsid, CHAT_BASE + nsid, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${session.accessJwt}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `Chat POST ${nsid} failed: ${res.status}`);
-    }
-    return res.json();
   }
 
   async function listConvos(cursor) {
@@ -754,6 +756,8 @@ const API = (() => {
     updateSeen,
     resolvePostUrl,
     createReport,
+    refreshOnce: (fallback) => refreshOnce(AUTH.getSession()?.refreshJwt || fallback),
+    resolveHandle,
     getRecord,
     putRecord,
     createQuotePost,
