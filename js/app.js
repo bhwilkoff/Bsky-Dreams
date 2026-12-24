@@ -1172,7 +1172,7 @@
           if (blocking) { setBlocked(author, false); return; }
           const yes = await confirmDialog({
             title: `Block @${handle}?`,
-            message: 'They won’t be able to interact with you, and you won’t see their content.',
+            message: 'They won’t be able to interact with you, and you won’t see their posts.',
             action: 'Block', cancel: 'Cancel',
           });
           if (yes) setBlocked(author, true);
@@ -3168,6 +3168,8 @@
         }
       }
       publicContent.replaceChildren(...cards.filter(Boolean));
+      // A deleted or blocked post answers with no post at all.
+      if (!publicContent.childElementCount) renderState(publicContent, { kind: 'empty', title: 'This post isn’t available.' });
     } catch (err) {
       console.warn('Public load error:', err.message);
       renderState(publicContent, {
@@ -4671,7 +4673,8 @@
       }, { capture: true });
 
       wrapper.appendChild(card);
-      wrapper.hidden = card.hidden;
+      // Muted and blocked people leave the Home list, not their own profile.
+      wrapper.hidden = container === feedResults && hiddenAuthors.has(post.author?.did);
       container.appendChild(wrapper);
 
       // Mark seen immediately at render time (unified cross-interface registry).
@@ -5269,6 +5272,7 @@
     }
     filtered.forEach((post) => {
       const card = buildPostCard(post, { clickable: true });
+      card.hidden = hiddenAuthors.has(post.author?.did); // search results only
       container.appendChild(card);
     });
   }
@@ -6880,7 +6884,6 @@
     card.dataset.uri = post.uri;
     card.dataset.cid = post.cid;
     card.dataset.authorDid = author.did || '';
-    card.hidden = hiddenAuthors.has(author.did);
 
     // Header
     const ts   = record.createdAt ? formatTimestamp(record.createdAt) : '';

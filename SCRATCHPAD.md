@@ -6,8 +6,8 @@
 and discarding asks; mute and block hide posts with Undo (block asks first);
 load failures offer Try Again; search chips search again; one route table with a
 safe Back; shared post and profile links read signed out; Stream, TV, drawer,
-Timeline, and Constellation controls; 44px targets. Waiting on the owner's merge
-answer. The iOS half is its own pull request.
+Timeline, and Constellation controls; 44px targets. The iOS half is its own
+pull request.
 
 **Audit fixes, web (2026-12-23):** reply root, mention facets, reply video,
 sign-out on a busy server, chat token refresh, seen-sync aging, Stream alt
