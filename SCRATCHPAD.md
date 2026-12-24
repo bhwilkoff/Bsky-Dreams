@@ -27,7 +27,7 @@
 | Search (posts + actors, advanced filters) | ✅ | ✅ | |
 | Search: saved channels | ✅ | ✅ | Synced through `app.bsky-dreams.prefs` |
 | Feed content filters (categories + keywords) | ✅ | ✅ | Web: Filters panel on Home; iOS: Settings, "Hide From Home"; synced |
-| Preferences sync between devices | ✅ | ✅ | Saved channels, search's hide-adult choice, feed filters |
+| Preferences sync between devices | ✅ | ✅ | Saved channels, search's hide-adult choice, feed filters; iOS: off until turned on in Settings (public record) |
 | Reader: read articles remembered, mark read / mark all read | ✅ | ✅ | Kept on the device (web: browser) per account |
 | Search: channel rename/delete | ✅ | ✅ | |
 | Notifications (type-coded, unread badge) | ✅ | ✅ | |

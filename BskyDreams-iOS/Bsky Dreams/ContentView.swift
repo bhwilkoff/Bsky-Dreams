@@ -754,6 +754,7 @@ struct SettingsView: View {
     @AppStorage(PrefKeys.categories) private var filterCategories = ""
     @AppStorage(PrefKeys.keywords) private var filterKeywords = ""
     @State private var keywordDraft = ""
+    @State private var sharesPrefs = false
 
     private var prefs: CachedPreferences? { cachedPrefs.first }
 
@@ -825,7 +826,16 @@ struct SettingsView: View {
             } header: {
                 Text("Hide From Home")
             } footer: {
-                Text("Matches words, so it can miss. Filters and saved channels sync with the website and are public in your Bluesky repository.")
+                Text("Matches words, so it can miss.")
+            }
+
+            Section {
+                Toggle("Sync Channels and Filters Publicly", isOn: Binding(
+                    get: { sharesPrefs },
+                    set: { setSharesPrefs($0) }))
+            }
+            .onAppear {
+                sharesPrefs = PrefsShare.isOn(auth.session?.did ?? "", in: .standard)
             }
 
             Section("Data & History") {
@@ -960,6 +970,17 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private func setSharesPrefs(_ on: Bool) {
+        guard let did = auth.session?.did else { return }
+        PrefsShare.set(on, did: did, in: .standard)
+        sharesPrefs = on
+        if on {
+            Task { await PrefsSync.shared.sync(did: did, context: modelContext) }
+        } else {
+            PrefsSync.shared.reset()
         }
     }
 

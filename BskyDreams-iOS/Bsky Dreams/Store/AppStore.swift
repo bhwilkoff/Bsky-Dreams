@@ -830,13 +830,52 @@ nonisolated enum PrefsMerge {
         return record
     }
 }
+/// Nothing is shared from this phone until the person turns it on, per account: the
+/// record is public.
+nonisolated enum PrefsShare {
+    static func key(_ did: String) -> String { "prefs_sync_on.\(did)" }
+    static func base(_ did: String) -> String { "prefs_sync_base.\(did)" }
+    static func isOn(_ did: String, in defaults: UserDefaults) -> Bool { defaults.bool(forKey: key(did)) }
+
+    /// Turning it off leaves the record alone, and forgets what was agreed, so that
+    /// turning it on again only adds: nothing removed here meanwhile is removed there.
+    static func set(_ on: Bool, did: String, in defaults: UserDefaults) {
+        defaults.set(on, forKey: key(did))
+        if !on { defaults.removeObject(forKey: base(did)) }
+    }
+}
+
+/// One round trip with the record. `allowed` is asked again after the read, since
+/// sharing can be turned off, or the account changed, while it loads.
+@MainActor
+enum PrefsExchange {
+    static func run(allowed: () -> Bool,
+                    read: () async throws -> [String: Any]?,
+                    base: () -> SyncedPrefs,
+                    local: () throws -> SyncedPrefs,
+                    apply: (SyncedPrefs) throws -> Void,
+                    write: ([String: Any]) async throws -> Void,
+                    agreed: (SyncedPrefs) throws -> Void) async throws {
+        guard allowed() else { return }
+        let old = try await read()
+        guard allowed() else { return }
+        let base = base(), local = try local()
+        let merged = PrefsMerge.merge(base: base, local: local,
+                                      cloud: PrefsMerge.parse(old, fallback: base))
+        if merged != local { try apply(merged) }
+        if PrefsMerge.needsWrite(merged, over: old) {
+            try await write(PrefsMerge.record(merged, over: old, now: Date()))
+        }
+        guard allowed() else { return }
+        try agreed(merged)
+    }
+}
 // sync-core:end
 
 nonisolated enum PrefKeys {
     static let hideAdult = "hide_adult_content"
     static let categories = "feed_filter_categories"   // comma-separated
     static let keywords = "feed_filter_keywords"       // comma-separated
-    static func base(_ did: String) -> String { "prefs_sync_base.\(did)" }
 
     static let filterWords: [String: [String]] = {
         guard let url = Bundle.main.url(forResource: "filter-words", withExtension: "json"),
@@ -872,7 +911,7 @@ final class ReadArticles {
 }
 
 /// Keeps saved channels, the adult-content choice, and feed filters the same here and
-/// on the website.
+/// on the website, once the person turns sharing on.
 @MainActor
 final class PrefsSync {
     static let shared = PrefsSync()
@@ -905,25 +944,21 @@ final class PrefsSync {
         running = true
         defer { running = false; again = false }
         let asked = generation
+        let defaults = UserDefaults.standard
         repeat {
             again = false
             do {
-                let old = try await ATProtocolClient.shared.getPrefsRecord(repo: did)
-                // The account may have changed while the record was loading.
-                guard asked == generation else { return }
-                let defaults = UserDefaults.standard
-                let base = defaults.data(forKey: PrefKeys.base(did))
-                    .flatMap { try? JSONDecoder().decode(SyncedPrefs.self, from: $0) } ?? SyncedPrefs()
-                let local = try snapshot(context)
-                let merged = PrefsMerge.merge(base: base, local: local,
-                                              cloud: PrefsMerge.parse(old, fallback: base))
-                if merged != local { try apply(merged, context) }
-                if PrefsMerge.needsWrite(merged, over: old) {
-                    try await ATProtocolClient.shared.putPrefsRecord(
-                        repo: did, record: PrefsMerge.record(merged, over: old, now: Date()))
-                }
-                guard asked == generation else { return }
-                defaults.set(try JSONEncoder().encode(merged), forKey: PrefKeys.base(did))
+                try await PrefsExchange.run(
+                    allowed: { asked == generation && PrefsShare.isOn(did, in: defaults) },
+                    read: { try await ATProtocolClient.shared.getPrefsRecord(repo: did) },
+                    base: {
+                        defaults.data(forKey: PrefsShare.base(did))
+                            .flatMap { try? JSONDecoder().decode(SyncedPrefs.self, from: $0) } ?? SyncedPrefs()
+                    },
+                    local: { try snapshot(context) },
+                    apply: { try apply($0, context) },
+                    write: { try await ATProtocolClient.shared.putPrefsRecord(repo: did, record: $0) },
+                    agreed: { defaults.set(try JSONEncoder().encode($0), forKey: PrefsShare.base(did)) })
             } catch {
                 // Offline or refused: nothing is marked as synced, so the next change,
                 // foreground, or launch tries again.

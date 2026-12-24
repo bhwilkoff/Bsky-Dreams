@@ -1426,6 +1426,11 @@ agreed on last time: whichever side changed a value wins, and the phone wins if 
 it does not know are written back. `channelsSavedAt` moves only when channels change, because
 the website replaces its whole list when that date is newer. A failed read writes nothing.
 
+Sharing from the iPhone is off until the person turns on Settings, "Sync Channels and Filters
+Publicly", per account (the owner chose "ask before sharing", 2026-12-23). Off means the record is
+neither read nor written, so turning it off leaves the website's record as it is. It also drops
+the agreed copy, so turning it on again is a first sync that only adds.
+
 Read articles stay on the device, as the website keeps them in the browser.
 
 **Why:** the website's own rule (newest list wins) has no memory of what was shared, so on a

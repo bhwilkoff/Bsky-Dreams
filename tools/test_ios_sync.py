@@ -106,6 +106,36 @@ check(!FeedFilterRules.hides("The NBA tonight", categories: ["news"], words: wor
 check(FeedFilterRules.hides("New NFT drop", categories: [], words: words,
                             keywords: FeedFilterRules.list(" NFT, ,crypto ")), "keywords hide")
 
+// Sharing is off until the person turns it on, per account: the record is public.
+let defaults = UserDefaults(suiteName: "ios-sync-check")!
+defaults.removePersistentDomain(forName: "ios-sync-check")
+var reads = 0, writes = 0, applied = 0
+@MainActor func exchange(_ record: [String: Any]?, local: SyncedPrefs, during: () -> Void = {}) async {
+    try! await PrefsExchange.run(
+        allowed: { PrefsShare.isOn("did:a", in: defaults) },
+        read: { reads += 1; during(); return record },
+        base: { SyncedPrefs() },
+        local: { local },
+        apply: { _ in applied += 1 },
+        write: { _ in writes += 1 },
+        agreed: { defaults.set(try JSONEncoder().encode($0), forKey: PrefsShare.base("did:a")) })
+}
+let onPhone = SyncedPrefs(channels: [mine], keywords: ["crypto"])
+await exchange(nil, local: onPhone)
+await exchange(web, local: onPhone)
+check(reads == 0 && writes == 0 && applied == 0, "nothing on the phone is published before sharing is on")
+PrefsShare.set(true, did: "did:a", in: defaults)
+check(!PrefsShare.isOn("did:b", in: defaults), "one account's choice is not another's")
+await exchange(web, local: onPhone)
+check(writes == 1, "turning it on shares")
+await exchange(web, local: onPhone, during: { PrefsShare.set(false, did: "did:a", in: defaults) })
+check(writes == 1, "turned off while the record loads, nothing is written")
+check(defaults.data(forKey: PrefsShare.base("did:a")) == nil,
+      "turning it off forgets the agreement, so turning it on again deletes nothing")
+await exchange(web, local: SyncedPrefs())
+check(writes == 1, "turning it off writes nothing, so the website keeps its record")
+defaults.removePersistentDomain(forName: "ios-sync-check")
+
 if failures > 0 { exit(1) }
 print("ios sync: all checks passed")
 '''
