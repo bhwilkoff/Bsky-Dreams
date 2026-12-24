@@ -142,7 +142,7 @@
   /* ================================================================
      STATE
   ================================================================ */
-  let currentView        = 'search';
+  let currentView        = 'feed';
   let activeFilter       = 'posts';
   let currentThread      = null;  // { rootUri, rootCid, authorHandle }
   let ownProfile         = null;
@@ -225,6 +225,10 @@
   const FEED_SEEN_MAX        = 5000; // FIFO cap applied during cloud merge
   const SEEN_SYNC_MAX        = 3000; // newest kept in the synced record
   let seenSyncTimer          = null;
+
+  // Unsent reply and quote text, by the post it answers.
+  const replyDrafts = new Map();
+  const quoteDrafts = new Map();
 
   // M30 — Quote post state
   let quoteModalPostRef  = null;  // { uri, cid, post } being quoted
@@ -349,7 +353,7 @@
       menuBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
       menuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        showChannelMenu(ch, item);
+        showChannelMenu(ch, menuBtn);
       });
       item.appendChild(menuBtn);
 
@@ -357,48 +361,25 @@
     });
   }
 
-  /** Show the inline options dropdown for a channel item. */
-  function showChannelMenu(ch, itemEl) {
-    // Remove any existing dropdown
-    document.querySelector('.channel-dropdown')?.remove();
-
-    const menu = document.createElement('div');
-    menu.className = 'channel-dropdown';
-    menu.setAttribute('role', 'menu');
-
-    const renameBtn = document.createElement('button');
-    renameBtn.type      = 'button';
-    renameBtn.className = 'channel-dropdown-item';
-    renameBtn.setAttribute('role', 'menuitem');
-    renameBtn.textContent = 'Rename';
-    renameBtn.addEventListener('click', () => {
-      menu.remove();
-      const newName = prompt(`Rename "${ch.name}":`, ch.name);
-      if (newName?.trim()) {
-        channelsRename(ch.id, newName.trim());
-        renderChannelsSidebar();
-      }
-    });
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.type      = 'button';
-    deleteBtn.className = 'channel-dropdown-item channel-dropdown-delete';
-    deleteBtn.setAttribute('role', 'menuitem');
-    deleteBtn.textContent = 'Delete channel';
-    deleteBtn.addEventListener('click', () => {
-      menu.remove();
-      channelsRemove(ch.id);
-      renderChannelsSidebar();
-    });
-
-    menu.appendChild(renameBtn);
-    menu.appendChild(deleteBtn);
-    itemEl.appendChild(menu);
-
-    // Dismiss on outside click
-    setTimeout(() => {
-      document.addEventListener('click', () => menu.remove(), { once: true });
-    }, 0);
+  /** Show the options menu for a channel. */
+  function showChannelMenu(ch, menuBtn) {
+    openMenu(menuBtn, [
+      {
+        label: 'Rename',
+        run: () => {
+          const newName = prompt(`Rename "${ch.name}":`, ch.name);
+          if (newName?.trim()) {
+            channelsRename(ch.id, newName.trim());
+            renderChannelsSidebar();
+          }
+        },
+      },
+      {
+        label: 'Delete channel',
+        danger: true,
+        run: () => { channelsRemove(ch.id); renderChannelsSidebar(); },
+      },
+    ]);
   }
 
   /** Open a saved channel: run its search and mark it as seen. */
@@ -409,15 +390,11 @@
     if (ch.type === 'timeline') {
       showView('timeline');
       $('timeline-search-input').value = ch.query;
-      tlQuery = ch.query;
       tlDoSearch();
     } else {
       // Populate search input and set filter to "latest"
       searchInput.value = ch.query;
-      filterChips.forEach((c) => c.classList.remove('active'));
-      activeFilter = 'latest';
-      const latestChip = document.querySelector('.filter-chip[data-filter="latest"]');
-      if (latestChip) latestChip.classList.add('active');
+      setSearchFilter('latest');
 
       // Switch to search view and run the search
       showView('search');
@@ -496,21 +473,35 @@
   }
 
   /* ---- M43: Sidebar toggle (mobile-only drawer; desktop sidebar always open) ---- */
+  const drawerWidth = window.matchMedia('(max-width: 767px)');
+  // A closed drawer is off screen, so nothing in it may take focus.
+  const syncDrawerInert = () => {
+    channelsSidebar.inert = drawerWidth.matches && !channelsSidebar.classList.contains('open');
+  };
+  drawerWidth.addEventListener('change', syncDrawerInert);
+  syncDrawerInert();
+
   function openSidebar() {
     if (window.innerWidth >= 768) return; // desktop: always open, no toggle needed
     channelsSidebar.classList.add('open');
+    syncDrawerInert();
     sidebarOverlay.hidden = false;
     navChannelsBtn.setAttribute('aria-expanded', 'true');
     document.body.classList.add('sidebar-is-open'); // lock background scroll
     scrollToTopBtn.hidden = true; // hide while sidebar covers the screen
+    // The drawer is visible only once its transition has started.
+    requestAnimationFrame(() => sidebarCloseBtn.focus({ preventScroll: true }));
   }
 
   function closeSidebar() {
     if (window.innerWidth >= 768) return; // desktop: never close
+    if (!channelsSidebar.classList.contains('open')) return;
     channelsSidebar.classList.remove('open');
+    syncDrawerInert();
     sidebarOverlay.hidden = true;
     navChannelsBtn.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('sidebar-is-open'); // restore background scroll
+    navChannelsBtn.focus({ preventScroll: true });
     // Restore scroll-to-top based on whether the current view is scrolled far enough
     const activeView = document.querySelector('.view:not([hidden])');
     scrollToTopBtn.hidden = !activeView || activeView.scrollTop < 300;
@@ -521,6 +512,9 @@
   });
   sidebarCloseBtn.addEventListener('click', closeSidebar);
   sidebarOverlay.addEventListener('click',  closeSidebar);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.defaultPrevented && channelsSidebar.classList.contains('open')) closeSidebar();
+  });
 
   /* ---- M43: Sidebar own-profile section ---- */
   const sidebarOwnProfile  = $('sidebar-own-profile');
@@ -532,7 +526,7 @@
 
   function updateSidebarProfile(profile) {
     if (!profile) { sidebarOwnProfile.hidden = true; return; }
-    sidebarOwnAvatar.src    = profile.avatar || '';
+    setAvatarSrc(sidebarOwnAvatar, profile.avatar);
     sidebarOwnAvatar.alt    = profile.displayName || profile.handle || '';
     sidebarOwnName.textContent   = profile.displayName || profile.handle || '';
     sidebarOwnHandle.textContent = `@${profile.handle || ''}`;
@@ -558,6 +552,8 @@
    */
   function clearAccountData() {
     leavingAccount = true;
+    replyDrafts.clear();
+    quoteDrafts.clear();
     feedSeenMap.clear();
     [...ACCOUNT_DATA_KEYS, DATA_OWNER_KEY].forEach((k) => {
       try { localStorage.removeItem(k); } catch { /* storage unavailable */ }
@@ -869,7 +865,8 @@
     document.addEventListener('keydown', (e) => {
       const top = dialogs.filter((d) => !d.hidden).pop();
       if (!top) return;
-      if (e.key === 'Escape' && ESCAPE_CLOSE[top.id]) {
+      if (e.key === 'Escape' && ESCAPE_CLOSE[top.id] && !e.defaultPrevented) {
+        e.preventDefault(); // or the same key press also closes a question it opens
         $(ESCAPE_CLOSE[top.id])?.click();
       } else if (e.key === 'Tab') {
         const items = [...top.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
@@ -916,124 +913,273 @@
     document.querySelector('.view.active')?.focus();
   });
 
-  function showBanner(text, isError = false) {
+  function showBanner(text, isError = false, action = null) {
+    document.querySelectorAll('.report-success-banner').forEach((b) => b.remove());
     const banner = document.createElement('div');
     banner.className = 'report-success-banner' + (isError ? ' banner-error' : '');
+    banner.setAttribute('role', 'status');
     banner.textContent = text;
+    if (action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'banner-action';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => { banner.remove(); action.run(); });
+      banner.appendChild(btn);
+    }
     document.body.appendChild(banner);
-    setTimeout(() => banner.remove(), 3000);
+    setTimeout(() => banner.remove(), action ? 8000 : 3000);
   }
+
+  /**
+   * The one dropdown menu, in the browser's top layer so no card can clip it.
+   * `items` is a list of { label, run, danger?, icon? } and null separators.
+   */
+  function openMenu(trigger, items) {
+    document.querySelector('.app-menu')?.remove();
+
+    const menu = document.createElement('div');
+    menu.className = 'app-menu channel-dropdown';
+    menu.setAttribute('role', 'menu');
+    menu.popover = 'auto';
+    // A menu's clicks and keys are its own, not the card's or the drawer's.
+    menu.addEventListener('click', (e) => e.stopPropagation());
+
+    items.forEach((item) => {
+      if (!item) {
+        const sep = document.createElement('div');
+        sep.className = 'channel-dropdown-sep';
+        menu.appendChild(sep);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'channel-dropdown-item' + (item.danger ? ' channel-dropdown-delete' : '');
+      btn.setAttribute('role', 'menuitem');
+      if (item.icon) btn.innerHTML = item.icon;
+      btn.appendChild(document.createTextNode(item.label));
+      btn.addEventListener('click', () => {
+        menu.hidePopover();
+        trigger.focus();
+        item.run();
+      });
+      menu.appendChild(btn);
+    });
+
+    menu.addEventListener('keydown', (e) => {
+      const entries = [...menu.querySelectorAll('[role="menuitem"]')];
+      const at = entries.indexOf(document.activeElement);
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) {
+        e.preventDefault();
+        entries[(at + step + entries.length) % entries.length].focus();
+      } else if (e.key === 'Escape' || e.key === 'Tab') {
+        e.preventDefault();
+        e.stopPropagation();
+        menu.hidePopover();
+        trigger.focus();
+      }
+    });
+
+    const onScroll = () => menu.hidePopover();
+    menu.addEventListener('toggle', (e) => {
+      if (e.newState !== 'closed') return;
+      window.removeEventListener('scroll', onScroll, true);
+      menu.remove();
+    });
+
+    document.body.appendChild(menu);
+    menu.showPopover();
+
+    // Below the trigger, or above it when there is no room below.
+    const at = trigger.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = menu;
+    const below = at.bottom + 4;
+    menu.style.top = `${below + height <= window.innerHeight - 4 ? below : Math.max(4, at.top - height - 4)}px`;
+    menu.style.left = `${Math.min(Math.max(4, at.right - width), window.innerWidth - width - 4)}px`;
+
+    window.addEventListener('scroll', onScroll, true);
+    menu.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+  }
+
+  /** A native modal question. Resolves true only when the action is chosen. */
+  function confirmDialog({ title, message = '', action, cancel }) {
+    return new Promise((resolve) => {
+      const opener = document.activeElement;
+      const dialog = document.createElement('dialog');
+      dialog.className = 'confirm-dialog';
+      dialog.setAttribute('aria-label', title);
+      dialog.innerHTML = `
+        <form method="dialog">
+          <h2 class="confirm-title"></h2>
+          <p class="confirm-message"></p>
+          <div class="confirm-actions">
+            <button class="btn btn-ghost" value="cancel" autofocus></button>
+            <button class="btn btn-primary" value="action"></button>
+          </div>
+        </form>`;
+      dialog.querySelector('.confirm-title').textContent = title;
+      dialog.querySelector('.confirm-message').textContent = message;
+      dialog.querySelector('.confirm-message').hidden = !message;
+      const [cancelBtn, actionBtn] = dialog.querySelectorAll('button');
+      cancelBtn.textContent = cancel;
+      actionBtn.textContent = action;
+      // Keys pressed here must not reach the screen underneath.
+      dialog.addEventListener('keydown', (e) => e.stopPropagation());
+      dialog.addEventListener('click', (e) => e.stopPropagation());
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        if (opener?.isConnected) opener.focus();
+        resolve(dialog.returnValue === 'action');
+      });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    });
+  }
+
+  const confirmDiscard = () => confirmDialog({ title: 'Discard this draft?', action: 'Discard', cancel: 'Keep Writing' });
+
+  /** The empty or failed state of a list, with a way to run the same load again. */
+  function renderState(container, { kind, title, action }) {
+    const state = document.createElement('div');
+    state.className = `view-state view-state-${kind}`;
+    state.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    const text = document.createElement('p');
+    text.textContent = title;
+    state.appendChild(text);
+    if (action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-primary view-state-action';
+      btn.textContent = 'Try Again';
+      btn.addEventListener('click', action);
+      state.appendChild(btn);
+    }
+    container.replaceChildren(state);
+    container.hidden = false;
+  }
+
+  const loadFailedTitle = (what) => navigator.onLine
+    ? `Couldn’t load ${what}.`
+    : `You’re offline, so ${what} can’t load.`;
+
+  /**
+   * Keep a submit button unavailable until there is something to send. Watching
+   * the attachment previews covers every way media is added or removed.
+   */
+  function bindSubmitState(button, isReady, root, watch = []) {
+    const sync = () => { button.disabled = !isReady(); };
+    root.addEventListener('input', sync);
+    const observer = new MutationObserver(sync);
+    watch.forEach((node) => observer.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }));
+    sync();
+    return sync;
+  }
+
+  /* History entries the app pushes carry their depth, so Back never leaves the app. */
+  const pushEntry = (state, url) => history.pushState({ ...state, depth: (history.state?.depth || 0) + 1 }, '', url);
+  const replaceEntry = (state, url) => history.replaceState({ ...state, depth: history.state?.depth || 0 }, '', url);
 
   /* ================================================================
      POST ACTIONS MENU (Mute/Block/Report)
   ================================================================ */
+  // What this session has muted or blocked, over what the loaded posts still say.
+  const relationships = new Map(); // did -> { muted?, blocking? }
+  const hiddenAuthors = new Set();
+
+  const relationTo = (author) => ({ ...author.viewer, ...relationships.get(author.did) });
+
+  /** Hide or bring back an author's loaded posts in the lists (not their profile). */
+  function setAuthorHidden(did, hidden) {
+    hidden ? hiddenAuthors.add(did) : hiddenAuthors.delete(did);
+    document.querySelectorAll('#feed-results, #search-results, #gallery-feed, #reader-feed').forEach((list) => {
+      list.querySelectorAll('[data-author-did]').forEach((el) => {
+        if (el.dataset.authorDid === did) (el.closest('.feed-item') || el).hidden = hidden;
+      });
+    });
+  }
+
+  async function setMuted(author, muted) {
+    const name = '@' + (author.handle || '');
+    try {
+      await (muted ? API.muteActor(author.did) : API.unmuteActor(author.did));
+    } catch (err) {
+      showBanner('Error: ' + err.message, true);
+      return;
+    }
+    relationships.set(author.did, { ...relationships.get(author.did), muted });
+    setAuthorHidden(author.did, muted);
+    showBanner(muted ? `Muted ${name}` : `Unmuted ${name}`, false,
+      muted ? { label: 'Undo', run: () => setMuted(author, false) } : null);
+  }
+
+  async function setBlocked(author, blocked) {
+    const name = '@' + (author.handle || '');
+    try {
+      if (blocked) {
+        const record = await API.blockActor(author.did);
+        relationships.set(author.did, { ...relationships.get(author.did), blocking: record.uri });
+      } else {
+        await API.unblockActor(relationTo(author).blocking);
+        relationships.set(author.did, { ...relationships.get(author.did), blocking: '' });
+      }
+    } catch (err) {
+      showBanner('Error: ' + err.message, true);
+      return;
+    }
+    setAuthorHidden(author.did, blocked);
+    showBanner(blocked ? `Blocked ${name}` : `Unblocked ${name}`, false,
+      blocked ? { label: 'Undo', run: () => setBlocked(author, false) } : null);
+  }
+
   function showPostActionsMenu(btn, post, author) {
-    // Remove any existing post-action dropdowns
-    document.querySelectorAll('.post-action-dropdown').forEach(m => m.remove());
+    const handle = author.handle || '';
+    const items = [];
+    const rkey = (post.uri || '').split('/').pop();
 
-    const menu = document.createElement('div');
-    menu.className = 'post-action-dropdown channel-dropdown';
-    menu.setAttribute('role', 'menu');
-
+    if (post.uri && handle) {
+      items.push({
+        label: 'Open in Bluesky',
+        run: () => window.open(`https://bsky.app/profile/${encodeURIComponent(handle)}/post/${encodeURIComponent(rkey)}`, '_blank', 'noopener'),
+      });
+    }
     // Report post (only shown when a real post URI is provided)
     if (post.uri) {
-      const reportPostItem = document.createElement('button');
-      reportPostItem.type = 'button';
-      reportPostItem.className = 'channel-dropdown-item';
-      reportPostItem.setAttribute('role', 'menuitem');
-      reportPostItem.textContent = 'Report post';
-      reportPostItem.addEventListener('click', (e) => {
-        e.stopPropagation();
-        menu.remove();
-        openReportModal({
+      items.push({
+        label: 'Report post',
+        run: () => openReportModal({
           subject: { $type: 'com.atproto.repo.strongRef', uri: post.uri, cid: post.cid },
-          subtitle: `Post by @${author.handle || ''}`,
-        });
+          subtitle: `Post by @${handle}`,
+        }),
       });
-      menu.appendChild(reportPostItem);
     }
-
-    // Report account
     if (author.did) {
-      const reportAccItem = document.createElement('button');
-      reportAccItem.type = 'button';
-      reportAccItem.className = 'channel-dropdown-item';
-      reportAccItem.setAttribute('role', 'menuitem');
-      reportAccItem.textContent = `Report @${author.handle || 'account'}`;
-      reportAccItem.addEventListener('click', (e) => {
-        e.stopPropagation();
-        menu.remove();
-        openReportModal({
+      items.push({
+        label: `Report @${handle || 'account'}`,
+        run: () => openReportModal({
           subject: { $type: 'com.atproto.admin.defs#repoRef', did: author.did },
-          subtitle: `Account @${author.handle || ''}`,
-        });
+          subtitle: `Account @${handle}`,
+        }),
       });
-      menu.appendChild(reportAccItem);
+      items.push(null);
 
-      // Separator
-      const sep = document.createElement('div');
-      sep.className = 'channel-dropdown-sep';
-      menu.appendChild(sep);
-
-      // Mute/Unmute
-      const isMuted = !!author.viewer?.muted;
-      const muteItem = document.createElement('button');
-      muteItem.type = 'button';
-      muteItem.className = 'channel-dropdown-item';
-      muteItem.setAttribute('role', 'menuitem');
-      muteItem.textContent = isMuted ? `Unmute @${author.handle || ''}` : `Mute @${author.handle || ''}`;
-      muteItem.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        menu.remove();
-        try {
-          if (isMuted) {
-            await API.unmuteActor(author.did);
-            showBanner('Unmuted @' + (author.handle || ''));
-          } else {
-            await API.muteActor(author.did);
-            showBanner('Muted @' + (author.handle || '') + '. You won\'t see their posts in your feed.');
-          }
-        } catch (err) {
-          showBanner('Error: ' + err.message, true);
-        }
+      const { muted, blocking } = relationTo(author);
+      items.push({ label: muted ? `Unmute @${handle}` : `Mute @${handle}`, run: () => setMuted(author, !muted) });
+      items.push({
+        label: blocking ? `Unblock @${handle}` : `Block @${handle}`,
+        danger: true,
+        run: async () => {
+          if (blocking) { setBlocked(author, false); return; }
+          const yes = await confirmDialog({
+            title: `Block @${handle}?`,
+            message: 'They won’t be able to interact with you, and you won’t see their content.',
+            action: 'Block', cancel: 'Cancel',
+          });
+          if (yes) setBlocked(author, true);
+        },
       });
-      menu.appendChild(muteItem);
-
-      // Block/Unblock
-      const isBlocked = !!author.viewer?.blocking;
-      const blockItem = document.createElement('button');
-      blockItem.type = 'button';
-      blockItem.className = 'channel-dropdown-item channel-dropdown-delete';
-      blockItem.setAttribute('role', 'menuitem');
-      blockItem.textContent = isBlocked ? `Unblock @${author.handle || ''}` : `Block @${author.handle || ''}`;
-      blockItem.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        menu.remove();
-        try {
-          if (isBlocked) {
-            await API.unblockActor(author.viewer.blocking);
-            showBanner('Unblocked @' + (author.handle || ''));
-          } else {
-            await API.blockActor(author.did);
-            showBanner('Blocked @' + (author.handle || '') + '. They can\'t interact with you.');
-          }
-        } catch (err) {
-          showBanner('Error: ' + err.message, true);
-        }
-      });
-      menu.appendChild(blockItem);
     }
-
-    // Position the dropdown relative to the button
-    btn.parentElement.style.position = 'relative';
-    btn.parentElement.appendChild(menu);
-    menu.style.right = '0';
-    menu.style.top = '100%';
-
-    // Dismiss on outside click
-    setTimeout(() => {
-      document.addEventListener('click', () => menu.remove(), { once: true });
-    }, 0);
+    openMenu(btn, items);
   }
 
   reportModalSubmit.addEventListener('click', async () => {
@@ -1809,6 +1955,7 @@
     cids.forEach((c) => gallerySeenCids.add(c));
 
     const card = document.createElement('div');
+    card.dataset.authorDid = author.did || '';
     card.className = 'gallery-card';
     card.dataset.uri = post.uri;
 
@@ -2010,7 +2157,7 @@
         // Use the unified feedSeenMap for cross-interface + cross-session dedup.
         // buildGalleryCard calls markFeedPostSeen, so within-batch duplicates are
         // automatically caught by feedSeenMap after the first occurrence is rendered.
-        if (isFeedPostSeen(post.uri)) continue;
+        if (isFeedPostSeen(post.uri) || hiddenAuthors.has(post.author?.did)) continue;
         if (_isAdultPost(post)) continue;
         if (!_isEnglishPost(post)) continue;
         if (!postHasImages(post)) continue;
@@ -2031,7 +2178,8 @@
         return;
       }
 
-      galleryEmpty.hidden = galleryFeed.children.length > 0;
+      if (galleryFeed.children.length) galleryEmpty.hidden = true;
+      else renderState(galleryEmpty, { kind: 'empty', title: 'No images found.', action: loadGallery });
       // M59: show end-of-feed message when all posts have been loaded
       if (galleryAllDone) {
         if (galleryEndMsg) galleryEndMsg.hidden = false;
@@ -2039,7 +2187,8 @@
       }
     } catch (err) {
       console.warn('Gallery load error:', err);
-      showBanner(navigator.onLine ? 'Couldn\'t load more images — scroll to retry.' : 'You\'re offline — images will load when you reconnect.', true);
+      if (!galleryFeed.children.length) renderState(galleryEmpty, { kind: 'error', title: loadFailedTitle('images'), action: loadGallery });
+      else showBanner(navigator.onLine ? 'Couldn\'t load more images — scroll to retry.' : 'You\'re offline — images will load when you reconnect.', true);
     } finally {
       galleryLoading_flag = false;
       galleryLoading.hidden = true;
@@ -2257,6 +2406,7 @@
     card.className   = 'reader-card' + (isSeen ? ' reader-card-seen' : '');
     card.dataset.uri = post.uri;
     card.dataset.url = articleUrl;
+    card.dataset.authorDid = author.did || '';
 
     // Thumbnail
     if (external.thumb) {
@@ -2489,7 +2639,7 @@
       for (const item of allItems) {
         const post = item.post;
         if (!post?.uri) continue;
-        if (readerSeenUriSet.has(post.uri)) continue;
+        if (readerSeenUriSet.has(post.uri) || hiddenAuthors.has(post.author?.did)) continue;
         if (_isAdultPost(post)) continue;
         if (seenUris.has(post.uri)) continue;
 
@@ -2529,14 +2679,16 @@
         return;
       }
 
-      readerEmptyEl.hidden = readerFeed.children.length > 0;
+      if (readerFeed.children.length) readerEmptyEl.hidden = true;
+      else renderState(readerEmptyEl, { kind: 'empty', title: 'No articles found in your feeds right now.', action: loadReader });
       if (readerAllDone) {
         if (readerEndEl) readerEndEl.hidden = false;
         if (readerScrollObserver) readerScrollObserver.disconnect();
       }
     } catch (err) {
       console.warn('Reader load error:', err);
-      showBanner(navigator.onLine ? 'Couldn\'t load more articles — scroll to retry.' : 'You\'re offline — articles will load when you reconnect.', true);
+      if (!readerFeed.children.length) renderState(readerEmptyEl, { kind: 'error', title: loadFailedTitle('articles'), action: loadReader });
+      else showBanner(navigator.onLine ? 'Couldn\'t load more articles — scroll to retry.' : 'You\'re offline — articles will load when you reconnect.', true);
     } finally {
       readerLoading_flag = false;
       readerLoadingEl.hidden = true;
@@ -2588,7 +2740,7 @@
   function closeInAppReader() {
     // If URL currently shows an article, pop back to plain reader URL
     if (new URLSearchParams(window.location.search).get('url')) {
-      history.replaceState({ view: 'reader' }, '', '?view=reader');
+      replaceEntry({ view: 'reader' }, '?view=reader');
     }
 
     inappReaderOverlay.hidden = true;
@@ -2623,9 +2775,9 @@
     const articleUrlParam = `?view=reader&url=${encodeURIComponent(url)}`;
     const alreadyHere = new URLSearchParams(window.location.search).get('url') === url;
     if (alreadyHere) {
-      history.replaceState({ view: 'reader', url }, '', articleUrlParam);
+      replaceEntry({ view: 'reader', url }, articleUrlParam);
     } else {
-      history.pushState({ view: 'reader', url }, '', articleUrlParam);
+      pushEntry({ view: 'reader', url }, articleUrlParam);
     }
 
     const progressBar   = $('inapp-reader-progress-bar');
@@ -2911,7 +3063,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     // Seed history preserving any existing URL params
     if (!window.location.search) {
-      history.replaceState({ view: 'feed' }, '', '?view=feed');
+      replaceEntry({ view: 'feed' }, '?view=feed');
     }
 
     if (AUTH.isLoggedIn()) {
@@ -2926,8 +3078,104 @@
         if (!AUTH.isLoggedIn()) return; // auth screen is now shown — stop here
       }
       await enterApp(urlParams);
+    } else {
+      openPublicRoute(urlParams);
     }
     // Auth screen visible by default
+  }
+
+  /* ----------------------------------------------------------------
+     A shared post or profile link, read without signing in
+  ---------------------------------------------------------------- */
+  const publicScreen  = $('public-screen');
+  const publicContent = $('public-content');
+  const needsSignIn = (author) => (author?.labels || []).some((l) => l.val === '!no-unauthenticated');
+
+  function showSignIn() {
+    publicScreen.hidden = true;
+    authScreen.hidden = false;
+    authForm.handle.focus();
+  }
+  $('public-signin').addEventListener('click', showSignIn);
+  // Everything that acts or navigates on a card asks for sign-in; the address
+  // stays, so signing in lands on the same post.
+  publicContent.addEventListener('click', (e) => {
+    if (!e.target.closest('.post-actions button, .post-timestamp, .author-link, [data-mention-did], [data-hashtag], .quoted-post-card')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showSignIn();
+  }, true);
+
+  function publicCard(post) {
+    if (!post?.author) return null;
+    if (needsSignIn(post.author) || hasAdultContent(post)) {
+      const card = document.createElement('article');
+      card.className = 'post-card';
+      card.textContent = 'Sign in to see this post';
+      return card;
+    }
+    // A quoted author's wish is honored too.
+    const quoted = post.embed?.record?.record || post.embed?.record;
+    return buildPostCard(needsSignIn(quoted?.author) ? { ...post, embed: undefined } : post);
+  }
+
+  async function openPublicRoute(params) {
+    const view = params.get('view');
+    const uri = params.get('uri');
+    const actor = params.get('actor');
+    if (!(view === 'post' && uri) && !(view === 'profile' && actor)) return;
+    authScreen.hidden = true;
+    publicScreen.hidden = false;
+    publicContent.innerHTML = '<div class="feed-loading">Loading…</div>';
+    const cards = [];
+    try {
+      if (view === 'post') {
+        const { thread } = await API.getPublicThread(uri);
+        for (let node = thread.parent; node?.post; node = node.parent) cards.unshift(publicCard(node.post));
+        const add = (node, depth) => {
+          if (!node?.post) return;
+          const card = publicCard(node.post);
+          card.style.marginLeft = `${depth * 12}px`;
+          cards.push(card);
+          if (depth < 3) (node.replies || []).forEach((r) => add(r, depth + 1));
+        };
+        add(thread, 0);
+      } else {
+        const profile = await API.getPublicProfile(actor);
+        const head = document.createElement('article');
+        head.className = 'post-card';
+        const name = document.createElement('h2');
+        name.className = 'post-display-name';
+        name.textContent = profile.displayName || profile.handle;
+        const handle = document.createElement('div');
+        handle.className = 'post-handle';
+        handle.textContent = `@${profile.handle}`;
+        head.append(name, handle);
+        cards.push(head);
+        if (needsSignIn(profile)) {
+          const note = document.createElement('p');
+          note.textContent = 'Sign in to see these posts';
+          head.appendChild(note);
+        } else {
+          if (profile.description) {
+            const bio = document.createElement('p');
+            bio.className = 'post-text';
+            bio.textContent = profile.description;
+            head.appendChild(bio);
+          }
+          const { feed } = await API.getPublicAuthorFeed(actor);
+          cards.push(...(feed || []).map((item) => publicCard(item.post)));
+        }
+      }
+      publicContent.replaceChildren(...cards.filter(Boolean));
+    } catch (err) {
+      console.warn('Public load error:', err.message);
+      renderState(publicContent, {
+        kind: 'error',
+        title: loadFailedTitle(view === 'post' ? 'this post' : 'this profile'),
+        action: () => openPublicRoute(params),
+      });
+    }
   }
 
   /* ================================================================
@@ -2938,7 +3186,9 @@
     hideError(authError);
     const handle   = authForm.handle.value.trim();
     const password = authForm.password.value.trim();
-    if (!handle || !password) return;
+    const missing = [authForm.handle, authForm.password].filter((f) => !f.value.trim());
+    missing.forEach((f) => f.setAttribute('aria-invalid', 'true'));
+    if (missing.length) { missing[0].focus(); return; }
 
     authSubmit.disabled = true;
     authSubmit.textContent = 'Signing in…';
@@ -2951,6 +3201,10 @@
       authSubmit.disabled = false;
       authSubmit.textContent = 'Sign in';
     }
+  });
+
+  [authForm.handle, authForm.password].forEach((field) => {
+    field.addEventListener('input', () => field.removeAttribute('aria-invalid'));
   });
 
   /**
@@ -2972,6 +3226,8 @@
   }
 
   async function enterApp(urlParams) {
+    $('public-screen').hidden = true;
+    $('public-content').innerHTML = '';
     authScreen.hidden = true;
     appScreen.hidden  = false;
     showLoading();
@@ -3006,95 +3262,81 @@
     updateSidebarProfile(ownProfile);
 
     // Route to the view specified by the URL (deep-link / bookmark support)
-    const p = urlParams instanceof URLSearchParams ? urlParams : new URLSearchParams();
-    const urlView = p.get('view');
-    const urlQ    = p.get('q');
+    await openRoute(urlParams instanceof URLSearchParams ? urlParams : new URLSearchParams(), history.state);
+  }
 
-    if (urlView === 'post' && p.get('uri')) {
-      await openThread(p.get('uri'), '', p.get('handle') || '', { fromHistory: true });
-    } else if (urlView === 'profile' && p.get('actor')) {
-      await openProfile(p.get('actor'), { fromHistory: true });
-    } else if (urlView === 'notifications') {
-      showView('notifications', true);
-      loadNotifications();
-    } else if (urlView === 'feed') {
-      showView('feed', true);
-      loadFeed();
-    } else if (urlView === 'gallery') {
-      showView('gallery', true);
-      loadGallery();
-    } else if (urlView === 'analytics') {
-      showView('analytics', true);
-      const analyticsActor = p.get('actor');
-      if (analyticsActor) {
-        $('analytics-actor-input').value = analyticsActor;
-        loadAnalytics(analyticsActor);
-      }
-    } else if (urlView === 'reader') {
-      showView('reader', true);
-      const readerUrl = p.get('url');
-      if (readerUrl) {
-        // Load the reader list in background and open the article overlay immediately
-        loadReader();
-        openInAppReader(readerUrl, '', null);
-      } else {
-        loadReader();
-      }
-    } else if (urlView === 'compose') {
-      showView('compose', true);
-      const shareText = p.get('shareText');
-      if (shareText) {
-        composeText.value = shareText;
-        updateCharCount(composeText, composeCount);
-        // Trigger link-preview immediately (no debounce) for share-to-compose
-        const urlMatch = shareText.match(/https?:\/\/[^\s]+/);
-        if (urlMatch) fetchLinkPreview(urlMatch[0]);
-        else composeText.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      // Strip share params from URL so Back doesn't re-trigger compose pre-fill
-      history.replaceState({ view: 'compose' }, '', '?view=compose');
-    } else if (urlView === 'timeline') {
-      showView('timeline', true);
-      const tlQ = p.get('q');
-      if (tlQ) {
-        $('timeline-search-input').value = tlQ;
-        tlQuery = tlQ;
-        tlDoSearch();
-      }
-    } else if (urlView === 'dms') {
-      showView('dms', true);
-    } else if (urlView === 'stream') {
-      showView('stream', true);
-    } else if (urlView === 'constellation') {
-      showView('constellation', true);
-      const cActor = p.get('actor');
-      const cQ     = p.get('q');
-      if (cActor) {
-        $('constellation-search-input').value = '@' + cActor;
-        runConstellation('@' + cActor);
-      } else if (cQ) {
-        $('constellation-search-input').value = cQ;
-        runConstellation(cQ);
-      }
-    } else if (urlQ) {
-      // Restore a saved search from URL
-      searchInput.value = urlQ;
+  /* How each address is shown. The key is the ?view= name; `state` adds what the URL can't hold. */
+  const show = (name) => showView(name, true);
+  const ROUTES = {
+    feed: () => {
+      show('feed');
+      if (!feedLoaded) loadFeed();
+      else if (feedHasMore()) setupFeedScrollObserver();
+    },
+    search: (p) => {
+      const q = p.get('q') || '';
       const filter = p.get('filter') || 'posts';
-      activeFilter = filter;
-      filterChips.forEach((c) => c.classList.remove('active'));
-      const chip = document.querySelector(`.filter-chip[data-filter="${filter}"]`);
-      if (chip) chip.classList.add('active');
-      showView('search', true);
-      searchForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    } else {
-      showView('feed', true);
-      loadFeed();
-    }
+      show('search');
+      searchInput.value = q;
+      if (q && (q !== lastSearchQuery || filter !== activeFilter || !searchResults.childElementCount)) {
+        setSearchFilter(filter);
+        searchForm.requestSubmit();
+      }
+    },
+    post: (p, state) => openThread(p.get('uri'), state?.cid || '', p.get('handle') || '', { fromHistory: true }),
+    profile: (p) => openProfile(p.get('actor'), { fromHistory: true }),
+    compose: (p) => {
+      show('compose');
+      const shareText = p.get('shareText');
+      if (!shareText) return;
+      composeText.value = shareText;
+      updateCharCount(composeText, composeCount);
+      // Trigger link-preview immediately (no debounce) for share-to-compose
+      const urlMatch = shareText.match(/https?:\/\/[^\s]+/);
+      if (urlMatch) fetchLinkPreview(urlMatch[0]);
+      composeText.dispatchEvent(new Event('input', { bubbles: true }));
+      // Strip share params from URL so Back doesn't re-trigger compose pre-fill
+      replaceEntry({ view: 'compose' }, '?view=compose');
+    },
+    notifications: () => { show('notifications'); if (!notifLoaded) loadNotifications(); },
+    tv:      () => show('tv'),
+    stream:  () => show('stream'),
+    dms:     () => show('dms'),
+    gallery: () => {
+      show('gallery');
+      if (!galleryFeed.children.length) loadGallery();
+      else if (!galleryAllDone) setupGalleryScrollObserver();
+    },
+    reader: (p) => {
+      show('reader');
+      const url = p.get('url');
+      if (!url) closeInAppReader();
+      if (!readerFeed.children.length) loadReader();
+      else if (!readerAllDone) setupReaderScrollObserver();
+      if (url) openInAppReader(url, '', null);
+    },
+    analytics: (p) => {
+      show('analytics');
+      const actor = p.get('actor');
+      if (actor) $('analytics-actor-input').value = actor;
+      loadAnalytics(actor || ownProfile?.handle);
+    },
+    timeline: (p) => { show('timeline'); openTimelineFor(p.get('q')); },
+    constellation: (p) => {
+      show('constellation');
+      openConstellationFor(p.get('actor') ? '@' + p.get('actor') : p.get('q'));
+    },
+  };
+
+  function openRoute(params, state) {
+    let name = params.get('view') || (params.get('q') ? 'search' : 'feed');
+    if ((name === 'post' && !params.get('uri')) || (name === 'profile' && !params.get('actor'))) name = 'feed';
+    return (ROUTES[name] || ROUTES.feed)(params, state);
   }
 
   function renderNav(profile) {
     if (!profile) return;
-    navAvatar.src = profile.avatar || '';
+    setAvatarSrc(navAvatar, profile.avatar);
     navAvatar.alt = profile.displayName || profile.handle || '';
     navHandle.textContent = `@${profile.handle}`;
     menuDisplayName.textContent = profile.displayName || profile.handle;
@@ -3104,7 +3346,7 @@
   function renderComposeAvatars(profile) {
     if (!profile) return;
     [composeAvatar].forEach((el) => {
-      el.src = profile.avatar || '';
+      setAvatarSrc(el, profile.avatar);
       el.alt = profile.displayName || profile.handle || '';
     });
   }
@@ -3167,62 +3409,23 @@
       document.querySelector('.save-channel-area')?.remove();
     }
 
-    // Reset compose state when switching to compose view
+    // The draft stays until it is posted; only the last post's notices go.
     if (name === 'compose') {
-      composeForm.reset();
-      composeCount.textContent = '300';
       hideError(composeError);
       composeSuccess.hidden = true;
-      clearComposeImages();
-      clearComposeVideo();
-      // M41: clear link preview and toggle panels
-      composeLinkEmbed = null;
-      clearTimeout(linkPreviewTimer);
-      const lpWrap = $('compose-link-preview-wrap');
-      if (lpWrap) lpWrap.innerHTML = '';
-      const gifP  = $('compose-gif-panel');
-      const setP  = $('compose-settings-panel');
-      const rgEl  = $('compose-reply-gate');
-      const qgEl  = $('compose-quote-gate');
-      if (gifP)  gifP.hidden  = true;
-      if (setP)  setP.hidden  = true;
-      if (rgEl)  rgEl.value   = 'everyone';
-      if (qgEl)  qgEl.value   = 'everyone';
     }
 
     if (!fromHistory) {
       const state = { view: name };
-      let url = '?';
+      let url = `?view=${name}`;
       if (name === 'search') {
         state.query  = searchInput.value;
         state.filter = activeFilter;
         if (searchInput.value) {
           url = `?q=${encodeURIComponent(searchInput.value)}&filter=${encodeURIComponent(activeFilter)}`;
         }
-      } else if (name === 'feed') {
-        url = '?view=feed';
-      } else if (name === 'notifications') {
-        url = '?view=notifications';
-      } else if (name === 'compose') {
-        url = '?view=compose';
-      } else if (name === 'tv') {
-        url = '?view=tv';
-      } else if (name === 'stream') {
-        url = '?view=stream';
-      } else if (name === 'gallery') {
-        url = '?view=gallery';
-      } else if (name === 'analytics') {
-        url = '?view=analytics';
-      } else if (name === 'timeline') {
-        url = '?view=timeline';
-      } else if (name === 'reader') {
-        url = '?view=reader';
-      } else if (name === 'dms') {
-        url = '?view=dms';
-      } else if (name === 'constellation') {
-        url = '?view=constellation';
       }
-      history.pushState(state, '', url);
+      pushEntry(state, url);
     }
 
     // Pause TV playback when leaving the TV view
@@ -3338,7 +3541,7 @@
     showView('analytics');
     loadAnalytics();
   });
-  navTimelineBtn.addEventListener('click', () => showView('timeline'));
+  navTimelineBtn.addEventListener('click', () => { showView('timeline'); openTimelineFor(); });
   navReaderBtn.addEventListener('click', () => {
     showView('reader');
     if (readerFeed.children.length === 0) {
@@ -3348,92 +3551,23 @@
     }
   });
   navDmsBtn.addEventListener('click', () => showView('dms'));
-  navConstellationBtn.addEventListener('click', () => showView('constellation'));
+  navConstellationBtn.addEventListener('click', () => { showView('constellation'); openConstellationFor(); });
 
-  // Use browser history for the Back button so Forward/Back both work
-  threadBackBtn.addEventListener('click',  () => history.back());
-  profileBackBtn.addEventListener('click', () => history.back());
+  // Back goes back through the app. On a page opened from a link there is
+  // nothing of ours behind it, so it goes Home instead of leaving.
+  function goBackInApp() {
+    if (history.state?.depth > 0) { history.back(); return; }
+    replaceEntry({ view: 'feed' }, '?view=feed');
+    showView('feed', true);
+    if (!feedLoaded) loadFeed();
+  }
+  threadBackBtn.addEventListener('click',  goBackInApp);
+  profileBackBtn.addEventListener('click', goBackInApp);
 
   // Restore state on browser Back/Forward
   window.addEventListener('popstate', async (e) => {
-    if (!AUTH.isLoggedIn()) return;
-    const state  = e.state;
-    const params = new URLSearchParams(window.location.search);
-
-    // Prefer richer history.state; fall back to URL params for direct shares
-    if (state?.view === 'thread' && state.uri) {
-      await openThread(state.uri, state.cid, state.handle, { fromHistory: true });
-    } else if (params.get('view') === 'post' && params.get('uri')) {
-      await openThread(params.get('uri'), '', params.get('handle') || '', { fromHistory: true });
-    } else if (state?.view === 'profile' && state.actor) {
-      await openProfile(state.actor, { fromHistory: true });
-    } else if (params.get('view') === 'profile' && params.get('actor')) {
-      await openProfile(params.get('actor'), { fromHistory: true });
-    } else {
-      const view = state?.view || params.get('view') || 'search';
-      showView(view, true);
-      const q = state?.query || params.get('q');
-      if (view === 'search' && q) searchInput.value = q;
-      if (view === 'feed' && !feedLoaded) {
-        loadFeed();
-      } else if (view === 'feed' && feedLoaded) {
-        // Feed already has content — the scroll observer was disconnected on the way
-        // out (showView tears it down) so reconnect it without reloading the feed.
-        const hasMore = feedHasMore();
-        if (hasMore) setupFeedScrollObserver();
-      }
-      if (view === 'gallery') {
-        if (galleryFeed.children.length === 0) {
-          loadGallery();
-        } else if (!galleryAllDone) {
-          // Gallery has content — scroll observer was disconnected on the way out; reconnect it.
-          setupGalleryScrollObserver();
-        }
-      }
-      if (view === 'reader') {
-        const readerUrl = state?.url || params.get('url');
-        if (readerUrl) {
-          // Navigated forward/back to a specific article
-          if (readerFeed.children.length === 0) loadReader();
-          openInAppReader(readerUrl, '', null);
-        } else {
-          // Plain reader list — close overlay if open, restore list
-          closeInAppReader();
-          if (readerFeed.children.length === 0) {
-            loadReader();
-          } else if (!readerAllDone) {
-            setupReaderScrollObserver();
-          }
-        }
-      }
-      if (view === 'analytics') {
-        const actor = state?.actor || params.get('actor');
-        if (actor) {
-          $('analytics-actor-input').value = actor;
-          loadAnalytics(actor);
-        }
-      }
-      if (view === 'timeline') {
-        const tlQ = state?.q || params.get('q');
-        if (tlQ) {
-          $('timeline-search-input').value = tlQ;
-          tlQuery = tlQ;
-          tlDoSearch();
-        }
-      }
-      if (view === 'constellation') {
-        const cActor = state?.actor || params.get('actor');
-        const cQ     = state?.q     || params.get('q');
-        if (cActor) {
-          $('constellation-search-input').value = '@' + cActor;
-          runConstellation('@' + cActor);
-        } else if (cQ) {
-          $('constellation-search-input').value = cQ;
-          runConstellation(cQ);
-        }
-      }
-      if (view === 'notifications' && !notifLoaded) loadNotifications();
-    }
+    if (!AUTH.isLoggedIn()) { openPublicRoute(new URLSearchParams(window.location.search)); return; }
+    await openRoute(new URLSearchParams(window.location.search), e.state);
   });
 
   /* ================================================================
@@ -3458,11 +3592,21 @@
   /* ================================================================
      SEARCH
   ================================================================ */
+  /** The one place the type chips change, so their pressed state is never stale. */
+  function setSearchFilter(name) {
+    activeFilter = name;
+    filterChips.forEach((c) => {
+      const on = c.dataset.filter === name;
+      c.classList.toggle('active', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+  }
+  setSearchFilter(activeFilter);
+
   filterChips.forEach((chip) => {
     chip.addEventListener('click', () => {
-      filterChips.forEach((c) => c.classList.remove('active'));
-      chip.classList.add('active');
-      activeFilter = chip.dataset.filter;
+      setSearchFilter(chip.dataset.filter);
+      if (searchInput.value.trim()) searchForm.requestSubmit();
     });
   });
 
@@ -3484,6 +3628,7 @@
 
   // M49: media filter chip toggle
   document.querySelectorAll('.adv-media-chip').forEach((chip) => {
+    chip.setAttribute('aria-pressed', 'false');
     chip.addEventListener('click', () => {
       const key = chip.dataset.media;
       if (searchMediaFilters.has(key)) {
@@ -3493,6 +3638,11 @@
         searchMediaFilters.add(key);
         chip.classList.add('active');
       }
+      chip.setAttribute('aria-pressed', String(searchMediaFilters.has(key)));
+      if (lastSearchType === 'posts') {
+        lastSearchResults = applyMediaFilter(searchFetched);
+        renderPostFeed(lastSearchResults, searchResults);
+      }
     });
   });
 
@@ -3500,10 +3650,7 @@
   function triggerSearch(query) {
     searchInput.value = query;
     // Switch to Posts filter for hashtag/keyword searches
-    filterChips.forEach((c) => c.classList.remove('active'));
-    const postsChip = document.querySelector('.filter-chip[data-filter="posts"]');
-    if (postsChip) postsChip.classList.add('active');
-    activeFilter = 'posts';
+    setSearchFilter('posts');
     showView('search');
     searchForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   }
@@ -3524,6 +3671,8 @@
   }
 
   /* ---- M48 (updated): Infinite scroll for search results ---- */
+  let searchFetched        = [];   // loaded post results before the media filter
+  let searchSeq            = 0;    // only the newest search may draw
   let searchScrollObserver = null;
   let searchScrollLoading  = false;
 
@@ -3544,6 +3693,7 @@
             const data = await API.searchPosts(lastSearchQuery, lastSearchSort, 25, searchCursor, lastSearchOpts);
             let posts  = data.posts || [];
             searchCursor = data.cursor || null;
+            searchFetched = [...searchFetched, ...posts];
             posts = applyMediaFilter(posts);
             lastSearchResults = [...(lastSearchResults || []), ...posts];
             renderPostFeed(posts, searchResults, true);
@@ -3569,6 +3719,7 @@
     const q = searchInput.value.trim();
     if (!q) return;
 
+    const seq = ++searchSeq;
     showLoading();
     searchResults.innerHTML = '<div class="feed-loading">Searching…</div>';
 
@@ -3600,6 +3751,7 @@
 
       if (activeFilter === 'users') {
         const data = await API.searchActors(q);
+        if (seq !== searchSeq) return;
         lastSearchResults = data.actors || [];
         lastSearchType    = 'actors';
         searchCursor      = data.cursor || null;
@@ -3623,8 +3775,10 @@
         lastSearchOpts = opts;
 
         const data = await API.searchPosts(q, sort, 25, undefined, opts);
+        if (seq !== searchSeq) return;
         let posts = data.posts || [];
         searchCursor = data.cursor || null;
+        searchFetched = posts;
         // M49: apply client-side media filter
         posts = applyMediaFilter(posts);
         lastSearchResults = posts;
@@ -3638,8 +3792,9 @@
 
       // Update URL so this search is bookmarkable / shareable
       const searchUrl = `?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(activeFilter)}`;
-      history.replaceState({ view: 'search', query: q, filter: activeFilter }, '', searchUrl);
+      replaceEntry({ view: 'search', query: q, filter: activeFilter }, searchUrl);
     } catch (err) {
+      if (seq !== searchSeq) return;
       searchResults.innerHTML = `<div class="feed-empty"><p>Search failed: ${escHtml(err.message)}</p></div>`;
     } finally {
       hideLoading();
@@ -4516,6 +4671,7 @@
       }, { capture: true });
 
       wrapper.appendChild(card);
+      wrapper.hidden = card.hidden;
       container.appendChild(wrapper);
 
       // Mark seen immediately at render time (unified cross-interface registry).
@@ -4549,7 +4705,7 @@
     showView('profile', true);
 
     if (!opts.fromHistory) {
-      history.pushState({ view: 'profile', actor }, '', `?view=profile&actor=${encodeURIComponent(actor)}`);
+      pushEntry({ view: 'profile', actor }, `?view=profile&actor=${encodeURIComponent(actor)}`);
     }
 
     showLoading();
@@ -5142,6 +5298,10 @@
     const tvOverlayMeta  = $('tv-overlay-meta');
     const tvTopicBadge   = $('tv-topic-badge');
     const tvQueueCount   = $('tv-queue-count');
+    const tvPrevBtn      = $('tv-prev-btn');
+    const tvNextBtn      = $('tv-next-btn');
+    const tvState        = $('tv-state');
+    let tvLoadError      = null;
 
     /* ---- State ---- */
     let tvQueue    = [];
@@ -5250,6 +5410,7 @@
 
     /* ---- Fetch more video posts ---- */
     async function fetchMore() {
+      tvLoadError = null;
       try {
         let posts = [];
 
@@ -5260,6 +5421,7 @@
             API.getTimeline(100, tvCursor || undefined),
             API.getFeed(DISCOVER_FEED_URI, 50),
           ]);
+          if (allSourcesFailed([rTimeline, rDiscover])) throw rTimeline.reason;
           if (rTimeline.status === 'fulfilled') {
             tvCursor = rTimeline.value.cursor || null;
             posts = posts.concat((rTimeline.value.feed || []).map((item) => item.post));
@@ -5280,6 +5442,7 @@
             API.searchPosts(`#${bare}`, 'latest', 50),                        // hashtag: always fresh
             API.searchPosts(bare,        'latest', 50, tvCursor || undefined), // text: paginated
           ]);
+          if (allSourcesFailed([rHash, rText])) throw rText.reason;
           tvCursor = rText.status === 'fulfilled' ? (rText.value.cursor || null) : tvCursor;
           const hashPosts = rHash.status === 'fulfilled' ? (rHash.value.posts || []) : [];
           const textPosts = rText.status === 'fulfilled' ? (rText.value.posts || []) : [];
@@ -5299,7 +5462,9 @@
         tvQueue = tvQueue.concat(found);
         updateQueueCount();
       } catch (err) {
-        console.warn('TV fetch error:', err.message); showBanner('Couldn\'t load more videos.', true);
+        tvLoadError = err;
+        console.warn('TV fetch error:', err.message);
+        if (tvCurrent) showBanner('Couldn\'t load more videos.', true);
       }
     }
 
@@ -5407,6 +5572,8 @@
     /* ---- Show a post in the overlay ---- */
     function showOverlay(post) {
       tvCurrent = post;
+      tvPlayer.classList.remove('tv-no-video');
+      tvPrevBtn.disabled = tvIndex === 0;
       const author = post.author || {};
       setAvatarSrc(tvAuthorAvatar, author.avatar);
       tvAuthorAvatar.alt             = author.displayName || author.handle || '';
@@ -5433,9 +5600,17 @@
         const before = tvQueue.length;
         await fetchMore();
         if (tvQueue.length === before) {
-          tvQueueCount.textContent = tvTopic
-            ? `No more videos found for "${tvTopic}".`
-            : 'No more videos in your feed right now.';
+          const none = tvTopic ? `No more videos found for "${tvTopic}".` : 'No more videos in your feed right now.';
+          if (!tvCurrent) {
+            tvQueueCount.textContent = '';
+            renderState(tvState, {
+              kind: tvLoadError ? 'error' : 'empty',
+              title: tvLoadError ? loadFailedTitle('videos') : none,
+              action: () => startTV(tvTopic),
+            });
+          } else if (!tvLoadError) {
+            tvQueueCount.textContent = none;
+          }
           tvSliding = false;
           return;
         }
@@ -5464,6 +5639,20 @@
       }
     }
 
+    /* A person moving to another video wants it playing. */
+    function unpause() {
+      tvPaused = false;
+      syncPauseBtn();
+    }
+    function userNext() { if (tvRunning && !tvSliding) { unpause(); advanceToNext(); } }
+    function userPrev() { if (tvRunning && !tvSliding && tvIndex > 0) { unpause(); goBack(); } }
+    function togglePause() {
+      tvPaused = !tvPaused;
+      if (tvPaused) activeVideo().pause();
+      else activeVideo().play().catch(() => {});
+      syncPauseBtn();
+    }
+
     function advanceToNext() {
       if (!tvRunning || tvSliding || tvPaused) return;
       tvSliding = true;
@@ -5486,6 +5675,9 @@
       tvSliding    = false;
       tvPaused     = false;
       tvAllowAdult = !$('tv-adult-toggle').checked; // checkbox = "Hide adult" so invert
+      tvCurrent    = null;
+      tvState.hidden = true;
+      tvPlayer.classList.add('tv-no-video');
       tvTopicBadge.textContent = tvTopic || 'All videos';
 
       // Reset slides: A at 0 (visible), B below screen (ready for next)
@@ -5572,15 +5764,22 @@
       syncMuteBtn();
     });
 
-    /* ---- Pause / Resume toggle (M36) ---- */
-    tvPauseBtn.addEventListener('click', () => {
-      tvPaused = !tvPaused;
-      if (tvPaused) {
-        activeVideo().pause();
-      } else {
-        activeVideo().play().catch(() => {});
-      }
-      syncPauseBtn();
+    /* ---- Previous, next, pause ---- */
+    tvPauseBtn.addEventListener('click', togglePause);
+    tvPrevBtn.addEventListener('click', userPrev);
+    tvNextBtn.addEventListener('click', userNext);
+
+    document.addEventListener('keydown', (e) => {
+      if (currentView !== 'tv' || tvPlayer.hidden || e.defaultPrevented) return;
+      if (e.target.closest?.('input, textarea, select, dialog, [role="dialog"], .app-menu')) return;
+      if (e.key === 'ArrowDown') userNext();
+      else if (e.key === 'ArrowUp') userPrev();
+      else if (e.key === ' ' && !e.target.closest('button, [role="button"]')) togglePause();
+      else if (e.key === 'm' || e.key === 'M') tvMuteBtn.click();
+      else if (e.key === 'Escape') window.tvStop();
+      else return;
+      e.preventDefault();
+      showTvMeta();
     });
 
     /* ---- Stop ---- */
@@ -5595,15 +5794,15 @@
     }, { passive: true });
     tvWrap.addEventListener('touchend', (e) => {
       const dy = e.changedTouches[0].clientY - tvTouchStartY;
-      if (dy < -60)      advanceToNext();   // swipe up   → next video
-      else if (dy > 60)  goBack();          // swipe down → previous video
+      if (dy < -60)      userNext();        // swipe up   → next video
+      else if (dy > 60)  userPrev();        // swipe down → previous video
     });
 
     /* ---- Scroll → navigate videos (desktop) ---- */
     tvWrap.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if      (e.deltaY > 30)  advanceToNext();   // scroll down → next
-      else if (e.deltaY < -30) goBack();           // scroll up   → previous
+      if      (e.deltaY > 30)  userNext();   // scroll down → next
+      else if (e.deltaY < -30) userPrev();   // scroll up   → previous
     }, { passive: false });
 
     /* ---- M53: Prevent long-press context menu / text-selection during 2× speed hold ---- */
@@ -5734,6 +5933,7 @@
     let timerStart  = 0;
     let feedCursor  = null;
     let loadingMore = false;
+    let loadRun     = 0;       // a new source or a stop makes older loads stale
     let ctrlTimer   = null;
     let wakeLock    = null;
     let touchSX = 0, touchSY = 0;
@@ -6005,6 +6205,7 @@
       clearTimeout(ctrlTimer);
       showControls();
       ctrlTimer = setTimeout(() => {
+        if (!slides.length) return; // with nothing on screen the controls stay
         stCtrlTop.classList.add('hidden');
         stDots.classList.add('hidden');
       }, 3000);
@@ -6018,11 +6219,22 @@
     function releaseWake() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
 
     /* ---- Feed loading ---- */
+    function resetSlides() {
+      loadRun++;
+      loadingMore = false;
+      slides = []; curIdx = 0; feedCursor = null;
+      stopTimer();
+      stSlide.innerHTML = '';
+      stProgress.style.width = '0%';
+    }
+
     async function loadMore() {
       if (loadingMore) return;
       loadingMore = true;
-      if (!slides.length) stLoading.hidden = false;
+      const run = loadRun;
+      if (!slides.length) { stLoading.hidden = false; stSlide.innerHTML = ''; }
       const nextIdx = slides.length ? slides[slides.length - 1].postIdx + 1 : 0;
+      let failed = false;
       try {
         let posts = [], nc = null;
         if (stSource === 'discover') {
@@ -6038,26 +6250,45 @@
         // Stream honors the same mutes, blocks, labels and muted words as the feeds.
         if (!discoverContextReady) await buildDiscoverContext();
         posts = posts.filter((p) => !_discoverShouldHide({ post: p }, moderationPrefs));
+        if (run !== loadRun) return;
         const newSlides = posts.flatMap((p, i) => buildSlides(p, nextIdx + i));
         slides.push(...newSlides);
         feedCursor = nc;
-      } catch {}
+      } catch (err) {
+        if (run !== loadRun) return;
+        failed = true;
+        console.warn('Stream load error:', err.message);
+      }
       loadingMore = false;
       stLoading.hidden = true;
-      if (slides.length && curIdx === 0 && stSlide.innerHTML === '') renderSlide(slides[0], 0);
+      if (slides.length) {
+        if (curIdx === 0 && stSlide.innerHTML === '') { renderSlide(slides[0], 0); resetTimer(); resetCtrlTimer(); }
+      } else {
+        const box = document.createElement('div');
+        renderState(box, {
+          kind: failed ? 'error' : 'empty',
+          title: failed ? loadFailedTitle('posts') : 'Nothing to stream from this source.',
+          action: () => { resetSlides(); loadMore(); },
+        });
+        stSlide.replaceChildren(box);
+        showControls();
+      }
     }
 
     /* ---- Start / Stop ---- */
+    function setSource(source, label) {
+      stSource = source;
+      stSourceLbl.textContent = label.substring(0, 14).toUpperCase();
+    }
     function startStream() {
       loadOpts();
-      slides = [];
-      curIdx = 0;
-      feedCursor = null;
+      const q = $('stream-search-input').value.trim();
+      if (q) setSource('search:' + q, q);
+      else if (stSource.startsWith('search:')) setSource('discover', 'discover');
       paused = false;
+      resetSlides();
       stSetup.hidden = true;
       stPlayer.hidden = false;
-      stSlide.innerHTML = '';
-      stProgress.style.width = '0%';
       updatePauseIcon();
       resetCtrlTimer();
       acquireWake();
@@ -6069,14 +6300,14 @@
       releaseWake();
       stPlayer.hidden = true;
       stSetup.hidden = false;
-      slides = [];
-      stSlide.innerHTML = '';
-      stProgress.style.width = '0%';
+      resetSlides();
+      stLoading.hidden = true;
       stSourcePicker.hidden = true;
     }
     window.streamStop = stopStream;
 
     /* ---- Event listeners ---- */
+    $('stream-search-form').addEventListener('submit', (e) => { e.preventDefault(); startStream(); });
     stStartBtn.addEventListener('click', startStream);
     stStopBtn.addEventListener('click', stopStream);
     stPauseBtn.addEventListener('click', () => {
@@ -6102,51 +6333,37 @@
       stSourcePicker.hidden = true;
       if (!slides.length) loadMore();
     });
-    $('stream-picker-go').addEventListener('click', () => {
+    $('stream-picker-form').addEventListener('submit', (e) => {
+      e.preventDefault();
       const q = $('stream-picker-search').value.trim();
       if (!q) return;
-      stSource = 'search:' + q;
-      stSourceLbl.textContent = q.substring(0, 14).toUpperCase();
-      slides = []; curIdx = 0; feedCursor = null; stSlide.innerHTML = '';
+      setSource('search:' + q, q);
       stSourcePicker.hidden = true;
+      resetSlides();
       loadMore();
     });
     document.querySelectorAll('[data-picker-src]').forEach(btn => {
       btn.addEventListener('click', () => {
-        stSource = btn.dataset.pickerSrc;
-        stSourceLbl.textContent = stSource.toUpperCase();
+        setSource(btn.dataset.pickerSrc, btn.dataset.pickerSrc);
         document.querySelectorAll('[data-picker-src]').forEach(b => b.classList.toggle('active', b === btn));
-        slides = []; curIdx = 0; feedCursor = null; stSlide.innerHTML = '';
         stSourcePicker.hidden = true;
+        resetSlides();
         loadMore();
       });
     });
 
     // Setup pill handlers
-    document.querySelectorAll('[data-stream-source]').forEach(btn => {
+    const sourcePills = document.querySelectorAll('[data-stream-source]');
+    sourcePills.forEach(btn => {
       btn.addEventListener('click', () => {
-        stSource = btn.dataset.streamSource;
-        document.querySelectorAll('[data-stream-source]').forEach(b => b.classList.toggle('active', b === btn));
-        stSourceLbl.textContent = stSource.toUpperCase();
-        $('stream-search-chip').hidden = true;
+        setSource(btn.dataset.streamSource, btn.dataset.streamSource);
+        $('stream-search-input').value = '';
+        sourcePills.forEach(b => b.classList.toggle('active', b === btn));
       });
     });
-    $('stream-search-set').addEventListener('click', () => {
-      const q = $('stream-search-input').value.trim();
-      if (!q) return;
-      stSource = 'search:' + q;
-      stSourceLbl.textContent = q.substring(0, 14).toUpperCase();
-      document.querySelectorAll('[data-stream-source]').forEach(b => b.classList.remove('active'));
-      const chip = $('stream-search-chip');
-      chip.innerHTML = `<span>Streaming: "${escapeHTML(q)}"</span><button aria-label="Clear search">&times;</button>`;
-      chip.hidden = false;
-      chip.querySelector('button').addEventListener('click', () => {
-        stSource = 'discover';
-        $('stream-search-input').value = '';
-        chip.hidden = true;
-        document.querySelectorAll('[data-stream-source]').forEach(b => b.classList.toggle('active', b.dataset.streamSource === 'discover'));
-        stSourceLbl.textContent = 'DISCOVER';
-      });
+    $('stream-search-input').addEventListener('input', () => {
+      const typed = !!$('stream-search-input').value.trim();
+      sourcePills.forEach(b => b.classList.toggle('active', !typed && b.dataset.streamSource === (stSource.startsWith('search:') ? 'discover' : stSource)));
     });
     document.querySelectorAll('[data-stream-dur]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -6200,7 +6417,16 @@
 
     // Keyboard
     document.addEventListener('keydown', e => {
-      if (stPlayer.hidden) return;
+      if (stPlayer.hidden || e.defaultPrevented) return;
+      // Escape closes the source picker first; typing in it is only typing.
+      if (e.key === 'Escape' && !stSourcePicker.hidden) {
+        e.preventDefault();
+        stSourcePicker.hidden = true;
+        stSourceBtn.focus();
+        return;
+      }
+      if (e.target.closest?.('input, textarea, select')) return;
+      if (e.key === ' ' && e.target.closest?.('button')) return;
       switch (e.key) {
         case 'ArrowRight': advance(); resetCtrlTimer(); break;
         case 'ArrowLeft':  retreat(); resetCtrlTimer(); break;
@@ -6223,77 +6449,44 @@
      M30 — REPOST ACTION SHEET + QUOTE POST MODAL
   ================================================================ */
   function showRepostActionSheet(btn, post) {
-    // Dismiss any existing sheet
-    document.querySelector('.repost-action-sheet')?.remove();
-
     const isReposted = btn.classList.contains('reposted');
     const repostUri  = btn.dataset.repostUri;
     const countEl    = btn.querySelector('.action-count');
 
-    const sheet = document.createElement('div');
-    sheet.className = 'repost-action-sheet';
-    sheet.setAttribute('role', 'menu');
-
-    const repostOpt = document.createElement('button');
-    repostOpt.type      = 'button';
-    repostOpt.className = 'repost-sheet-item';
-    repostOpt.setAttribute('role', 'menuitem');
-    repostOpt.innerHTML = isReposted
-      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg> Undo repost`
-      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg> Repost`;
-
-    const quoteOpt = document.createElement('button');
-    quoteOpt.type      = 'button';
-    quoteOpt.className = 'repost-sheet-item';
-    quoteOpt.setAttribute('role', 'menuitem');
-    quoteOpt.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Quote Post`;
-
-    repostOpt.addEventListener('click', async (e) => {
-      e.stopPropagation(); // prevent click bubbling to card's openThread handler
-      sheet.remove();
-      btn.disabled = true;
-      try {
-        if (isReposted && repostUri) {
-          await API.unrepost(repostUri);
-          btn.classList.remove('reposted');
-          btn.dataset.repostUri = '';
-          countEl.textContent = formatCount(Math.max(0, parseFmtCount(countEl.textContent) - 1));
-        } else {
-          const result = await API.repost(post.uri, post.cid);
-          btn.classList.add('reposted');
-          btn.dataset.repostUri = result.uri || '';
-          countEl.textContent = formatCount(parseFmtCount(countEl.textContent) + 1);
-        }
-      } catch (err) { console.error('Repost error:', err.message); showBanner('Couldn\'t repost.', true); }
-      btn.disabled = false;
-    });
-
-    quoteOpt.addEventListener('click', (e) => {
-      e.stopPropagation(); // prevent click bubbling to card's openThread handler
-      sheet.remove();
-      openQuoteModal(post);
-    });
-
-    sheet.appendChild(repostOpt);
-    sheet.appendChild(quoteOpt);
-
-    // Position relative to the button's parent actions row
-    const actionsRow = btn.closest('.post-actions');
-    if (actionsRow) {
-      actionsRow.style.position = 'relative';
-      actionsRow.appendChild(sheet);
-    } else {
-      document.body.appendChild(sheet);
-    }
-
-    // Dismiss on outside click
-    setTimeout(() => document.addEventListener('click', () => sheet.remove(), { once: true }), 0);
+    openMenu(btn, [
+      {
+        label: isReposted ? ' Undo repost' : ' Repost',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+        run: async () => {
+          btn.disabled = true;
+          try {
+            if (isReposted && repostUri) {
+              await API.unrepost(repostUri);
+              btn.classList.remove('reposted');
+              btn.dataset.repostUri = '';
+              countEl.textContent = formatCount(Math.max(0, parseFmtCount(countEl.textContent) - 1));
+            } else {
+              const result = await API.repost(post.uri, post.cid);
+              btn.classList.add('reposted');
+              btn.dataset.repostUri = result.uri || '';
+              countEl.textContent = formatCount(parseFmtCount(countEl.textContent) + 1);
+            }
+          } catch (err) { console.error('Repost error:', err.message); showBanner('Couldn\'t repost.', true); }
+          btn.disabled = false;
+        },
+      },
+      {
+        label: ' Quote Post',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+        run: () => openQuoteModal(post),
+      },
+    ]);
   }
 
   function openQuoteModal(post) {
     quoteModalPostRef = post;
-    quoteModalText.value   = '';
-    quoteModalCount.textContent = '300';
+    quoteModalText.value   = quoteDrafts.get(post.uri) || '';
+    quoteModalCount.textContent = 300 - quoteModalText.value.length;
     quoteModalError.hidden = true;
     quoteModalSubmit.disabled = false;
     quoteModalSubmit.textContent = 'Quote Post';
@@ -6320,6 +6513,7 @@
     quoteModalPreview.appendChild(preview);
 
     quoteModal.hidden = false;
+    syncQuoteSubmit();
     quoteModalText.focus();
   }
 
@@ -6523,9 +6717,23 @@
     if (quoteQuoteGate) quoteQuoteGate.value = 'everyone';
   }
 
-  quoteModalClose.addEventListener('click', closeQuoteModal);
-  quoteModalCancel.addEventListener('click', closeQuoteModal);
-  quoteModal.addEventListener('click', (e) => { if (e.target === quoteModal) closeQuoteModal(); });
+  async function dismissQuoteModal() {
+    const uri = quoteModalPostRef?.uri;
+    if (quoteModalText.value.trim() || quoteImages.length || quoteVideo) {
+      if (!(await confirmDiscard())) return;
+      quoteDrafts.delete(uri);
+    }
+    closeQuoteModal();
+  }
+  quoteModalClose.addEventListener('click', dismissQuoteModal);
+  quoteModalCancel.addEventListener('click', dismissQuoteModal);
+  quoteModal.addEventListener('click', (e) => { if (e.target === quoteModal) dismissQuoteModal(); });
+  quoteModalText.addEventListener('input', () => {
+    if (quoteModalPostRef) quoteDrafts.set(quoteModalPostRef.uri, quoteModalText.value);
+  });
+  const syncQuoteSubmit = bindSubmitState(quoteModalSubmit,
+    () => !!(quoteModalText.value.trim() || quoteImages.length || quoteVideo),
+    quoteModal, [$('quote-images-preview'), $('quote-video-preview')].filter(Boolean));
 
   // M61: attach @mention autocomplete to quote modal textarea
   attachMentionAutocomplete(quoteModalText);
@@ -6624,6 +6832,7 @@
         }
       }
 
+      quoteDrafts.delete(quoteModalPostRef.uri);
       closeQuoteModal();
       // M51: show in-app success banner with link to new post
       if (result?.uri && ownProfile) {
@@ -6670,13 +6879,11 @@
       (opts.isRoot    ? ' thread-root' : '');
     card.dataset.uri = post.uri;
     card.dataset.cid = post.cid;
+    card.dataset.authorDid = author.did || '';
+    card.hidden = hiddenAuthors.has(author.did);
 
     // Header
     const ts   = record.createdAt ? formatTimestamp(record.createdAt) : '';
-    const rkey = (post.uri || '').split('/').pop();
-    const bskyUrl = author.handle && rkey
-      ? `https://bsky.app/profile/${encodeURIComponent(author.handle)}/post/${encodeURIComponent(rkey)}`
-      : '';
     card.innerHTML = `
       <div class="post-header">
         <img src="${escHtml(author.avatar || window._bskyAvatarFallback)}" alt="" class="post-avatar author-link" loading="lazy" title="View @${escHtml(author.handle || '')}">
@@ -6684,12 +6891,15 @@
           <div class="post-display-name">${escHtml(author.displayName || author.handle || '')}</div>
           <div class="post-handle">@${escHtml(author.handle || '')}</div>
         </div>
-        ${bskyUrl
-          ? `<a class="post-timestamp" href="${escHtml(bskyUrl)}" target="_blank" rel="noopener" title="View on Bluesky"><time datetime="${escHtml(record.createdAt || '')}">${ts}</time></a>`
-          : `<time class="post-timestamp" datetime="${escHtml(record.createdAt || '')}">${ts}</time>`}
+        <button type="button" class="post-timestamp" aria-label="Open conversation, posted ${escHtml(ts)}"><time datetime="${escHtml(record.createdAt || '')}">${ts}</time></button>
       </div>
       <p class="post-text">${renderPostText(record.text || '', record.facets)}</p>
     `;
+
+    card.querySelector('.post-timestamp').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openThread(opts.openUri || post.uri, opts.openCid || post.cid, author.handle);
+    });
 
     // Clicking the avatar or author name opens the profile view
     if (author.handle) {
@@ -7351,14 +7561,14 @@
       showView('thread', true);
       if (!opts.fromHistory) {
         const threadUrl = `?view=post&uri=${encodeURIComponent(uri)}&handle=${encodeURIComponent(handle || '')}`;
-        history.pushState({ view: 'thread', uri, cid, handle, fromContinue: !!opts.fromContinue }, '', threadUrl);
+        pushEntry({ view: 'thread', uri, cid, handle, fromContinue: !!opts.fromContinue }, threadUrl);
       }
     } catch (err) {
       threadContent.innerHTML = `<div class="feed-empty"><p>Couldn’t load this conversation: ${escHtml(err.message)}</p></div>`;
       showView('thread', true);
       if (!opts.fromHistory) {
         const threadUrl = `?view=post&uri=${encodeURIComponent(uri)}&handle=${encodeURIComponent(handle || '')}`;
-        history.pushState({ view: 'thread', uri, cid, handle }, '', threadUrl);
+        pushEntry({ view: 'thread', uri, cid, handle }, threadUrl);
       }
     } finally {
       hideLoading();
@@ -7603,6 +7813,7 @@
           items[activeIdx]?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         }
       } else if (e.key === 'Escape') {
+        e.preventDefault(); // closes the suggestions, not the draft
         closeDropdown();
       }
     });
@@ -7659,7 +7870,7 @@
     const quoteEl = document.createElement('div');
     quoteEl.className = 'inline-reply-quote';
     const quoteAv = document.createElement('img');
-    quoteAv.src = author.avatar || '';
+    setAvatarSrc(quoteAv, author.avatar);
     quoteAv.alt = '';
     quoteAv.className = 'inline-reply-quote-avatar';
     quoteEl.appendChild(quoteAv);
@@ -7678,7 +7889,7 @@
     const composeEl = document.createElement('div');
     composeEl.className = 'inline-reply-compose';
     const myAv = document.createElement('img');
-    myAv.src = ownProfile?.avatar || '';
+    setAvatarSrc(myAv, ownProfile?.avatar);
     myAv.alt = '';
     myAv.className = 'inline-reply-user-avatar';
     composeEl.appendChild(myAv);
@@ -7697,6 +7908,8 @@
     textarea.setAttribute('autocapitalize', 'sentences');
     textarea.setAttribute('spellcheck', 'true');
     attachMentionAutocomplete(textarea);
+    textarea.value = replyDrafts.get(post.uri) || '';
+    textarea.addEventListener('input', () => replyDrafts.set(post.uri, textarea.value));
     body.appendChild(textarea);
 
     // Image preview area
@@ -8037,8 +8250,22 @@
       clearTimeout(replyLinkTimer);
     }
 
-    cancelBtn.addEventListener('click', () => { cleanup(); box.remove(); });
-    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cleanup(); box.remove(); } });
+    async function dismiss() {
+      if (textarea.value.trim() || replyImages.length || replyGifEmbed || replyVideo) {
+        if (!(await confirmDiscard())) return;
+        replyDrafts.delete(post.uri);
+      }
+      cleanup(); box.remove();
+    }
+    cancelBtn.addEventListener('click', dismiss);
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      dismiss();
+    });
+    const syncReplySubmit = bindSubmitState(submitBtn,
+      () => !!(textarea.value.trim() || replyImages.length || replyGifEmbed || replyVideo),
+      box, [imgPreviewEl, videoPreviewEl, gifPreviewEl]);
 
     submitBtn.addEventListener('click', async () => {
       const replyText = textarea.value.trim();
@@ -8081,6 +8308,7 @@
         }
 
         await API.createPost(replyText, replyRef, uploadedImages, null, externalEmbed, videoEmbed, await buildFacets(replyText));
+        replyDrafts.delete(post.uri);
         cleanup(); box.remove();
         if (onSuccess) {
           onSuccess();
@@ -8092,8 +8320,8 @@
       } catch (err) {
         errorEl.textContent   = err.message || 'Failed to post reply.';
         errorEl.hidden        = false;
-        submitBtn.disabled    = false;
         submitBtn.textContent = 'Reply';
+        syncReplySubmit();
       } finally {
         hideLoading();
       }
@@ -8860,6 +9088,7 @@
       composeSettingsPanel.hidden = true;
       composeReplyGate.value = 'everyone';
       composeQuoteGate.value = 'everyone';
+      composeLinkEmbed = null;
       composeSuccess.hidden = false;
 
       // M51: wire "View post →" button to open the new post in-app
@@ -8878,11 +9107,15 @@
     } catch (err) {
       showError(composeError, err.message || 'Failed to post.');
     } finally {
-      btn.disabled = false;
       btn.textContent = 'Post';
       composeImgBtn.disabled = composeImages.length >= 4;
+      syncComposeSubmit();
     }
   });
+
+  const syncComposeSubmit = bindSubmitState($('compose-submit'),
+    () => !!(composeText.value.trim() || composeImages.length || composeVideo),
+    composeForm, [composeImagesPreview, $('compose-video-preview')]);
 
   /* ================================================================
      UTILITIES
@@ -9253,9 +9486,9 @@
       analyticsActor = actor;
 
       // Update URL so this analysis is bookmarkable/shareable
-      history.replaceState(
+      replaceEntry(
         { view: 'analytics', actor },
-        '',
+        
         `?view=analytics&actor=${encodeURIComponent(actor)}`
       );
 
@@ -9421,15 +9654,27 @@
     if (e.key === 'Enter') tlDoSearch();
   });
 
+  const tlRangeControls = ['timeline-zoom-in-btn', 'timeline-zoom-out-btn', 'timeline-start-input', 'timeline-end-input'].map($);
+  tlRangeControls.forEach((el) => { el.disabled = true; });
+
+  /** Open the timeline on a query; the first visit is the person's own. */
+  function openTimelineFor(query) {
+    const q = query || (!tlQuery && ownProfile ? '@' + ownProfile.handle : '');
+    if (!q) return;
+    $('timeline-search-input').value = q;
+    tlDoSearch();
+  }
+
   async function tlDoSearch() {
     const raw = $('timeline-search-input').value.trim();
     if (!raw) return;
     tlQuery = raw;
+    tlRangeControls.forEach((el) => { el.disabled = false; });
 
     // Update URL so this timeline search is bookmarkable/shareable
-    history.replaceState(
+    replaceEntry(
       { view: 'timeline', q: tlQuery },
-      '',
+      
       `?view=timeline&q=${encodeURIComponent(tlQuery)}`
     );
 
@@ -9483,6 +9728,7 @@
           API.searchPosts(raw, 'latest', 100, undefined, { lang: 'en' }),
           API.searchPosts(raw, 'top',    100, undefined, { lang: 'en' }),
         ]);
+        if (allSourcesFailed([r1, r2])) throw r1.reason;
         const all = [
           ...(r1.status === 'fulfilled' ? r1.value.posts || [] : []),
           ...(r2.status === 'fulfilled' ? r2.value.posts || [] : []),
@@ -9497,15 +9743,15 @@
       }
 
       if (!posts.length) {
-        emptyEl.hidden = false;
+        renderState(emptyEl, { kind: 'empty', title: 'No posts found for this search.', action: tlFetch });
       } else {
         tlAllPosts = posts;
         wrapEl.hidden = false;
         requestAnimationFrame(tlRender);
       }
     } catch (err) {
-      errorEl.hidden = false;
-      errorEl.textContent = 'Error: ' + (err.message || 'Failed to load');
+      console.warn('Timeline load error:', err.message);
+      renderState(errorEl, { kind: 'error', title: loadFailedTitle('the timeline'), action: tlFetch });
     } finally {
       loadingEl.hidden = true;
     }
@@ -10800,6 +11046,14 @@
   // Max nodes — keep it legible
   const CONSTELLATION_MAX_NODES = 60;
 
+  function openConstellationFor(query) {
+    if (!query && ($('constellation-graph').childElementCount || !$('constellation-loading').hidden)) return;
+    const q = query || (ownProfile ? '@' + ownProfile.handle : '');
+    if (!q) return;
+    $('constellation-search-input').value = q;
+    runConstellation(q);
+  }
+
   async function runConstellation(query) {
     const graphEl   = $('constellation-graph');
     const loadingEl = $('constellation-loading');
@@ -10851,15 +11105,15 @@
 
       // Update URL so this constellation is bookmarkable/shareable
       if (isProfileMode && seedHandle) {
-        history.replaceState(
+        replaceEntry(
           { view: 'constellation', actor: seedHandle },
-          '',
+          
           `?view=constellation&actor=${encodeURIComponent(seedHandle)}`
         );
       } else {
-        history.replaceState(
+        replaceEntry(
           { view: 'constellation', q: query.trim() },
-          '',
+          
           `?view=constellation&q=${encodeURIComponent(query.trim())}`
         );
       }

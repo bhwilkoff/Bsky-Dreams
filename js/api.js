@@ -732,7 +732,22 @@ const API = (() => {
     return chatPost('chat.bsky.convo.removeReaction', { convoId, messageId, value });
   }
 
+  /* Signed out: the public AppView answers reads with no session at all. */
+  async function publicGet(lexicon, params) {
+    const url = new URL(`https://public.api.bsky.app/xrpc/${lexicon}`);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+    const res = await fetch(url.toString());
+    if (!res.ok) throw Object.assign(new Error(`API error ${res.status}`), { status: res.status });
+    return res.json();
+  }
+  const getPublicThread     = (uri)   => publicGet('app.bsky.feed.getPostThread', { uri, depth: 6 });
+  const getPublicProfile    = (actor) => publicGet('app.bsky.actor.getProfile', { actor });
+  const getPublicAuthorFeed = (actor) => publicGet('app.bsky.feed.getAuthorFeed', { actor, limit: 30, filter: 'posts_no_replies' });
+
   return {
+    getPublicThread,
+    getPublicProfile,
+    getPublicAuthorFeed,
     searchPosts,
     searchActors,
     getTimeline,
