@@ -28,7 +28,8 @@ const AUTH = (() => {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `Login failed (${res.status})`);
+      throw Object.assign(new Error(err.message || `Login failed (${res.status})`),
+        { status: res.status, error: err.error });
     }
 
     const session = await res.json();
@@ -52,7 +53,13 @@ const AUTH = (() => {
     });
 
     if (!res.ok) {
-      throw new Error('Session refresh failed — please sign in again.');
+      const err = await res.json().catch(() => ({}));
+      // The status and code let callers tell a rejected token from a busy server.
+      const rejected = res.status === 400 || res.status === 401;
+      throw Object.assign(new Error(rejected
+        ? 'Session refresh failed — please sign in again.'
+        : 'Bluesky isn’t answering right now. Give it a minute and try again.'),
+        { status: res.status, error: err.error });
     }
 
     const session = await res.json();

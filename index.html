@@ -467,7 +467,7 @@
               </button>
               <!-- M41: Post settings toggle -->
               <button type="button" class="compose-attach-btn" id="compose-settings-btn"
-                      aria-label="Post settings (thread gate, quote gate)">
+                      aria-label="Who can reply and quote">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
               </button>
               <input type="file" id="compose-img-input" class="sr-only"
@@ -799,33 +799,6 @@
           <!-- Thread root + replies rendered here by app.js -->
         </div>
 
-        <!-- Inline reply form (shown below thread) -->
-        <div id="thread-reply-area" class="thread-reply-area" hidden>
-          <h3 class="reply-area-heading">Reply to this post</h3>
-          <form id="reply-form" class="compose-form" novalidate>
-            <div class="compose-row">
-              <img id="reply-avatar" src="" alt="" class="compose-avatar" aria-hidden="true">
-              <div class="compose-body">
-                <p class="reply-to-label">Replying to <strong id="reply-to-handle"></strong></p>
-                <textarea
-                  id="reply-text"
-                  class="compose-textarea"
-                  placeholder="Write your reply…"
-                  maxlength="300"
-                  rows="3"
-                  aria-label="Reply text"
-                ></textarea>
-                <div class="compose-footer">
-                  <span class="char-count" id="reply-char-count">300</span>
-                  <div class="compose-actions">
-                    <div id="reply-error" class="error-banner" hidden role="alert"></div>
-                    <button type="submit" class="btn btn-primary" id="reply-submit">Reply</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </form>
-        </div>
       </div>
     </section>
 
@@ -1145,12 +1118,12 @@
         <div class="settings-row settings-row-between">
           <span class="settings-label">Accent color</span>
           <div class="accent-swatch-row" id="accent-swatch-row" role="radiogroup" aria-label="Accent color">
-            <button class="accent-swatch" data-accent="#FF5C35" data-accent-dark="#D94020" data-accent-light="#FFF0EC" aria-label="Coral" style="background:#FF5C35;"></button>
-            <button class="accent-swatch" data-accent="#0047FF" data-accent-dark="#0033CC" data-accent-light="#E6EDFF" aria-label="Electric blue" style="background:#0047FF;"></button>
-            <button class="accent-swatch" data-accent="#8B00FF" data-accent-dark="#6600CC" data-accent-light="#F0E6FF" aria-label="Violet" style="background:#8B00FF;"></button>
-            <button class="accent-swatch" data-accent="#FF007F" data-accent-dark="#CC0060" data-accent-light="#FFE6F2" aria-label="Hot pink" style="background:#FF007F;"></button>
-            <button class="accent-swatch" data-accent="#00B37D" data-accent-dark="#00845A" data-accent-light="#E6FFF7" aria-label="Emerald" style="background:#00B37D;"></button>
-            <button class="accent-swatch" data-accent="#FF8C00" data-accent-dark="#CC6E00" data-accent-light="#FFF3E6" aria-label="Amber" style="background:#FF8C00;"></button>
+            <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="#FF5C35" data-accent-dark="#D94020" data-accent-light="#FFF0EC" aria-label="Coral" style="background:#FF5C35;"></button>
+            <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="#0047FF" data-accent-dark="#0033CC" data-accent-light="#E6EDFF" aria-label="Electric blue" style="background:#0047FF;"></button>
+            <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="#8B00FF" data-accent-dark="#6600CC" data-accent-light="#F0E6FF" aria-label="Violet" style="background:#8B00FF;"></button>
+            <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="#FF007F" data-accent-dark="#CC0060" data-accent-light="#FFE6F2" aria-label="Hot pink" style="background:#FF007F;"></button>
+            <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="#00B37D" data-accent-dark="#00845A" data-accent-light="#E6FFF7" aria-label="Emerald" style="background:#00B37D;"></button>
+            <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="#FF8C00" data-accent-dark="#CC6E00" data-accent-light="#FFF3E6" aria-label="Amber" style="background:#FF8C00;"></button>
           </div>
         </div>
       </section>
@@ -1280,7 +1253,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><rect x="2" y="7" width="15" height="10" rx="2" ry="2"/><polygon points="22 7 16 12 22 17 22 7"/></svg>
             </button>
             <button type="button" class="compose-attach-btn" id="quote-settings-btn"
-                    aria-label="Post settings (thread gate, quote gate)">
+                    aria-label="Who can reply and quote">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
             </button>
             <input type="file" id="quote-img-input" class="sr-only"
@@ -1401,7 +1374,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
       <div class="inapp-reader-post-actions">
-        <button id="inapp-reader-reply-btn" class="inapp-reader-action-btn" aria-label="View thread" title="View thread">
+        <button id="inapp-reader-reply-btn" class="inapp-reader-action-btn" aria-label="View conversation" title="View conversation">
           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span id="inapp-reader-reply-count"></span>
         </button>
