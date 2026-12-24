@@ -50,7 +50,11 @@ let rows = written["savedChannels"] as? [[String: Any]] ?? []
 check(rows.count == 2, "both channels are written")
 check(rows.first?["unreadCount"] as? Int == 4 && rows.first?["lastSeenAt"] as? String == "2026-12-01T00:00:00Z",
       "the website's own channel fields survive")
-check(rows.last?["channelType"] as? String == "timeline", "a timeline channel stays a timeline")
+check(rows.last?["type"] as? String == "timeline", "the website opens it as a timeline")
+check(rows.first?["type"] == nil, "a search channel carries no type, as on the website")
+check(PrefsMerge.parse(["savedChannels": [["id": "1", "name": "Then", "query": "moon", "type": "timeline"]]],
+                       fallback: untouched).channels.first?.type == "timeline",
+      "a website timeline arrives as a timeline")
 check(written["somethingNew"] as? String == "keep me", "unknown fields survive")
 check(written["channelsSavedAt"] as? Int == 2_000_000_000, "new channels are dated so the website takes them")
 
@@ -109,7 +113,8 @@ print("ios sync: all checks passed")
 
 def main() -> int:
     theirs = (ROOT / "js" / "filter-words.json").read_bytes()
-    ours = (APP / "Resources" / "filter-words.json").read_bytes()
+    # The app target copies what is in this folder; a file elsewhere never reaches the phone.
+    ours = (APP / "Bsky Dreams" / "filter-words.json").read_bytes()
     if theirs != ours:
         print("FAIL: the iPhone's filter-words.json differs from js/filter-words.json")
         return 1

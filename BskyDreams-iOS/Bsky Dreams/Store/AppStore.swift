@@ -765,7 +765,7 @@ nonisolated enum PrefsMerge {
             out.channels = rows.compactMap { row in
                 guard let id = row["id"] as? String, let query = row["query"] as? String else { return nil }
                 return SyncedChannel(id: id, name: row["name"] as? String ?? query, query: query,
-                                     type: row["channelType"] as? String ?? "search")
+                                     type: row["type"] as? String ?? "search")
             }
         }
         if let value = (record?["uiPrefs"] as? [String: Any])?["hideAdult"] as? Bool { out.hideAdult = value }
@@ -813,7 +813,7 @@ nonisolated enum PrefsMerge {
             row["id"] = channel.id
             row["name"] = channel.name
             row["query"] = channel.query
-            if channel.type != "search" || row["channelType"] != nil { row["channelType"] = channel.type }
+            row["type"] = channel.type == "search" ? nil : channel.type   // the website's field
             return row
         }
         // The website replaces its channels when this is newer than its last sync.

@@ -70,4 +70,9 @@ jobs:
             -project "BskyDreams-iOS/Bsky Dreams/Bsky Dreams.xcodeproj" \
             -scheme BskyDreamsScreenshots \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO
+
+      # Home's category filters read this file from the app; without it they hide nothing.
+      - name: The filter word lists are in the app
+        run: find build/dd -path '*Bsky Dreams.app/filter-words.json' | grep -q .
