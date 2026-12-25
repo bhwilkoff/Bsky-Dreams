@@ -24,7 +24,11 @@
     {
       "name": "iPhone sync rules",
       "workflow": "ios-logic.yml",
-      "run": "python3 tools/test_ios_sync.py"
+      "run": "python3 tools/test_ios_sync.py",
+      "needs": [
+        "mac",
+        "xcrun"
+      ]
     },
     {
       "name": "iPhone app compiles",
