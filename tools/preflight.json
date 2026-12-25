@@ -1,0 +1,48 @@
+{
+  "checks": [
+    {
+      "name": "Press page",
+      "workflow": "press.yml",
+      "run": "python3 tools/test_press_page.py"
+    },
+    {
+      "name": "Web app parses and passes its tests",
+      "workflow": "web-check.yml",
+      "needs": [
+        "node"
+      ],
+      "run": "for f in js/app.js js/api.js js/auth.js js/theme-boot.js; do node --check $f || exit 1; done; node --test tools/test_web.mjs && python3 tools/test_agent_rules.py"
+    },
+    {
+      "name": "Web safety",
+      "workflow": "web-safety.yml",
+      "needs": [
+        "node"
+      ],
+      "run": "node --test tools/test_web_safety.mjs"
+    },
+    {
+      "name": "iPhone sync rules",
+      "workflow": "ios-logic.yml",
+      "run": "python3 tools/test_ios_sync.py",
+      "needs": [
+        "mac",
+        "xcrun"
+      ]
+    },
+    {
+      "name": "iPhone app compiles",
+      "workflow": "ios-check.yml",
+      "needs": [
+        "mac",
+        "xcodebuild"
+      ],
+      "heavy": true,
+      "minutes": 30,
+      "run": "d=$(mktemp -d) && trap 'rm -rf $d' EXIT && xcodebuild build -project 'BskyDreams-iOS/Bsky Dreams/Bsky Dreams.xcodeproj' -scheme 'Bsky Dreams' -destination generic/platform=iOS -derivedDataPath $d CODE_SIGNING_ALLOWED=NO -quiet && find $d -path '*Bsky Dreams.app/filter-words.json' | grep -q ."
+    }
+  ],
+  "github_only": {
+    "ios-check.yml": "It also builds the screen tests and the release version. The app compiles here first."
+  }
+}
