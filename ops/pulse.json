@@ -32,13 +32,6 @@
   "appleDownloads": {
    "daily": [
     {
-     "date": "2026-11-26",
-     "units": 4,
-     "byDevice": {
-      "iPhone": 4
-     }
-    },
-    {
      "date": "2026-11-27",
      "units": 0,
      "byDevice": {}
@@ -248,19 +241,29 @@
       "iPhone": 41,
       "iPad": 6
      }
+    },
+    {
+     "date": "2026-12-27",
+     "units": 57,
+     "byDevice": {
+      "iPhone": 55,
+      "Desktop": 1,
+      "iPad": 1
+     }
     }
    ],
-   "total14d": 195,
-   "total28d": 240,
+   "total14d": 243,
+   "total28d": 296,
    "byDevice": {
-    "iPhone": 229,
-    "iPad": 20
+    "iPhone": 280,
+    "iPad": 21,
+    "Desktop": 1
    },
    "byCountry": {
-    "CN": 155,
-    "US": 47,
-    "TW": 10,
-    "HK": 6,
+    "CN": 205,
+    "US": 49,
+    "HK": 8,
+    "TW": 8,
     "MX": 5,
     "CA": 5,
     "SG": 3,
@@ -268,55 +271,64 @@
     "TR": 3,
     "GB": 2,
     "AE": 2,
+    "AT": 1,
     "JP": 1,
-    "KR": 1,
-    "HN": 1
+    "KR": 1
    },
    "byVersion": {
-    "1.51": 239,
-    "1.50": 10
+    "1.51": 296,
+    "1.50": 6
    },
    "perDevice": {
     "iPhone": {
      "byCountry": {
-      "CN": 140,
-      "US": 44,
-      "TW": 10,
+      "CN": 188,
+      "US": 46,
+      "TW": 8,
+      "HK": 7,
       "MX": 5,
       "CA": 5,
-      "HK": 5,
       "SG": 3,
       "SA": 3,
       "TR": 3,
       "GB": 2,
       "AE": 2,
+      "AT": 1,
       "JP": 1,
-      "HN": 1,
-      "NG": 1
+      "HN": 1
      },
      "byVersion": {
-      "1.51": 220,
-      "1.50": 9
+      "1.51": 275,
+      "1.50": 5
      },
-     "units": 229
+     "units": 280
+    },
+    "Desktop": {
+     "byCountry": {
+      "CN": 1
+     },
+     "byVersion": {
+      "1.51": 1
+     },
+     "units": 1
     },
     "iPad": {
      "byCountry": {
-      "CN": 15,
+      "CN": 16,
       "US": 3,
       "HK": 1,
       "KR": 1
      },
      "byVersion": {
-      "1.51": 19,
+      "1.51": 20,
       "1.50": 1
      },
-     "units": 20
+     "units": 21
     }
    },
    "skippedProductTypes": {
-    "7": 43,
-    "3": 19
+    "7": 42,
+    "3": 23
    }
   },
   "issues": []
@@ -337,223 +349,223 @@
   "apple_stores": {
    "ok": true,
    "note": "1 Apple platform(s)",
-   "at": "2026-12-27T23:51:15+00:00"
+   "at": "2026-12-28T18:59:47+00:00"
   },
   "apple_reviews": {
    "ok": true,
    "note": "0 review(s)",
-   "at": "2026-12-27T23:51:15+00:00"
+   "at": "2026-12-28T18:59:47+00:00"
   },
   "apple_rating": {
    "ok": true,
    "note": "0 from 0",
-   "at": "2026-12-27T23:51:15+00:00"
+   "at": "2026-12-28T18:59:47+00:00"
   },
   "apple_performance": {
    "ok": true,
    "note": "Apple has not aggregated enough device data yet",
-   "at": "2026-12-27T23:51:16+00:00"
+   "at": "2026-12-28T18:59:47+00:00"
   },
   "apple_downloads": {
    "ok": true,
-   "note": "249 first-time download(s) over 31 day(s), 2 device type(s); skipped 62 unit(s) across 2 other product type(s) ['3', '7']",
-   "at": "2026-12-27T23:51:41+00:00"
+   "note": "302 first-time download(s) over 31 day(s), 3 device type(s); skipped 65 unit(s) across 2 other product type(s) ['3', '7']",
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_stores": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_reviews": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_vitals": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_crashes": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_users": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_reports": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_daily_exports": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_rating": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "play_acquisition": {
    "ok": false,
    "off": true,
    "note": "not configured: set play.package in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "amazon_vitals": {
    "ok": false,
    "off": true,
    "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "amazon_installs": {
    "ok": false,
    "off": true,
    "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "amazon_live": {
    "ok": false,
    "off": true,
    "note": "not configured: set amazon.package (the Fire TV package; often the same as play.package) in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "roku_engagement": {
    "ok": false,
    "off": true,
    "note": "not configured: set web.ingestOrigin in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "manual_stores": {
    "ok": true,
    "note": "no ops/stores-manual.json — only machine-read stores are shown",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "social_program": {
    "ok": false,
    "off": true,
    "note": "not configured: no posting ledger at social/posted.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "social_reach": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles and no social credentials",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "social_replies": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.bluesky and no BLUESKY_HANDLE/BLUESKY_APP_PASSWORD",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "social_liveness": {
    "ok": false,
    "off": true,
    "note": "not configured: no posting ledger at social/posted.json",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "youtube_channel": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.youtube and no YOUTUBE_* credentials",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "mentions_reddit": {
    "ok": false,
    "note": "HTTP Error 404: Not Found",
-   "at": "2026-12-27T23:51:41+00:00"
+   "at": "2026-12-28T19:00:28+00:00"
   },
   "mentions_hn": {
    "ok": true,
-   "note": "0 kept of 1",
-   "at": "2026-12-27T23:51:41+00:00"
+   "note": "0 kept of 0",
+   "at": "2026-12-28T19:00:42+00:00"
   },
   "mentions_lemmy": {
    "ok": true,
    "note": "0 kept",
-   "at": "2026-12-27T23:51:42+00:00"
+   "at": "2026-12-28T19:00:44+00:00"
   },
   "mentions_news": {
    "ok": true,
    "note": "0 kept",
-   "at": "2026-12-27T23:51:43+00:00"
+   "at": "2026-12-28T19:00:44+00:00"
   },
   "mentions_bluesky": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.bluesky and no BLUESKY_HANDLE/BLUESKY_APP_PASSWORD",
-   "at": "2026-12-27T23:51:43+00:00"
+   "at": "2026-12-28T19:00:44+00:00"
   },
   "mentions_mastodon": {
    "ok": false,
    "off": true,
    "note": "not configured: no social.profiles.mastodon and no MASTODON_INSTANCE/MASTODON_ACCESS_TOKEN",
-   "at": "2026-12-27T23:51:43+00:00"
+   "at": "2026-12-28T19:00:44+00:00"
   },
   "github": {
    "ok": true,
    "note": "0 star(s), 0 open issue(s), 0 from outside",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "workflows": {
    "ok": false,
    "off": true,
    "note": "not configured: no tools/audit_workflow_health.py",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "web_usage": {
    "ok": false,
    "off": true,
    "note": "not configured: set web.counterOrigin in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "counter_tallies": {
    "ok": false,
    "off": true,
    "note": "not configured: set web.counterOrigin in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "cloud_api_usage": {
    "ok": false,
    "off": true,
    "note": "not configured: set cloudUsage.project and cloudUsage.service in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "search_console": {
    "ok": false,
    "off": true,
    "note": "not configured: set search.site in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "search_index": {
    "ok": false,
    "off": true,
    "note": "not configured: set search.site in ops/pulse.config.json",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "distribution": {
    "ok": true,
    "note": "none yet",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   },
   "asks": {
    "ok": true,
    "note": "0 request(s), 0 bit(s) of praise",
-   "at": "2026-12-27T23:51:44+00:00"
+   "at": "2026-12-28T19:00:46+00:00"
   }
  },
  "stale": {},
@@ -625,9 +637,26 @@
    "pagesIndexed": null,
    "searchClicks28d": null,
    "urgent": 0
+  },
+  {
+   "date": "2026-12-28",
+   "appleRating": 0,
+   "appleRatings": 0,
+   "playRating": null,
+   "playRatings": null,
+   "reviews": 0,
+   "mentions": 0,
+   "posts": null,
+   "likes": null,
+   "followers": null,
+   "stars": 0,
+   "views14d": null,
+   "pagesIndexed": null,
+   "searchClicks28d": null,
+   "urgent": 0
   }
  ],
- "generatedAt": "2026-12-27T23:51:44+00:00",
+ "generatedAt": "2026-12-28T19:00:46+00:00",
  "app": {
   "name": "Bsky Dreams",
   "site": "https://bskydreams.com",
