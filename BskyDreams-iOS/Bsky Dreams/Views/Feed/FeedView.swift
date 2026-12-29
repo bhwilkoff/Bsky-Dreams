@@ -199,7 +199,7 @@ struct FeedView: View {
                     let shown = visibleItems
                     if shown.count < items.count || leftOut > 0 {
                         Text([shown.count < items.count ? "\(items.count - shown.count) filtered" : nil,
-                              leftOut > 0 ? "\(leftOut) left out by your blocks" : nil]
+                              leftOut > 0 ? "\(leftOut) post\(leftOut == 1 ? "" : "s") left out based on your blocks" : nil]
                             .compactMap { $0 }.joined(separator: " · "))
                             .font(.footnote)
                             .foregroundStyle(Color.nbTextSecondary)

@@ -1820,7 +1820,7 @@
     if (!countEl) return;
     countEl.textContent = [
       feedFilterCount ? `${feedFilterCount} post${feedFilterCount !== 1 ? 's' : ''} filtered` : '',
-      feedLeftOut ? `${feedLeftOut} left out by your blocks` : '',
+      feedLeftOut ? `${feedLeftOut} post${feedLeftOut !== 1 ? 's' : ''} left out based on your blocks` : '',
     ].filter(Boolean).join(' · ');
     countEl.hidden = !countEl.textContent;
   }
