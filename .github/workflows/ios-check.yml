@@ -40,17 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Select the newest non-beta Xcode
-        run: |
-          XC=""
-          for app in $(ls -d /Applications/Xcode_*.app | sort -V); do
-            real="$(cd "$app" && pwd -P)"
-            case "$real" in *[Bb]eta*) continue ;; esac
-            XC="$real"
-          done
-          [ -n "$XC" ] || { echo "::error::no non-beta Xcode on this image"; exit 1; }
-          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
-          "$XC/Contents/Developer/usr/bin/xcodebuild" -version
+      - uses: bhwilkoff/UniversalAppTemplate/.github/actions/select-xcode@main
 
       - name: Build the app and the UI tests
         run: |
