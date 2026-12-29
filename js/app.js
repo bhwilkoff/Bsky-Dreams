@@ -169,8 +169,8 @@
   let moderationPrefs    = { adultEnabled: false, hiddenLabels: new Set(), mutedWords: [] };
   // Topic hashtags drawn from the user's OWN recent posts — their declared interests.
   let interestTags       = new Set();
-  // True once preferences + interest model are loaded (idempotent build guard).
-  let discoverContextReady = false;
+  // The one load of preferences, interests and lessons that every feed waits for.
+  let discoverContext    = null;
   // why-chip reasons keyed by post URI, computed at merge time.
   let discoverWhy        = {};
 
@@ -542,7 +542,7 @@
 
   // What this browser keeps for the signed-in account, and whose it is.
   const ACCOUNT_DATA_KEYS = ['bsky_feed_seen', 'bsky_reader_seen', 'bsky_tv_seen', 'bsky_channels',
-    'bsky_channels_synced_at', 'bsky_video_daily', 'bsky_feed_filters'];
+    'bsky_channels_synced_at', 'bsky_video_daily', 'bsky_feed_filters', 'bsky_feed_lessons'];
   const DATA_OWNER_KEY = 'bsky_data_owner';
 
   /**
@@ -1109,6 +1109,7 @@
     }
     relationships.set(author.did, { ...relationships.get(author.did), muted });
     setAuthorHidden(author.did, muted);
+    if (muted) teachFeeds(author);
     showBanner(muted ? `Muted ${name}` : `Unmuted ${name}`, false,
       muted ? { label: 'Undo', run: () => setMuted(author, false) } : null);
   }
@@ -1128,6 +1129,7 @@
       return;
     }
     setAuthorHidden(author.did, blocked);
+    if (blocked) teachFeeds(author);
     showBanner(blocked ? `Blocked ${name}` : `Unblocked ${name}`, false,
       blocked ? { label: 'Undo', run: () => setBlocked(author, false) } : null);
   }
@@ -1758,6 +1760,7 @@
   let activeFilterCats = new Set();   // 'politics' | 'sports' | 'news' | 'entertainment'
   let customFilterKws  = [];          // user-supplied keywords
   let feedFilterCount  = 0;           // posts hidden this session
+  let feedLeftOut      = 0;           // posts the lessons kept out of this load
 
   // Load filter-words.json once
   fetch('js/filter-words.json')
@@ -1815,12 +1818,11 @@
   function updateFeedFilterCount() {
     const countEl = $('feed-filter-count');
     if (!countEl) return;
-    if (feedFilterCount > 0) {
-      countEl.textContent = `${feedFilterCount} post${feedFilterCount !== 1 ? 's' : ''} filtered`;
-      countEl.hidden = false;
-    } else {
-      countEl.hidden = true;
-    }
+    countEl.textContent = [
+      feedFilterCount ? `${feedFilterCount} post${feedFilterCount !== 1 ? 's' : ''} filtered` : '',
+      feedLeftOut ? `${feedLeftOut} left out by your blocks` : '',
+    ].filter(Boolean).join(' · ');
+    countEl.hidden = !countEl.textContent;
   }
 
   // Wire up filter panel toggle
@@ -2120,9 +2122,9 @@
     try {
       const [timelineRes, discoverRes, picsRes, artRes] = await Promise.allSettled([
         galleryCursorTimeline !== 'done' ? API.getTimeline(30, galleryCursorTimeline || undefined) : Promise.resolve(null),
-        galleryCursorDiscover !== 'done' ? API.getFeed(DISCOVER_FEED_URI, 20, galleryCursorDiscover || undefined) : Promise.resolve(null),
-        galleryCursorFollowPic !== 'done' ? API.getFeed(FOLLOW_PICS_URI, 20, galleryCursorFollowPic || undefined) : Promise.resolve(null),
-        galleryCursorArt !== 'done' ? API.getFeed(ART_TREND_URI, 15, galleryCursorArt || undefined) : Promise.resolve(null),
+        galleryCursorDiscover !== 'done' ? discoveryFeed(DISCOVER_FEED_URI, 20, galleryCursorDiscover || undefined) : Promise.resolve(null),
+        galleryCursorFollowPic !== 'done' ? discoveryFeed(FOLLOW_PICS_URI, 20, galleryCursorFollowPic || undefined) : Promise.resolve(null),
+        galleryCursorArt !== 'done' ? discoveryFeed(ART_TREND_URI, 15, galleryCursorArt || undefined) : Promise.resolve(null),
       ]);
 
       if (allSourcesFailed([timelineRes, discoverRes, picsRes, artRes])) throw timelineRes.reason || discoverRes.reason;
@@ -2150,17 +2152,15 @@
         ...(artData?.feed || []),
       ];
 
+      const { items: shown } = await gateDiscovery(allItems.filter(({ post }) => post?.uri
+        && !_isAdultPost(post) && _isEnglishPost(post) && postHasImages(post)));
+
       let rendered = 0;
-      for (const item of allItems) {
-        const post = item.post;
-        if (!post?.uri) continue;
+      for (const { post } of shown) {
         // Use the unified feedSeenMap for cross-interface + cross-session dedup.
         // buildGalleryCard calls markFeedPostSeen, so within-batch duplicates are
         // automatically caught by feedSeenMap after the first occurrence is rendered.
-        if (isFeedPostSeen(post.uri) || hiddenAuthors.has(post.author?.did)) continue;
-        if (_isAdultPost(post)) continue;
-        if (!_isEnglishPost(post)) continue;
-        if (!postHasImages(post)) continue;
+        if (isFeedPostSeen(post.uri)) continue;
         const card = buildGalleryCard(post);
         if (!card) continue;
         galleryFeed.appendChild(card);
@@ -2608,8 +2608,8 @@
     try {
       const [timelineRes, discoverRes, newsRes] = await Promise.allSettled([
         readerCursorTimeline !== 'done' ? API.getTimeline(30, readerCursorTimeline || undefined) : Promise.resolve(null),
-        readerCursorDiscover !== 'done' ? API.getFeed(DISCOVER_FEED_URI, 20, readerCursorDiscover || undefined) : Promise.resolve(null),
-        readerCursorNews !== 'done' ? API.getFeed(NEWS_FEED_URI, 20, readerCursorNews || undefined) : Promise.resolve(null),
+        readerCursorDiscover !== 'done' ? discoveryFeed(DISCOVER_FEED_URI, 20, readerCursorDiscover || undefined) : Promise.resolve(null),
+        readerCursorNews !== 'done' ? discoveryFeed(NEWS_FEED_URI, 20, readerCursorNews || undefined) : Promise.resolve(null),
       ]);
 
       if (allSourcesFailed([timelineRes, discoverRes, newsRes])) throw timelineRes.reason || discoverRes.reason;
@@ -2633,18 +2633,15 @@
       ];
 
       // First pass: dedup post URIs and collapse same article URLs to highest-engagement post
+      const { items: shown } = await gateDiscovery(allItems.filter(({ post }) => post?.uri
+        && !_isAdultPost(post) && getArticleEmbed(post)));
       const seenUris = new Set();
       // Map<articleUrl, { post, external, engagement }>
       const articleMap = new Map();
-      for (const item of allItems) {
-        const post = item.post;
-        if (!post?.uri) continue;
-        if (readerSeenUriSet.has(post.uri) || hiddenAuthors.has(post.author?.did)) continue;
-        if (_isAdultPost(post)) continue;
+      for (const { post } of shown) {
+        if (readerSeenUriSet.has(post.uri)) continue;
         if (seenUris.has(post.uri)) continue;
-
         const external = getArticleEmbed(post);
-        if (!external) continue;
 
         // Filter on the ARTICLE's language (card text), not just the post's lang tag —
         // a missing tag must NOT default to English (that's how non-English leaked in).
@@ -4122,14 +4119,266 @@
       if (prefs.hiddenLabels.has(val)) return true;
       if (!prefs.adultEnabled && _DISCOVER_ADULT_LABELS.has(val)) return true;
     }
-    // Muted words (content + tags).
+    // Muted words, wherever the post says them: text, tags, alt text, link card, quote.
     if (prefs.mutedWords.length) {
-      const tags = (post.record?.tags || []).join(' ');
-      const hay = ((post.record?.text || '') + ' ' + tags).toLowerCase();
+      const hay = _postWords(post).toLowerCase();
       for (const w of prefs.mutedWords) { if (w && hay.includes(w)) return true; }
     }
     return false;
   }
+
+  /* ---- What blocks and mutes teach the feeds (DECISIONS.md, 2026-12-29) ----
+   * Same rules as FeedLessons in the iPhone's AppStore.swift; tools/lesson-cases.json
+   * holds both to them. Words only, learned and kept in this browser, never published. */
+  const LESSON_MIN_ACCOUNTS = 3;
+  const LESSON_MAX_TERMS    = 12;
+
+  /** The words in a name, bio or post. Links and other people's handles are not theirs. */
+  function _lessonTokens(text) {
+    const out = new Set();
+    for (const word of String(text || '').toLowerCase().split(/\s+/)) {
+      if (word.includes('://') || word.startsWith('@') || /[\p{L}\p{N}]\.[\p{L}\p{N}]/u.test(word)) continue;
+      for (const t of word.split(/[^\p{L}\p{N}]+/u)) {
+        if (t.length >= 3 && t.length <= 24 && /\p{L}/u.test(t)) out.add(t);
+      }
+    }
+    return out;
+  }
+
+  /** The part of a handle its owner chose: "stamp-fan" in stamp-fan.bsky.social. */
+  function _handleName(handle) {
+    return String(handle || '').toLowerCase().split('.')[0];
+  }
+
+  /** The words an account uses about itself. */
+  function _selfDescription(profile) {
+    return _lessonTokens([_handleName(profile?.handle), profile?.displayName, profile?.description]
+      .filter(Boolean).join(' '));
+  }
+
+  /**
+   * The words the blocked and muted accounts share and the followed ones don't, most
+   * shared first. `words.identity` (who someone is) and `words.broad` (words that fit
+   * half of Bluesky) are never learned, nor is anything the person posts about.
+   */
+  function _learnFromBlocks({ blocked, follows, own, removed, words }) {
+    if (!words) return [];
+    const never = new Set([...words.identity, ...words.broad, ...(own || []), ...(removed || [])]);
+    const count = (profiles) => {
+      const counts = new Map();
+      profiles.forEach((p) => _selfDescription(p).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+      return counts;
+    };
+    const theirs = count(blocked);
+    const friends = count(follows);
+    const enough = Math.max(LESSON_MIN_ACCOUNTS, Math.ceil(blocked.length * 0.03));
+    return [...theirs]
+      .filter(([t, n]) => n >= enough && !never.has(t)
+        && (n / blocked.length) >= 4 * ((friends.get(t) || 0) + 0.5) / (follows.length + 1))
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+      .slice(0, LESSON_MAX_TERMS)
+      .map(([t]) => t);
+  }
+
+  /** Everything a post says: its words, its pictures' descriptions, its link card and quote. */
+  function _postWords(post) {
+    const parts = [post?.record?.text, ...(post?.record?.tags || [])];
+    const read = (e) => {
+      if (!e) return;
+      (e.images || []).forEach((i) => parts.push(i.alt));
+      parts.push(e.alt, e.external?.title, e.external?.description);
+      read(e.media);
+      const quoted = e.record?.record || e.record;
+      if (quoted?.value) { parts.push(quoted.value.text); (quoted.embeds || []).forEach(read); }
+    };
+    read(post?.embed);
+    return parts.filter(Boolean).join(' ');
+  }
+
+  /** True when a post quotes an account the person has blocked or muted. */
+  function _quotesHidden(post) {
+    const e = post?.embed;
+    const quoted = e?.record?.record || e?.record;
+    const viewer = quoted?.author?.viewer || {};
+    return !!(viewer.blocking || viewer.muted);
+  }
+
+  /**
+   * What the lessons say about a post: 'leaveOut' when a stranger uses a learned word
+   * about themselves, tags the post with it, or quotes an account the person has blocked
+   * or muted; 'lower' when the post only mentions a learned word. People the person
+   * follows, and what those people pass along, are always 'keep'.
+   */
+  function _lessonVerdict(item, profile, terms) {
+    const post = item.post;
+    const author = { ...post.author, ...(profile || {}) };
+    if (post.author?.viewer?.following || item.reason?.by?.viewer?.following) return 'keep';
+    if (_quotesHidden(post)) return 'leaveOut';
+    const name = _handleName(author.handle);
+    const self = _selfDescription(author);
+    const tags = [..._discoverHashtags(post)];
+    if (terms.some((t) => self.has(t) || (t.length >= 5 && name.includes(t))
+      || tags.some((h) => h === t || (t.length >= 5 && h.startsWith(t))))) return 'leaveOut';
+    const said = _lessonTokens(_postWords(post));
+    return terms.some((t) => said.has(t)) ? 'lower' : 'keep';
+  }
+
+  const LESSONS_KEY = 'bsky_feed_lessons';
+  /** on: use them at all. learned: a lesson has been worked out at least once. */
+  let lessons = { on: true, learned: false, terms: [], removed: [] };
+  try { lessons = { ...lessons, ...JSON.parse(localStorage.getItem(LESSONS_KEY) || '{}') }; } catch { /* start over */ }
+
+  function saveLessons() {
+    if (leavingAccount) return;
+    try { localStorage.setItem(LESSONS_KEY, JSON.stringify(lessons)); } catch { /* storage unavailable */ }
+    renderLessons();
+  }
+
+  /** Read the newest blocks, mutes and follows and work out what the first two share. */
+  async function learnFromBlocks() {
+    const did = AUTH.getSession()?.did;
+    if (!did || !lessons.on) return;
+    const pages = async (get, key) => {
+      const all = [];
+      let cursor;
+      for (let i = 0; i < 3; i++) {
+        const page = await get(cursor);
+        all.push(...(page[key] || []));
+        cursor = page.cursor;
+        if (!cursor) break;
+      }
+      return all;
+    };
+    try {
+      const [blocks, mutes, follows, words] = await Promise.all([
+        pages((c) => API.getBlocks(100, c), 'blocks'),
+        pages((c) => API.getMutes(100, c), 'mutes'),
+        pages((c) => API.getActorFollows(did, 100, c), 'follows'),
+        fetch('js/lesson-words.json').then((r) => r.json()),
+      ]);
+      const blocked = [...new Map([...blocks, ...mutes].map((p) => [p.did, p])).values()];
+      lessons.terms = _learnFromBlocks({ blocked, follows, own: interestTags, removed: lessons.removed, words });
+      lessons.learned = true;
+      saveLessons();
+    } catch (err) {
+      console.warn('Lessons not updated:', err.message); // the last ones stay in use
+    }
+  }
+
+  const strangers = new Map(); // did -> profile with bio, for accounts met in discovery
+
+  /** Look up strangers' bios, and who the person knows among their followers. */
+  async function meetStrangers(items) {
+    const dids = [...new Set(items.filter((i) => !i.post.author?.viewer?.following)
+      .map((i) => i.post.author?.did).filter((d) => d && !strangers.has(d)))];
+    const groups = [];
+    for (let i = 0; i < dids.length; i += 25) groups.push(dids.slice(i, i + 25));
+    await Promise.all(groups.map(async (group) => {
+      const found = await API.getProfiles(group).catch(() => null); // without bios, handles and tags still count
+      (found?.profiles || []).forEach((p) => strangers.set(p.did, p));
+    }));
+    items.forEach(({ post }) => {
+      const known = strangers.get(post.author?.did)?.viewer?.knownFollowers;
+      if (known) post.author.viewer = { ...post.author.viewer, knownFollowers: known };
+    });
+  }
+
+  /**
+   * The gate in front of every feed that can hold strangers: the person's moderation
+   * settings, then what their blocks and mutes teach. Search and Following skip the second.
+   */
+  async function gateDiscovery(items) {
+    await buildDiscoverContext();
+    const allowed = items.filter((i) => !_discoverShouldHide(i, moderationPrefs)
+      && !hiddenAuthors.has(i.post.author?.did));
+    if (!lessons.on) return { items: allowed, leftOut: 0 };
+    await meetStrangers(allowed);
+    const me = AUTH.getSession()?.did;
+    const kept = allowed.filter((item) => {
+      const did = item.post.author?.did;
+      const verdict = did === me ? 'keep' : _lessonVerdict(item, strangers.get(did), lessons.terms);
+      item.lowered = verdict === 'lower';
+      return verdict !== 'leaveOut';
+    });
+    return { items: kept, leftOut: allowed.length - kept.length };
+  }
+
+  const feedOrigins  = new Map(); // did -> posts of theirs that a feed service picked
+  const feedServices = new Map(); // feed URI -> DID that takes "less of this", or ''
+
+  /** A feed service's page, remembering whose posts it picked in case the person blocks one. */
+  async function discoveryFeed(feed, limit, cursor) {
+    const page = await API.getFeed(feed, limit, cursor);
+    (page.feed || []).forEach((i) => {
+      const did = i.post?.author?.did;
+      if (!did) return;
+      const origin = { feed, item: i.post.uri, feedContext: i.feedContext, reqId: i.reqId };
+      feedOrigins.set(did, [...(feedOrigins.get(did) || []), origin].slice(-5));
+    });
+    return page;
+  }
+
+  /** Tell the feeds that picked an account's posts to show less like them. */
+  async function askForLess(did) {
+    const origins = feedOrigins.get(did) || [];
+    for (const feed of new Set(origins.map((o) => o.feed))) {
+      try {
+        if (!feedServices.has(feed)) {
+          const { view } = await API.getFeedGenerator(feed);
+          feedServices.set(feed, view?.acceptsInteractions ? view.did : '');
+        }
+        if (!feedServices.get(feed)) continue;
+        await API.sendInteractions(feedServices.get(feed), feed, origins.filter((o) => o.feed === feed)
+          .map(({ item, feedContext, reqId }) => ({ item, event: 'app.bsky.feed.defs#requestLess', feedContext, reqId })));
+      } catch (err) {
+        console.warn('Feed was not told:', err.message); // the block itself stands
+      }
+    }
+    feedOrigins.delete(did);
+  }
+
+  /** After a mute or block has outlasted its Undo, the feeds and the lessons hear of it. */
+  function teachFeeds(author) {
+    setTimeout(() => {
+      const { muted, blocking } = relationTo(author);
+      if (!lessons.on || leavingAccount || !(muted || blocking)) return;
+      askForLess(author.did);
+      learnFromBlocks();
+    }, 10000);
+  }
+
+  /** The learned words in the Filters panel, each with a way to drop it. */
+  function renderLessons() {
+    const box = $('feed-lessons');
+    if (!box) return;
+    $('feed-lessons-on').checked = lessons.on;
+    $('feed-lessons-words').hidden = !lessons.on || !lessons.terms.length;
+    $('feed-lessons-restore').hidden = !lessons.on || !lessons.removed.length;
+    $('feed-lessons-list').replaceChildren(...lessons.terms.map((term) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'feed-filter-chip';
+      chip.setAttribute('aria-label', `Stop leaving out ${term}`);
+      chip.innerHTML = `${escHtml(term)} <span aria-hidden="true">✕</span>`;
+      chip.addEventListener('click', () => {
+        lessons.terms = lessons.terms.filter((t) => t !== term);
+        lessons.removed.push(term);
+        saveLessons();
+      });
+      return chip;
+    }));
+  }
+  $('feed-lessons-on')?.addEventListener('change', (e) => {
+    lessons.on = e.target.checked;
+    saveLessons();
+    learnFromBlocks();
+  });
+  $('feed-lessons-restore')?.addEventListener('click', () => {
+    lessons.removed = [];
+    saveLessons();
+    learnFromBlocks();
+  });
+  renderLessons();
 
   /**
    * Personalized score for a discovery post. `conversational === true` = the Conversations
@@ -4161,9 +4410,12 @@
       for (const t of ht) { if (tags.has(t)) { topic += 0.8; break; } }
     }
 
+    // A stranger's post that mentions a word the person's blocks share comes later.
+    const learned = item.lowered ? 0.3 : 1;
+
     if (!conversational) {
       // Trending: popularity over time, still personalized.
-      return ((likes + replies - 1) / recency) * network * topic;
+      return ((likes + replies - 1) / recency) * network * topic * learned;
     }
 
     // Conversations: replies dominate; reply-to-like ratio rewards genuine discussion
@@ -4175,7 +4427,7 @@
     if ((post.record?.text || '').includes('?') && !isReply) conversation *= 1.25;  // questions
     if (isRepost) conversation *= 0.5;                                               // penalize re-sharing
     else if (!isReply) conversation *= 1.15;                                         // reward originals
-    return (conversation / recency) * network * topic;
+    return (conversation / recency) * network * topic * learned;
   }
 
   /** A short, honest reason this post is in Discover — shown as a chip. null = no chip. */
@@ -4205,14 +4457,14 @@
     return null;
   }
 
-  /**
-   * Fetch the user's moderation preferences + build the interest model.
-   * Idempotent; safe to call before a Discover load. Failures degrade gracefully
-   * (Discover still works, just with weaker personalization/moderation).
-   */
-  async function buildDiscoverContext() {
-    if (discoverContextReady) return;
-    discoverContextReady = true; // set first so concurrent calls don't double-fetch
+  /** Preferences, interests and lessons, once per session, before any feed shows a post. */
+  function buildDiscoverContext() {
+    if (!discoverContext) discoverContext = fetchDiscoverContext();
+    return discoverContext;
+  }
+
+  /** Failures degrade gracefully: feeds still work, with weaker personalization/moderation. */
+  async function fetchDiscoverContext() {
     try {
       const prefs = await API.getPreferences().catch(() => null);
       if (prefs && Array.isArray(prefs.preferences)) {
@@ -4229,7 +4481,8 @@
             case 'app.bsky.actor.defs#mutedWordsPref':
               (p.items || []).forEach((it) => {
                 const v = (it.value || '').toLowerCase();
-                if (v) m.mutedWords.push(v);
+                const ended = it.expiresAt && Date.parse(it.expiresAt) < Date.now();
+                if (v && !ended) m.mutedWords.push(v);
               });
               break;
             case 'app.bsky.actor.defs#labelersPref':
@@ -4259,6 +4512,10 @@
         }
       }
     } catch (_) { /* interests stay empty */ }
+
+    // Only the first lesson is worth waiting for; after that the last one serves meanwhile.
+    const learning = learnFromBlocks();
+    if (!lessons.learned) await learning;
   }
 
   async function loadFeed(append = false, { showSeen = false } = {}) {
@@ -4274,6 +4531,7 @@
       feedSeenBypass     = showSeen; // M40: a fresh load hides seen posts unless asked
       feedDiscoverLooped = false;    // reset loop-back flag on fresh load / tab switch
       discoverWhy        = {};       // reset why-chip reasons on fresh load
+      feedLeftOut        = 0;
       feedResults.innerHTML = '<div class="feed-loading">Loading your feed…</div>';
       document.querySelector('.feed-seen-hint')?.remove();
     }
@@ -4285,7 +4543,7 @@
 
       // The user's own moderation (muted words, label/adult prefs, labelers) + interest
       // model is built once per session and applied to ALL feeds — including Following.
-      if (!discoverContextReady) await buildDiscoverContext();
+      await buildDiscoverContext();
       const prefs = moderationPrefs;
       const tags  = interestTags;
 
@@ -4310,21 +4568,24 @@
         // popularity. Both apply the same network + topic personalization + moderation.
         const apiCursor = (append && feedCursor) ? feedCursor : undefined;
         const [primary, friends] = await Promise.all([
-          API.getFeed(DISCOVER_FEED_URI, 40, apiCursor),
-          API.getFeed(WITH_FRIENDS_URI, 30, append ? feedCursorFriends || undefined : undefined).catch(() => null),
+          discoveryFeed(DISCOVER_FEED_URI, 40, apiCursor),
+          discoveryFeed(WITH_FRIENDS_URI, 30, append ? feedCursorFriends || undefined : undefined).catch(() => null),
         ]);
         feedCursor        = primary.cursor || null;
         feedCursorFriends = friends?.cursor || null;
         const conversational = feedMode === 'conversations';
         const all = [...(primary.feed || []), ...(friends?.feed || [])];
         const seen = new Set();
-        items = all.filter((i) => {
+        const candidates = all.filter((i) => {
                   const u = i.post?.uri;
-                  if (!u || seen.has(u) || !_isEnglishPost(i.post) || _discoverShouldHide(i, prefs)) return false;
+                  if (!u || seen.has(u) || !_isEnglishPost(i.post)) return false;
                   seen.add(u);
                   return true;
-                })
-                .sort((a, b) => _discoverScore(b, conversational, tags) - _discoverScore(a, conversational, tags));
+                });
+        const gated = await gateDiscovery(candidates);
+        feedLeftOut += gated.leftOut;
+        updateFeedFilterCount();
+        items = gated.items.sort((a, b) => _discoverScore(b, conversational, tags) - _discoverScore(a, conversational, tags));
         // Compute the "why" chip reasons for the merged set.
         items.forEach((i) => { discoverWhy[i.post.uri] = _discoverWhy(i, tags); });
       }
@@ -5417,25 +5678,27 @@
       tvLoadError = null;
       try {
         let posts = [];
+        let items = [];
 
         if (!tvTopic) {
           // No topic: pull from Timeline AND Discover in parallel for more video variety (M36).
           // Both feeds are seeded from the user's account, so content is personalized.
           const [rTimeline, rDiscover] = await Promise.allSettled([
             API.getTimeline(100, tvCursor || undefined),
-            API.getFeed(DISCOVER_FEED_URI, 50),
+            discoveryFeed(DISCOVER_FEED_URI, 50),
           ]);
           if (allSourcesFailed([rTimeline, rDiscover])) throw rTimeline.reason;
           if (rTimeline.status === 'fulfilled') {
             tvCursor = rTimeline.value.cursor || null;
-            posts = posts.concat((rTimeline.value.feed || []).map((item) => item.post));
+            items = items.concat(rTimeline.value.feed || []);
           }
           if (rDiscover.status === 'fulfilled') {
-            posts = posts.concat((rDiscover.value.feed || []).map((item) => item.post));
+            items = items.concat(rDiscover.value.feed || []);
           }
           // Dedup by URI before adding to queue
           const uriSet = new Set();
-          posts = posts.filter((p) => p.uri && !uriSet.has(p.uri) && uriSet.add(p.uri));
+          items = items.filter(({ post: p }) => p?.uri && !uriSet.has(p.uri) && uriSet.add(p.uri) && hasVideo(p));
+          posts = (await gateDiscovery(items)).items.map((item) => item.post);
         } else {
           // Topic mode: run hashtag search (#topic) AND free-text search (topic) in
           // parallel. People who post videos typically tag them explicitly, so the
@@ -5455,6 +5718,8 @@
           for (const p of [...hashPosts, ...textPosts]) {
             if (p.uri && !seen.has(p.uri)) { seen.add(p.uri); posts.push(p); }
           }
+          await buildDiscoverContext();
+          posts = posts.filter((p) => !_discoverShouldHide({ post: p }, moderationPrefs));
         }
 
         const found = dedup(posts).filter((p) =>
@@ -6242,8 +6507,8 @@
       try {
         let posts = [], nc = null;
         if (stSource === 'discover') {
-          const r = await API.getFeed(DISCOVER_FEED_URI, 20, feedCursor || undefined);
-          posts = (r.feed || []).map(i => i.post); nc = r.cursor;
+          const r = await discoveryFeed(DISCOVER_FEED_URI, 20, feedCursor || undefined);
+          posts = (await gateDiscovery(r.feed || [])).items.map(i => i.post); nc = r.cursor;
         } else if (stSource === 'following') {
           const r = await API.getTimeline(20, feedCursor || undefined);
           posts = (r.feed || []).map(i => i.post); nc = r.cursor;
@@ -6252,7 +6517,7 @@
           posts = r.posts || []; nc = r.cursor;
         }
         // Stream honors the same mutes, blocks, labels and muted words as the feeds.
-        if (!discoverContextReady) await buildDiscoverContext();
+        await buildDiscoverContext();
         posts = posts.filter((p) => !_discoverShouldHide({ post: p }, moderationPrefs));
         if (run !== loadRun) return;
         const newSlides = posts.flatMap((p, i) => buildSlides(p, nextIdx + i));

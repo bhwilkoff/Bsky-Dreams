@@ -297,6 +297,7 @@ final class AppStore {
             try await ATProtocolClient.shared.unmuteActor(actor: author.did)
         }
         withAnimation { mutes[author.did] = muted }
+        if muted { teachFeeds(author) }
         undoNotice = muted ? UndoNotice(message: "Muted @\(author.handle)") { [weak self] in
             Task { @MainActor in
                 do { try await self?.setMuted(false, author: author) }
@@ -309,6 +310,7 @@ final class AppStore {
         if blocked {
             let made = try await ATProtocolClient.shared.blockActor(did: author.did, myDid: myDid).uri
             withAnimation { blocks[author.did] = made }
+            teachFeeds(author)
         } else {
             guard let uri = blockURI(author) else { return }
             try await ATProtocolClient.shared.unblockActor(blockUri: uri, myDid: myDid)
@@ -416,6 +418,12 @@ final class AppStore {
         moderationPrefs = ModerationPrefs()
         interestTags = []
         discoverContextReady = false
+        discoverContextTask?.cancel()
+        discoverContextTask = nil
+        lessons = Lessons()
+        lessonsDid = ""
+        strangers = [:]
+        feedOrigins = [:]
     }
 
     /// Reopen the composer with a failed post's content.
@@ -474,10 +482,19 @@ final class AppStore {
     /// True once preferences + interest model are loaded.
     var discoverContextReady = false
 
-    /// Fetch the user's moderation preferences + build the interest model. Idempotent;
-    /// safe to call on session start. Failures degrade gracefully (Discover still works,
-    /// just with weaker personalization/moderation).
+    @ObservationIgnored private var discoverContextTask: Task<Void, Never>?
+
+    /// Preferences, interests and lessons, once per session, before any feed shows a post.
+    /// Two feeds opening together wait for the same load.
     func buildDiscoverContext(did: String) async {
+        if let running = discoverContextTask { return await running.value }
+        let task = Task { await fetchDiscoverContext(did: did) }
+        discoverContextTask = task
+        await task.value
+    }
+
+    /// Failures degrade gracefully: feeds still work, with weaker personalization/moderation.
+    private func fetchDiscoverContext(did: String) async {
         if let prefs = try? await ATProtocolClient.shared.getPreferences() {
             var m = ModerationPrefs()
             for p in prefs.preferences {
@@ -487,7 +504,10 @@ final class AppStore {
                 case "app.bsky.actor.defs#contentLabelPref":
                     if p.visibility == "hide" || p.visibility == "warn", let l = p.label { m.hiddenLabels.insert(l) }
                 case "app.bsky.actor.defs#mutedWordsPref":
-                    m.mutedWords.append(contentsOf: (p.items ?? []).map { $0.value.lowercased() }.filter { !$0.isEmpty })
+                    let active = (p.items ?? []).filter { word in
+                        word.expiresAt.flatMap { ATDate.parse($0) }.map { $0 > Date() } ?? true
+                    }
+                    m.mutedWords.append(contentsOf: active.map { $0.value.lowercased() }.filter { !$0.isEmpty })
                 case "app.bsky.actor.defs#labelersPref":
                     m.subscribedLabelers = (p.labelers ?? []).map { $0.did }
                 default: break
@@ -502,7 +522,137 @@ final class AppStore {
             for item in mine.feed { tags.formUnion(DiscoverEngine.hashtags(in: item.post)) }
             interestTags = tags
         }
-        discoverContextReady = true
+        guard !Task.isCancelled else { return }
+        lessonsDid = did
+        if let data = UserDefaults.standard.data(forKey: lessonsKey),
+           let saved = try? JSONDecoder().decode(Lessons.self, from: data) { lessons = saved }
+        // Only the first lesson is worth waiting for; after that the last one serves meanwhile.
+        if lessons.learned { Task { await learnFromBlocks() } } else { await learnFromBlocks() }
+        discoverContextReady = !Task.isCancelled
+    }
+
+    // MARK: - What blocks and mutes teach the feeds
+
+    /// Kept on this iPhone only, one per account (DECISIONS.md, 2026-12-29).
+    private(set) var lessons = Lessons()
+    @ObservationIgnored private var lessonsDid = ""
+    private var lessonsKey: String { "feed_lessons.\(lessonsDid)" }
+    /// Bios of accounts met in discovery.
+    @ObservationIgnored private var strangers: [String: ActorProfile] = [:]
+    /// Whose posts each feed service picked.
+    @ObservationIgnored private var feedOrigins: [String: [FeedOrigin]] = [:]
+
+    private func saveLessons() {
+        guard !lessonsDid.isEmpty else { return }
+        UserDefaults.standard.set(try? JSONEncoder().encode(lessons), forKey: lessonsKey)
+    }
+
+    func setLessonsOn(_ on: Bool) {
+        lessons.on = on
+        saveLessons()
+        if on { Task { await learnFromBlocks() } }
+    }
+
+    func dropLesson(_ term: String) {
+        lessons.terms.removeAll { $0 == term }
+        lessons.removed.append(term)
+        saveLessons()
+    }
+
+    func restoreLessons() {
+        lessons.removed = []
+        saveLessons()
+        Task { await learnFromBlocks() }
+    }
+
+    /// Read the newest blocks, mutes and follows and work out what the first two share.
+    /// A failed read keeps the last lesson.
+    private func learnFromBlocks() async {
+        let did = lessonsDid
+        guard !did.isEmpty, lessons.on else { return }
+        let client = ATProtocolClient.shared
+        async let blocks = client.newestAccounts(.blocks, actor: did)
+        async let mutes = client.newestAccounts(.mutes, actor: did)
+        async let follows = client.newestAccounts(.follows, actor: did)
+        guard let blocked = try? await blocks, let muted = try? await mutes,
+              let followed = try? await follows, did == lessonsDid else { return }
+        var seen = Set<String>()
+        lessons.terms = FeedLessons.learn(
+            blocked: (blocked + muted).filter { seen.insert($0.did).inserted }.map { FeedLessons.Bio($0) },
+            follows: followed.map { FeedLessons.Bio($0) },
+            own: interestTags, removed: Set(lessons.removed), words: PrefKeys.lessonWords)
+        lessons.learned = true
+        saveLessons()
+    }
+
+    /// Look up bios, 25 accounts at a time. Without them, handles and tags still count.
+    private func meetStrangers(_ items: [FeedItem]) async {
+        let new = Set(items.filter { $0.post.author.viewer?.isFollowing != true }.map(\.post.author.did))
+            .subtracting(strangers.keys).sorted()
+        await withTaskGroup(of: [ActorProfile].self) { group in
+            for start in stride(from: 0, to: new.count, by: 25) {
+                let some = Array(new[start..<min(start + 25, new.count)])
+                group.addTask { (try? await ATProtocolClient.shared.getProfiles(dids: some)) ?? [] }
+            }
+            for await profiles in group {
+                for profile in profiles { strangers[profile.did] = profile }
+            }
+        }
+    }
+
+    /// The gate in front of every feed that can hold strangers: the person's moderation
+    /// settings, then what their blocks and mutes teach. Search and Following skip the second.
+    func gateDiscovery(_ items: [FeedItem], did: String?) async -> (items: [FeedItem], leftOut: Int) {
+        if !discoverContextReady, let did { await buildDiscoverContext(did: did) }
+        let prefs = moderationPrefs
+        let allowed = items.filter { !DiscoverEngine.shouldHide($0.post, prefs: prefs) && !hides($0.post.author) }
+        guard lessons.on else { return (allowed, 0) }
+        await meetStrangers(allowed)
+        var kept: [FeedItem] = []
+        for var item in allowed {
+            let author = item.post.author
+            let profile = strangers[author.did]
+            var bio = FeedLessons.Bio(author)
+            bio.description = profile?.description ?? author.description
+            let quoted = item.post.embed?.quotedAuthorViewer
+            let familiar = author.did == did || author.viewer?.isFollowing == true
+                || item.reason?.by?.viewer?.isFollowing == true
+            let verdict = FeedLessons.verdict(
+                of: bio, tags: DiscoverEngine.hashtags(in: item.post), said: DiscoverEngine.words(in: item.post),
+                quotesHidden: quoted?.muted == true || quoted?.blocking != nil,
+                familiar: familiar, terms: lessons.terms)
+            guard verdict != .leaveOut else { continue }
+            item.lowered = verdict == .lower
+            item.knownBy = profile?.viewer?.knownFollowers
+            kept.append(item)
+        }
+        return (kept, allowed.count - kept.count)
+    }
+
+    /// A feed service's page, remembering whose posts it picked in case the person blocks one.
+    func discoveryFeed(uri: String, limit: Int, cursor: String? = nil) async throws -> FeedResponse {
+        let page = try await ATProtocolClient.shared.getFeed(uri: uri, limit: limit, cursor: cursor)
+        for item in page.feed {
+            let origin = FeedOrigin(feed: uri, uri: item.post.uri, feedContext: item.feedContext, reqId: item.reqId)
+            feedOrigins[item.post.author.did] = Array((feedOrigins[item.post.author.did] ?? []).suffix(4)) + [origin]
+        }
+        return page
+    }
+
+    /// After a mute or block has outlasted its Undo, the feeds that picked the account's
+    /// posts are asked for less like them, and the lessons are worked out again.
+    private func teachFeeds(_ author: ActorProfile) {
+        let did = lessonsDid
+        Task {
+            try? await Task.sleep(for: .seconds(10))
+            guard lessons.on, !did.isEmpty, did == lessonsDid, hides(author) else { return }
+            let origins = Dictionary(grouping: feedOrigins.removeValue(forKey: author.did) ?? [], by: \.feed)
+            for (feed, posts) in origins {
+                guard let service = try? await ATProtocolClient.shared.feedbackService(for: feed) else { continue }
+                try? await ATProtocolClient.shared.requestLess(like: posts, from: feed, service: service)
+            }
+            await learnFromBlocks()
+        }
     }
 
     // MARK: - Share Extension Handoff
@@ -1011,19 +1161,126 @@ nonisolated enum SearchState: Equatable {
         return searched?.query == query ? .nothing : .prompt
     }
 }
+
+/// What one account's lessons are: whether to use them, and the words.
+nonisolated struct Lessons: Codable, Equatable {
+    var on = true
+    var learned = false          // worked out at least once
+    var terms: [String] = []
+    var removed: [String] = []   // the person dropped these; never learned again
+}
+
+/// What blocks and mutes teach the feeds (DECISIONS.md, 2026-12-29). The same rules as
+/// `_learnFromBlocks` and `_lessonVerdict` in js/app.js; tools/lesson-cases.json holds both.
+nonisolated enum FeedLessons {
+    static let minAccounts = 3
+    static let maxTerms = 12
+
+    nonisolated enum Verdict: String { case keep, lower, leaveOut }
+
+    /// How an account describes itself.
+    nonisolated struct Bio {
+        var handle: String
+        var displayName: String?
+        var description: String?
+    }
+
+    /// The words in a name, bio or post. Links and other people's handles are not theirs.
+    static func tokens(_ text: String) -> Set<String> {
+        var out = Set<String>()
+        for word in text.lowercased().split(whereSeparator: { $0.isWhitespace }) {
+            if word.contains("://") || word.hasPrefix("@") || isDotted(word) { continue }
+            for part in word.split(whereSeparator: { !isWordCharacter($0) }) {
+                if part.count >= 3, part.count <= 24, part.contains(where: { $0.isLetter }) { out.insert(String(part)) }
+            }
+        }
+        return out
+    }
+
+    private static func isWordCharacter(_ c: Character) -> Bool { c.isLetter || c.isNumber }
+
+    /// "example.com" or "pat.example": an address, not something said.
+    private static func isDotted(_ word: Substring) -> Bool {
+        let c = Array(word)
+        guard c.count >= 3 else { return false }
+        return (1..<(c.count - 1)).contains { c[$0] == "." && isWordCharacter(c[$0 - 1]) && isWordCharacter(c[$0 + 1]) }
+    }
+
+    /// The part of a handle its owner chose: "stamp-fan" in stamp-fan.bsky.social.
+    static func handleName(_ handle: String) -> String {
+        String(handle.lowercased().prefix { $0 != "." })
+    }
+
+    static func selfDescription(_ bio: Bio) -> Set<String> {
+        tokens([handleName(bio.handle), bio.displayName ?? "", bio.description ?? ""].joined(separator: " "))
+    }
+
+    /// The words the blocked and muted accounts share and the followed ones don't, most
+    /// shared first. `identity` words (who someone is) and `broad` words (that fit half of
+    /// Bluesky) are never learned, nor is anything the person posts about.
+    static func learn(blocked: [Bio], follows: [Bio], own: Set<String>, removed: Set<String>,
+                      words: [String: [String]]) -> [String] {
+        guard let identity = words["identity"], let broad = words["broad"], !blocked.isEmpty else { return [] }
+        let never = own.union(removed).union(identity).union(broad)
+        let theirs = counts(blocked)
+        let friends = counts(follows)
+        let enough = max(minAccounts, Int((Double(blocked.count) * 0.03).rounded(.up)))
+        var learned: [(term: String, count: Int)] = []
+        for (term, count) in theirs where count >= enough && !never.contains(term) {
+            let share = Double(count) / Double(blocked.count)
+            let usual = (Double(friends[term] ?? 0) + 0.5) / Double(follows.count + 1)
+            if share >= 4 * usual { learned.append((term, count)) }
+        }
+        learned.sort { $0.count == $1.count ? $0.term < $1.term : $0.count > $1.count }
+        return learned.prefix(maxTerms).map { $0.term }
+    }
+
+    private static func counts(_ bios: [Bio]) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for bio in bios { for term in selfDescription(bio) { out[term, default: 0] += 1 } }
+        return out
+    }
+
+    /// `leaveOut` when a stranger uses a learned word about themselves, tags the post with
+    /// it, or quotes an account the person blocked or muted; `lower` when the post only
+    /// mentions one. `familiar` (followed, or passed along by someone followed) is kept.
+    static func verdict(of bio: Bio, tags: Set<String>, said: String, quotesHidden: Bool,
+                        familiar: Bool, terms: [String]) -> Verdict {
+        if familiar { return .keep }
+        if quotesHidden { return .leaveOut }
+        let name = handleName(bio.handle)
+        let own = selfDescription(bio)
+        for term in terms {
+            let long = term.count >= 5
+            if own.contains(term) || (long && name.contains(term)) { return .leaveOut }
+            if tags.contains(where: { $0 == term || (long && $0.hasPrefix(term)) }) { return .leaveOut }
+        }
+        let words = tokens(said)
+        return terms.contains(where: { words.contains($0) }) ? .lower : .keep
+    }
+}
 // sync-core:end
+
+extension FeedLessons.Bio {
+    init(_ author: ActorProfile) {
+        self.init(handle: author.handle, displayName: author.displayName, description: author.description)
+    }
+}
 
 nonisolated enum PrefKeys {
     static let hideAdult = "hide_adult_content"
     static let categories = "feed_filter_categories"   // comma-separated
     static let keywords = "feed_filter_keywords"       // comma-separated
 
-    static let filterWords: [String: [String]] = {
-        guard let url = Bundle.main.url(forResource: "filter-words", withExtension: "json"),
+    static let filterWords = words(in: "filter-words")
+    static let lessonWords = words(in: "lesson-words")
+
+    private static func words(in file: String) -> [String: [String]] {
+        guard let url = Bundle.main.url(forResource: file, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let words = try? JSONDecoder().decode([String: [String]].self, from: data) else { return [:] }
         return words
-    }()
+    }
 }
 
 /// Articles opened or marked in Reader, kept per account on this device (the website
@@ -1335,9 +1592,15 @@ enum DiscoverEngine {
         return out
     }
 
-    /// Moderation gate: true = hide this post from Discover.
-    static func shouldHide(_ item: FeedItem, prefs: ModerationPrefs) -> Bool {
-        let post = item.post
+    /// Everything a post says: its text and tags, alt text, link card, and quoted post.
+    static func words(in post: PostView) -> String {
+        var parts = [post.record.text] + (post.record.tags ?? []) + (post.embed?.captions ?? [])
+        if let quoted = post.embed?.quotedPost { parts += [quoted.record.text] + (quoted.embed?.captions ?? []) }
+        return parts.joined(separator: " ")
+    }
+
+    /// Moderation gate: true = hide this post from every feed.
+    static func shouldHide(_ post: PostView, prefs: ModerationPrefs) -> Bool {
         // Author muted/blocked (by you or them).
         if post.author.viewer?.isHidden == true { return true }
         // Post + author labels.
@@ -1346,9 +1609,9 @@ enum DiscoverEngine {
             if prefs.hiddenLabels.contains(lbl.val) { return true }
             if !prefs.adultEnabled && ModerationPrefs.adultLabels.contains(lbl.val) { return true }
         }
-        // Muted words (content + tags).
+        // Muted words, wherever the post says them.
         if !prefs.mutedWords.isEmpty {
-            let hay = (post.record.text + " " + (post.record.tags ?? []).joined(separator: " ")).lowercased()
+            let hay = words(in: post).lowercased()
             for w in prefs.mutedWords where hay.contains(w) { return true }
         }
         return false
@@ -1368,16 +1631,19 @@ enum DiscoverEngine {
         // Network boost — your graph is the input, not a hidden model.
         var network = 1.0
         if post.author.viewer?.isFollowing == true { network += 1.2 }
-        else if let kf = post.author.viewer?.knownFollowers?.count, kf > 0 {
+        else if let kf = item.knownBy?.count, kf > 0 {
             network += min(Double(kf) * 0.15, 0.9)
         }
         // Topic boost — overlap with the user's own hashtags.
         var topic = 1.0
         if !interestTags.isEmpty, !hashtags(in: post).isDisjoint(with: interestTags) { topic += 0.8 }
 
+        // A stranger's post that mentions a word the person's blocks share comes later.
+        let learned = item.lowered ? 0.3 : 1.0
+
         if !conversational {
             // Trending: popularity over time, still personalized.
-            return ((likes + replies - 1) / recency) * network * topic
+            return ((likes + replies - 1) / recency) * network * topic * learned
         }
 
         // Conversations: replies dominate; reply-to-like ratio rewards genuine discussion
@@ -1390,7 +1656,7 @@ enum DiscoverEngine {
         if post.record.text.contains("?") && !isReply { conversation *= 1.25 }
         if isRepost { conversation *= 0.5 }
         else if !isReply { conversation *= 1.15 }
-        return (conversation / recency) * network * topic
+        return (conversation / recency) * network * topic * learned
     }
 
     /// A short, honest reason this post is in Discover — shown as a chip. nil = no chip.
@@ -1400,7 +1666,7 @@ enum DiscoverEngine {
         // Following someone is the default reason a post is here; saying so on every post
         // is noise (owner, 2026-11-16). Same for reply counts: they're under the post.
         if post.author.viewer?.isFollowing == true { return nil }
-        if let kf = post.author.viewer?.knownFollowers, kf.count > 0 {
+        if let kf = item.knownBy, kf.count > 0 {
             if let first = kf.followers.first?.name {
                 return kf.count == 1 ? "Followed by \(first)" : "Followed by \(first) +\(kf.count - 1) you know"
             }

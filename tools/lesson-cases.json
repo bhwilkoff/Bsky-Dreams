@@ -1,0 +1,41 @@
+{
+  "note": "What blocks and mutes teach the feeds. Made-up accounts. Run on the website by tools/test_web_safety.mjs and on the iPhone's code by tools/test_ios_sync.py, so both learn the same thing.",
+  "blocked": [
+    { "handle": "penny.bsky.social", "displayName": "Penny", "description": "Queer philatelist, she/her. Artist. Commissions open. https://philatelist.example" },
+    { "handle": "postmark-pat.example", "displayName": "Postmark Pat", "description": "Philatelist, artist and perforation nerd, 30s, trans" },
+    { "handle": "sam-collects.bsky.social", "displayName": "Sam | PHILATELIST", "description": "Queer artist. Perforation photos daily. Icon by @drawer.bsky.social" },
+    { "handle": "mint-hinge.bsky.social", "displayName": "Mint Hinge", "description": "Philatelist. Queer. Perforation or nothing. icon by @drawer.bsky.social" },
+    { "handle": "gardenspam.bsky.social", "displayName": "Tulip Deals", "description": "Cheap gardening deals daily" }
+  ],
+  "follows": [
+    { "handle": "teach-one.bsky.social", "displayName": "Ana", "description": "Teacher. Gardening on weekends." },
+    { "handle": "teach-two.bsky.social", "displayName": "Bo", "description": "Librarian, gardening, daily walks" },
+    { "handle": "teach-three.bsky.social", "displayName": "Cy", "description": "Writes about schools" },
+    { "handle": "teach-four.bsky.social", "displayName": "Di", "description": "Newsletter on open education" },
+    { "handle": "teach-five.bsky.social", "displayName": "Eli", "description": "Civics teacher" },
+    { "handle": "teach-six.bsky.social", "displayName": "Flo", "description": "Podcasts and civics" },
+    { "handle": "teach-seven.bsky.social", "displayName": "Gus", "description": "" },
+    { "handle": "teach-eight.bsky.social", "displayName": "Hal", "description": "Maps" }
+  ],
+  "learn": [
+    { "why": "words three blocked accounts share are learned; identity words, broad words, links and other people's handles are not",
+      "expect": ["philatelist", "perforation"] },
+    { "why": "a word the person removed stays removed", "removed": ["perforation"], "expect": ["philatelist"] },
+    { "why": "a word the person posts about themselves is theirs", "own": ["philatelist"], "expect": ["perforation"] },
+    { "why": "with nobody to compare against, nothing is learned", "follows": [], "expect": [] },
+    { "why": "two blocked accounts are not a pattern", "blockedCount": 2, "expect": [] }
+  ],
+  "terms": ["philatelist", "perforation"],
+  "judge": [
+    { "why": "a stranger who says it in their bio", "handle": "x.example", "description": "Proud philatelist", "text": "Good morning", "expect": "leaveOut" },
+    { "why": "a stranger with it inside their handle", "handle": "thephilatelistpat.bsky.social", "text": "Good morning", "expect": "leaveOut" },
+    { "why": "a stranger who tags it, joined to another word", "handle": "x.example", "text": "New one! #PhilatelistLife", "expect": "leaveOut" },
+    { "why": "a stranger who only mentions it", "handle": "x.example", "text": "My uncle was a philatelist.", "expect": "lower" },
+    { "why": "a stranger whose picture is described with it", "handle": "x.example", "text": "Look", "alt": "A philatelist at a desk", "expect": "lower" },
+    { "why": "someone the person follows is never touched", "handle": "x.example", "description": "Proud philatelist", "text": "#philatelist", "following": true, "expect": "keep" },
+    { "why": "passed along by someone the person follows", "handle": "x.example", "description": "Proud philatelist", "text": "Hi", "repostedByFollowed": true, "expect": "keep" },
+    { "why": "a stranger who quotes an account the person blocked", "handle": "x.example", "text": "So true", "quotesBlocked": true, "expect": "leaveOut" },
+    { "why": "a longer word in a sentence is not a match", "handle": "x.example", "text": "Philatelists everywhere", "expect": "keep" },
+    { "why": "nothing in common", "handle": "x.example", "description": "Teacher", "text": "Hello", "expect": "keep" }
+  ]
+}

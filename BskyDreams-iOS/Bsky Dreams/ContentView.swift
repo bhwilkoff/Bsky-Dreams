@@ -838,6 +838,30 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Learn From Blocks and Mutes", isOn: Binding(
+                    get: { store.lessons.on },
+                    set: { store.setLessonsOn($0) }))
+                if store.lessons.on {
+                    ForEach(store.lessons.terms, id: \.self) { term in
+                        LabeledContent(term) {
+                            Button("Remove") { withAnimation { store.dropLesson(term) } }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Stop leaving out \(term)")
+                        }
+                    }
+                    if !store.lessons.removed.isEmpty {
+                        Button("Bring Back Removed Words") { store.restoreLessons() }
+                    }
+                }
+            } header: {
+                Text("Learned From Your Blocks")
+            } footer: {
+                if store.lessons.on, !store.lessons.terms.isEmpty {
+                    Text("Discovery leaves out strangers whose bio says these words.")
+                }
+            }
+
+            Section {
                 Toggle("Sync Channels and Filters Publicly", isOn: Binding(
                     get: { sharesPrefs },
                     set: { setSharesPrefs($0) }))

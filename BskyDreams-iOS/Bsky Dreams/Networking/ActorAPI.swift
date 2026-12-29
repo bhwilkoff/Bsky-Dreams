@@ -102,6 +102,42 @@ extension ATProtocolClient {
         return resp.did
     }
 
+    /// Bios, and who you know among their followers. The API takes 25 accounts a call.
+    func getProfiles(dids: [String]) async throws -> [ActorProfile] {
+        struct Response: Codable { let profiles: [ActorProfile] }
+        let response: Response = try await get("app.bsky.actor.getProfiles",
+                                               queryItems: dids.prefix(25).map { URLQueryItem(name: "actors", value: $0) })
+        return response.profiles
+    }
+
+    /// The newest accounts this person has blocked, muted, or (`actor`) followed, bios included.
+    func newestAccounts(_ list: AccountList, actor: String, pages: Int = 3) async throws -> [ActorProfile] {
+        struct Response: Codable {
+            let blocks: [ActorProfile]?
+            let mutes: [ActorProfile]?
+            let follows: [ActorProfile]?
+            let cursor: String?
+        }
+        var all: [ActorProfile] = []
+        var cursor: String?
+        for _ in 0..<pages {
+            var params = ["limit": "100"]
+            if list == .follows { params["actor"] = actor }
+            if let cursor { params["cursor"] = cursor }
+            let page: Response = try await get(list.rawValue, params: params)
+            all += page.blocks ?? page.mutes ?? page.follows ?? []
+            cursor = page.cursor
+            if cursor == nil { break }
+        }
+        return all
+    }
+
+    enum AccountList: String {
+        case blocks = "app.bsky.graph.getBlocks"
+        case mutes = "app.bsky.graph.getMutes"
+        case follows = "app.bsky.graph.getFollows"
+    }
+
     func getActorFollows(actor: String, limit: Int = 100) async throws -> [ActorProfile] {
         struct Response: Codable { let follows: [ActorProfile] }
         let resp: Response = try await get("app.bsky.graph.getFollows", params: ["actor": actor, "limit": "\(limit)"])

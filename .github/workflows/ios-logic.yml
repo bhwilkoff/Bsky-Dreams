@@ -7,6 +7,8 @@ on:
     paths: &ios
       - 'BskyDreams-iOS/**'
       - 'js/filter-words.json'
+      - 'js/lesson-words.json'
+      - 'tools/lesson-cases.json'
       - 'tools/test_ios_sync.py'
       - '.github/workflows/ios-logic.yml'
   push:

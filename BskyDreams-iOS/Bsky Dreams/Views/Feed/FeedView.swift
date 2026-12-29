@@ -43,6 +43,8 @@ struct FeedView: View {
     @State private var loadGeneration = 0
     /// Per-post "why this is in Discover" reason chips (Discover mode only).
     @State private var whyReasons: [String: String] = [:]
+    /// Posts kept out of this feed by what your blocks teach.
+    @State private var leftOut = 0
 
     // Seen post tracking — @State instead of @Query so SwiftData inserts don't
     // trigger ForEach re-renders of every visible card on each mark-seen event.
@@ -195,8 +197,10 @@ struct FeedView: View {
                     }
 
                     let shown = visibleItems
-                    if shown.count < items.count {
-                        Text("\(items.count - shown.count) filtered")
+                    if shown.count < items.count || leftOut > 0 {
+                        Text([shown.count < items.count ? "\(items.count - shown.count) filtered" : nil,
+                              leftOut > 0 ? "\(leftOut) left out by your blocks" : nil]
+                            .compactMap { $0 }.joined(separator: " · "))
                             .font(.footnote)
                             .foregroundStyle(Color.nbTextSecondary)
                             .padding(.vertical, 4)
@@ -309,6 +313,7 @@ struct FeedView: View {
         var whyReasons: [String: String]
         var discoverLooped: Bool
         var autoFetchCount: Int
+        var leftOut: Int
     }
 
     private var memoryKey: String { "home.\(navColumn.memoryKey).\(feedMode.rawValue)" }
@@ -319,7 +324,7 @@ struct FeedView: View {
                                         cursorWithFriends: cursorWithFriends,
                                         cursorBestOf: cursorBestOf, cursorForYou: cursorForYou,
                                         whyReasons: whyReasons, discoverLooped: discoverLooped,
-                                        autoFetchCount: autoFetchCount),
+                                        autoFetchCount: autoFetchCount, leftOut: leftOut),
                                for: memoryKey)
     }
 
@@ -333,6 +338,7 @@ struct FeedView: View {
         whyReasons = snap.whyReasons
         discoverLooped = snap.discoverLooped
         autoFetchCount = snap.autoFetchCount
+        leftOut = snap.leftOut
         return true
     }
 
@@ -357,6 +363,7 @@ struct FeedView: View {
                 feedMode = mode
                 items = []
                 whyReasons.removeAll()
+                leftOut = 0
                 cursor = nil; cursorWithFriends = nil; cursorBestOf = nil; cursorForYou = nil
                 discoverLooped = false
                 autoFetchCount = 0
@@ -461,7 +468,7 @@ struct FeedView: View {
 
                 var seen = Set<String>()
                 mergedFeed = timeline.feed.filter {
-                    seen.insert($0.post.uri).inserted && $0.post.isEnglish && !DiscoverEngine.shouldHide($0, prefs: prefs)
+                    seen.insert($0.post.uri).inserted && $0.post.isEnglish && !DiscoverEngine.shouldHide($0.post, prefs: prefs)
                 }
                 // Keep the API's chronological order (do NOT re-rank).
 
@@ -474,8 +481,8 @@ struct FeedView: View {
                 if loadMore && discoverLooped { fetchCursor = nil }
                 else { fetchCursor = loadMore ? cursor : nil }
 
-                async let primary = ATProtocolClient.shared.getFeed(uri: discoverFeedURI, limit: 40, cursor: fetchCursor)
-                async let friends = try? ATProtocolClient.shared.getFeed(uri: withFriendsURI, limit: 30, cursor: loadMore ? cursorWithFriends : nil)
+                async let primary = store.discoveryFeed(uri: discoverFeedURI, limit: 40, cursor: fetchCursor)
+                async let friends = try? store.discoveryFeed(uri: withFriendsURI, limit: 30, cursor: loadMore ? cursorWithFriends : nil)
 
                 let p = try await primary
                 let f = await friends
@@ -489,8 +496,11 @@ struct FeedView: View {
                 let tags = store.interestTags
                 let conversational = feedMode == .conversations
                 var seen = Set<String>()
-                mergedFeed = all
-                    .filter { seen.insert($0.post.uri).inserted && $0.post.isEnglish && !DiscoverEngine.shouldHide($0, prefs: prefs) }
+                let gated = await store.gateDiscovery(
+                    all.filter { seen.insert($0.post.uri).inserted && $0.post.isEnglish }, did: auth.session?.did)
+                guard generation == loadGeneration else { return }
+                leftOut = (loadMore ? leftOut : 0) + gated.leftOut
+                mergedFeed = gated.items
                     .sorted { DiscoverEngine.score($0, conversational: conversational, interestTags: tags) > DiscoverEngine.score($1, conversational: conversational, interestTags: tags) }
             }
 

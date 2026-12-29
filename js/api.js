@@ -46,8 +46,8 @@ const API = (() => {
    * Make an authenticated POST request.
    * Automatically retries once with a refreshed token on 401.
    */
-  async function authPost(lexicon, body = {}) {
-    return withAuth((token) => post(lexicon, body, token));
+  async function authPost(lexicon, body = {}, headers = {}) {
+    return withAuth((token) => post(lexicon, body, token, headers));
   }
 
   /**
@@ -90,7 +90,7 @@ const API = (() => {
   async function get(lexicon, params = {}, token = null) {
     const url = new URL(`${BASE}/${lexicon}`);
     for (const [k, v] of Object.entries(params)) {
-      if (v !== undefined && v !== null) url.searchParams.set(k, v);
+      if (v !== undefined && v !== null) [].concat(v).forEach((each) => url.searchParams.append(k, each));
     }
     const headers = {};
     if (token) {
@@ -110,8 +110,8 @@ const API = (() => {
     return res.json();
   }
 
-  async function post(lexicon, body = {}, token = null) {
-    const headers = { 'Content-Type': 'application/json' };
+  async function post(lexicon, body = {}, token = null, extraHeaders = {}) {
+    const headers = { 'Content-Type': 'application/json', ...extraHeaders };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
     const res = await fetch(`${BASE}/${lexicon}`, {
@@ -387,6 +387,22 @@ const API = (() => {
     return authGet('app.bsky.feed.getFeed', { feed, limit, cursor });
   }
 
+  /** Who runs a feed, and whether it takes "show me less of this". */
+  async function getFeedGenerator(feed) {
+    return authGet('app.bsky.feed.getFeedGenerator', { feed });
+  }
+
+  /**
+   * Tell the service behind a feed what the person made of its posts.
+   * @param {string} service - the feed service's DID
+   * @param {string} feed    - AT URI of the feed the posts came from
+   * @param {Array}  interactions - [{ item, event, feedContext, reqId }]
+   */
+  async function sendInteractions(service, feed, interactions) {
+    return authPost('app.bsky.feed.sendInteractions', { feed, interactions },
+      { 'atproto-proxy': `${service}#bsky_fg` });
+  }
+
   /**
    * Fetch the signed-in user's private Bluesky preferences. Carries the SAME
    * moderation settings the official app uses — muted words, per-label visibility,
@@ -435,6 +451,11 @@ const API = (() => {
   async function getOwnProfile() {
     const session = AUTH.getSession();
     return authGet('app.bsky.actor.getProfile', { actor: session.did });
+  }
+
+  /** Bios for up to 25 accounts, with who the signed-in user knows among their followers. */
+  async function getProfiles(actors) {
+    return authGet('app.bsky.actor.getProfiles', { actors });
   }
 
   /**
@@ -542,6 +563,16 @@ const API = (() => {
 
   async function muteActor(did) {
     return authPost('app.bsky.graph.muteActor', { actor: did });
+  }
+
+  /** Accounts the signed-in user has muted, newest first. */
+  async function getMutes(limit = 100, cursor) {
+    return authGet('app.bsky.graph.getMutes', { limit, cursor });
+  }
+
+  /** Accounts the signed-in user has blocked, newest first. */
+  async function getBlocks(limit = 100, cursor) {
+    return authGet('app.bsky.graph.getBlocks', { limit, cursor });
   }
 
   async function unmuteActor(did) {
@@ -752,6 +783,11 @@ const API = (() => {
     searchActors,
     getTimeline,
     getFeed,
+    getFeedGenerator,
+    sendInteractions,
+    getProfiles,
+    getMutes,
+    getBlocks,
     getPreferences,
     setAcceptLabelers,
     getPostThread,

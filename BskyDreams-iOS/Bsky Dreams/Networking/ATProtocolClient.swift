@@ -218,19 +218,22 @@ final class ATProtocolClient {
     func postDict<T: Decodable>(
         _ lexicon: String,
         body: [String: Any],
-        useChat: Bool = false
+        useChat: Bool = false,
+        headers: [String: String] = [:]
     ) async throws -> T {
         let base = useChat ? chatBaseURL : baseURL
         var req = URLRequest(url: base.appendingPathComponent(lexicon))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        for (field, value) in headers { req.setValue(value, forHTTPHeaderField: field) }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         req = try await authorizedRequest(req)
         return try await perform(req)
     }
 
-    func postDictVoid(_ lexicon: String, body: [String: Any], useChat: Bool = false) async throws {
-        _ = try await postDict(lexicon, body: body, useChat: useChat) as EmptyResponse
+    func postDictVoid(_ lexicon: String, body: [String: Any], useChat: Bool = false,
+                      headers: [String: String] = [:]) async throws {
+        _ = try await postDict(lexicon, body: body, useChat: useChat, headers: headers) as EmptyResponse
     }
 
     // MARK: - Seen Posts Sync (app.bsky-dreams.seen)

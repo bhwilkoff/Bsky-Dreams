@@ -9,6 +9,7 @@ struct GalleryView: View {
     private let artTrendURI   = "at://did:plc:y7crv2yh74s7qhmtx3mvbgv5/app.bsky.feed.generator/art-new"
 
     @Environment(AppStore.self) private var store
+    @Environment(AuthManager.self) private var auth
     @Environment(\.modelContext) private var modelContext
     @State private var seenURISet: Set<String> = []
     /// URIs marked seen this session. A reference type on purpose: cards insert into
@@ -162,13 +163,13 @@ struct GalleryView: View {
             async let homeResult = ATProtocolClient.shared.getTimeline(
                 limit: 50, cursor: loadMore ? timelineCursor : nil
             )
-            async let discoverResult = try? ATProtocolClient.shared.getFeed(
+            async let discoverResult = try? store.discoveryFeed(
                 uri: discoverURI, limit: 30, cursor: loadMore ? discoverCursor : nil
             )
-            async let picsResult = try? ATProtocolClient.shared.getFeed(
+            async let picsResult = try? store.discoveryFeed(
                 uri: followPicsURI, limit: 30, cursor: loadMore ? followPicsCursor : nil
             )
-            async let artResult = try? ATProtocolClient.shared.getFeed(
+            async let artResult = try? store.discoveryFeed(
                 uri: artTrendURI, limit: 20, cursor: loadMore ? artTrendCursor : nil
             )
 
@@ -183,7 +184,9 @@ struct GalleryView: View {
             if let art { artTrendCursor = art.cursor }
 
             let combined = home.feed + (discover?.feed ?? []) + (pics?.feed ?? []) + (art?.feed ?? [])
-            let all = combined.filter { hasImages($0.post) && !$0.post.isAdultContent && $0.post.isEnglish }
+            let all = await store.gateDiscovery(
+                combined.filter { hasImages($0.post) && !$0.post.isAdultContent && $0.post.isEnglish },
+                did: auth.session?.did).items
 
             if loadMore {
                 let existingUris = Set(posts.map { $0.post.uri })

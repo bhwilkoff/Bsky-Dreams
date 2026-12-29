@@ -1741,12 +1741,13 @@ struct StreamView: View {
             var nextCursor: String? = nil
             switch source {
             case .discover:
-                let r = try await ATProtocolClient.shared.getFeed(uri: discoverURI, limit: 30, cursor: feedCursor)
-                posts = r.feed.filter { !DiscoverEngine.shouldHide($0, prefs: store.moderationPrefs) }.map { $0.post }
+                let r = try await store.discoveryFeed(uri: discoverURI, limit: 30, cursor: feedCursor)
+                posts = await store.gateDiscovery(r.feed, did: auth.session?.did).items.map(\.post)
                 nextCursor = r.cursor
             case .following:
                 let r = try await ATProtocolClient.shared.getTimeline(limit: 30, cursor: feedCursor)
-                posts = r.feed.filter { !DiscoverEngine.shouldHide($0, prefs: store.moderationPrefs) }.map { $0.post }
+                if !store.discoverContextReady, let did = auth.session?.did { await store.buildDiscoverContext(did: did) }
+                posts = r.feed.map(\.post).filter { !DiscoverEngine.shouldHide($0, prefs: store.moderationPrefs) }
                 nextCursor = r.cursor
             case .saved:
                 guard !engagement.saved.isEmpty else {

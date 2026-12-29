@@ -39,7 +39,7 @@
       ],
       "heavy": true,
       "minutes": 30,
-      "run": "d=$(mktemp -d) && trap 'rm -rf $d' EXIT && xcodebuild build -project 'BskyDreams-iOS/Bsky Dreams/Bsky Dreams.xcodeproj' -scheme 'Bsky Dreams' -destination generic/platform=iOS -derivedDataPath $d CODE_SIGNING_ALLOWED=NO -quiet && find $d -path '*Bsky Dreams.app/filter-words.json' | grep -q ."
+      "run": "d=$(mktemp -d) && trap 'rm -rf $d' EXIT && xcodebuild build -project 'BskyDreams-iOS/Bsky Dreams/Bsky Dreams.xcodeproj' -scheme 'Bsky Dreams' -destination generic/platform=iOS -derivedDataPath $d CODE_SIGNING_ALLOWED=NO -quiet && find $d -path '*Bsky Dreams.app/filter-words.json' | grep -q . && find $d -path '*Bsky Dreams.app/lesson-words.json' | grep -q ."
     }
   ],
   "github_only": {

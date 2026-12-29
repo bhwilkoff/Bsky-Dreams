@@ -1497,3 +1497,42 @@ reply limit belongs to the first post of a conversation.
 **Why:** a design audit found each of these done in one tap, with nothing on screen to say so.
 
 **How to apply:** iOS-DESIGN §2.4 and §2.5. A new list of posts filters with `store.hides`.
+
+---
+
+## [SHARED] Blocks and mutes teach the feeds, and every feed shares one gate
+*2026-12-29*
+
+The owner, 2026-12-29: "I'd really like to audit the algorithms we are using in the app to look at
+indicators like blocking or muting for further refining the feeds within the app."
+
+**One gate.** Every feed that can hold strangers (Conversations, Trending, Gallery, TV, Reader, Stream's
+Discover) passes its posts through `gateDiscovery` and reads feed services only through
+`discoveryFeed`. The gate applies the person's Bluesky settings (blocks, mutes, labels, muted words in
+text, tags, alt text, link cards and quotes), then the lessons.
+
+**The lessons.** From the newest 300 blocks, 300 mutes and 300 follows, learn the words that at least
+three (and 3%) of the hidden accounts use in their name, handle or bio, at least four times as often as
+followed accounts do; twelve at most. A stranger who uses one in a bio, handle or tag, or who quotes a
+hidden account, is left out. A post that only mentions one ranks at 0.3. Someone followed, and anything
+they pass along, is never touched. Following and search never use the lessons.
+
+**What is never learned:** `lesson-words.json` lists words about who people are (gender, orientation,
+race, religion, disability, nationality, age, politics) and words too broad to mean anything. The
+person's own hashtags and any word they removed are out too. With nobody followed, nothing is learned.
+
+**The person holds it.** Each word is on screen with a way to remove it, the whole thing turns off, Home
+counts what was left out, and nothing learned leaves the device. A block that outlasts its Undo also
+sends `requestLess` to the feed service that picked the post, if that service takes it.
+
+**Why:** Bluesky filters blocked and muted accounts one at a time, after its feed service has chosen the
+posts, so each block removed one account from a pool that kept refilling. Ranking could not help either:
+it only orders a page, and every post that passes the gate is shown. The gate itself was missing from
+Gallery, TV and Reader, and `knownFollowers` is not sent in feeds, so "Followed by N you know" never
+fired; bios are now looked up with `getProfiles`, which carries both.
+
+**How to apply:** a new feed uses `discoveryFeed` and `gateDiscovery`; `tools/test_web_safety.mjs` fails
+if a web feed doesn't. The rules live twice, in `js/app.js` and `FeedLessons`, and
+`tools/lesson-cases.json` holds both; change the cases first. A learned word that describes who someone
+is goes into `identity` in both copies of `lesson-words.json`. Where a view's own adult switch and the
+person's Bluesky label settings differ, the stricter one wins.
