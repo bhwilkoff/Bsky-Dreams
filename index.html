@@ -278,6 +278,17 @@
             <input type="checkbox" id="feed-filter-remember">
             Remember my filters
           </label>
+          <div id="feed-lessons">
+            <label class="feed-filter-remember">
+              <input type="checkbox" id="feed-lessons-on" checked>
+              Learn from who I block and mute
+            </label>
+            <fieldset id="feed-lessons-words" class="feed-filter-fieldset" hidden>
+              <legend class="feed-filter-legend">Leave out strangers whose bio says:</legend>
+              <div id="feed-lessons-list"></div>
+            </fieldset>
+            <button type="button" id="feed-lessons-restore" class="feed-lessons-restore" hidden>Bring back removed words</button>
+          </div>
           <div id="feed-filter-count" class="feed-filter-count" hidden></div>
         </div>
         <div id="feed-results" class="feed" aria-label="Home feed">

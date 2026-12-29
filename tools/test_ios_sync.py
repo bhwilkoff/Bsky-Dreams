@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The iPhone's preference sync, Reader history, and feed filters, compiled and run.
+"""The iPhone's preference sync, Reader history, feed filters and feed lessons, compiled and run.
 
 The project has no unit test target, so this compiles the plain-Foundation part of
 AppStore.swift (between the `sync-core` marks) with a driver, using `swiftc`. It
@@ -162,18 +162,48 @@ check(state("moon", moon, error: true) == .failed, "a failure is not an empty re
 check(moon != SearchState.Request(query: "moon", mode: "People", sort: "latest"),
       "a late answer for the old mode no longer matches")
 
+// What blocks and mutes teach the feeds: the cases the website runs too.
+struct Cases: Decodable {
+    struct Account: Decodable { let handle: String; let displayName: String?; let description: String?
+        var bio: FeedLessons.Bio { .init(handle: handle, displayName: displayName, description: description) } }
+    struct Learn: Decodable { let why: String; let expect: [String]; let removed: [String]?; let own: [String]?
+        let follows: [Account]?; let blockedCount: Int? }
+    struct Judge: Decodable { let why: String; let handle: String; let description: String?; let text: String
+        let alt: String?; let following: Bool?; let repostedByFollowed: Bool?; let quotesBlocked: Bool?; let expect: String }
+    let blocked: [Account]; let follows: [Account]; let learn: [Learn]; let terms: [String]; let judge: [Judge]
+}
+func load<T: Decodable>(_ path: String) -> T {
+    try! JSONDecoder().decode(T.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+}
+let cases: Cases = load(CommandLine.arguments[1])
+let lessonWords: [String: [String]] = load(CommandLine.arguments[2])
+for c in cases.learn {
+    let learned = FeedLessons.learn(
+        blocked: cases.blocked.prefix(c.blockedCount ?? cases.blocked.count).map { $0.bio },
+        follows: (c.follows ?? cases.follows).map { $0.bio },
+        own: Set(c.own ?? []), removed: Set(c.removed ?? []), words: lessonWords)
+    check(learned == c.expect, "\(c.why): learned \(learned)")
+}
+for c in cases.judge {
+    let tags = c.text.lowercased().split(separator: " ").filter { $0.hasPrefix("#") }.map { String($0.dropFirst()) }
+    let verdict = FeedLessons.verdict(
+        of: .init(handle: c.handle, displayName: nil, description: c.description), tags: Set(tags),
+        said: c.text + " " + (c.alt ?? ""), quotesHidden: c.quotesBlocked ?? false,
+        familiar: c.following ?? c.repostedByFollowed ?? false, terms: cases.terms)
+    check(verdict.rawValue == c.expect, "\(c.why): \(verdict.rawValue)")
+}
+
 if failures > 0 { exit(1) }
 print("ios sync: all checks passed")
 '''
 
 
 def main() -> int:
-    theirs = (ROOT / "js" / "filter-words.json").read_bytes()
     # The app target copies what is in this folder; a file elsewhere never reaches the phone.
-    ours = (APP / "Bsky Dreams" / "filter-words.json").read_bytes()
-    if theirs != ours:
-        print("FAIL: the iPhone's filter-words.json differs from js/filter-words.json")
-        return 1
+    for name in ("filter-words.json", "lesson-words.json"):
+        if (ROOT / "js" / name).read_bytes() != (APP / "Bsky Dreams" / name).read_bytes():
+            print(f"FAIL: the iPhone's {name} differs from js/{name}")
+            return 1
     source = (APP / "Store" / "AppStore.swift").read_text()
     core = source.split("// sync-core:begin\n", 1)[1].split("// sync-core:end", 1)[0]
     with tempfile.TemporaryDirectory() as tmp:
@@ -181,7 +211,8 @@ def main() -> int:
         program.write_text("import Foundation\n" + core + DRIVER)
         binary = pathlib.Path(tmp) / "check"
         subprocess.run(["swiftc", "-swift-version", "5", str(program), "-o", str(binary)], check=True)
-        return subprocess.run([str(binary)]).returncode
+        return subprocess.run([str(binary), str(ROOT / "tools" / "lesson-cases.json"),
+                               str(ROOT / "js" / "lesson-words.json")]).returncode
 
 
 if __name__ == "__main__":

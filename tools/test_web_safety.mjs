@@ -203,7 +203,7 @@ test('Stream leaves out what the account hides', async () => {
     post('word', { record: { text: 'a SPOILER for the finale' } }),
     post('labelled', { labels: [{ val: 'spam' }] }),
   ].map((p) => ({ post: p }));
-  const page = load(['_DISCOVER_ADULT_LABELS', '_discoverShouldHide', 'loadMore'], {
+  const page = load(['_DISCOVER_ADULT_LABELS', '_discoverShouldHide', '_postWords', 'loadMore'], {
     loadingMore: false, slides: [], curIdx: 0, feedCursor: null,
     loadRun: 0, resetTimer() {}, resetCtrlTimer() {},
     stLoading: { hidden: true }, stSlide: { innerHTML: '' }, stSource: 'following',
@@ -211,10 +211,103 @@ test('Stream leaves out what the account hides', async () => {
     API: { getTimeline: async () => ({ feed, cursor: 'next' }) },
     buildSlides: (p, postIdx) => [{ type: 'text', post: p, postIdx }],
     renderSlide() {},
-    discoverContextReady: true,
     buildDiscoverContext: async () => {},
     moderationPrefs: { adultEnabled: false, hiddenLabels: new Set(['spam']), mutedWords: ['spoiler'] },
   });
   await page.loadMore();
   assert.deepEqual(page.slides.map((s) => s.post.uri), ['at://fine']);
+});
+
+/* What blocks and mutes teach the feeds */
+const LESSON_NAMES = ['LESSON_MIN_ACCOUNTS', 'LESSON_MAX_TERMS', '_lessonTokens', '_handleName', '_selfDescription',
+  '_learnFromBlocks', '_discoverHashtags', '_postWords', '_quotesHidden', '_lessonVerdict'];
+const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const lessonCases = json('./lesson-cases.json');
+const lessonWords = json('../js/lesson-words.json');
+
+test('blocked accounts teach the words they share, and nothing about who people are', () => {
+  const { _learnFromBlocks } = load(LESSON_NAMES);
+  for (const c of lessonCases.learn) {
+    const terms = _learnFromBlocks({ blocked: lessonCases.blocked.slice(0, c.blockedCount), follows: c.follows || lessonCases.follows,
+      own: c.own, removed: c.removed, words: lessonWords });
+    assert.deepEqual([...terms], c.expect, c.why);
+  }
+});
+
+test('a learned word leaves out strangers who use it about themselves', () => {
+  const { _lessonVerdict } = load(LESSON_NAMES);
+  for (const c of lessonCases.judge) {
+    const viewer = c.following ? { following: 'at://follow' } : {};
+    const item = {
+      post: { uri: 'at://post', author: { did: 'did:plc:x', handle: c.handle, viewer }, record: { text: c.text },
+        embed: c.alt ? { images: [{ alt: c.alt }] }
+          : c.quotesBlocked ? { record: { author: { did: 'did:plc:y', viewer: { blocking: 'at://block' } } } } : undefined },
+      reason: c.repostedByFollowed ? { by: { viewer: { following: 'at://follow' } } } : undefined,
+    };
+    assert.equal(_lessonVerdict(item, { handle: c.handle, description: c.description }, lessonCases.terms), c.expect, c.why);
+  }
+});
+
+const DISCOVERY = [...LESSON_NAMES, '_DISCOVER_ADULT_LABELS', '_discoverShouldHide', '_discoverScore', '_discoverWhy',
+  'meetStrangers', 'gateDiscovery'];
+const stranger = (name, more = {}) => ({ post: { uri: `at://${name}`, author: { did: `did:plc:${name}`, handle: `${name}.example`, viewer: {} },
+  record: { text: 'Good morning' }, replyCount: 9, likeCount: 9, indexedAt: new Date().toISOString(), ...more } });
+const discovery = (more = {}) => load(DISCOVERY, {
+  buildDiscoverContext: async () => {}, hiddenAuthors: new Set(['did:plc:hidden']), strangers: new Map(),
+  AUTH: { getSession: () => ({ did: 'did:plc:me' }) },
+  moderationPrefs: { adultEnabled: false, hiddenLabels: new Set(), mutedWords: ['spoiler'] },
+  lessons: { on: true, terms: ['philatelist'] },
+  API: { getProfiles: async (dids) => ({ profiles: dids.map((did) => ({ did, handle: 'x.example',
+    description: did === 'did:plc:bio' ? 'Proud philatelist' : '',
+    viewer: did === 'did:plc:known' ? { knownFollowers: { count: 2, followers: [{ displayName: 'Ana' }] } } : {} })) }) },
+  ...more });
+
+test('discovery reads bios, muted words in pictures, and who the person knows', async () => {
+  const page = discovery();
+  const feed = [stranger('fine'), stranger('bio'), stranger('hidden'), stranger('known'), stranger('me', { record: { text: '#philatelist' } }),
+    stranger('alt', { embed: { images: [{ alt: 'a SPOILER on a poster' }] } }),
+    stranger('mention', { record: { text: 'My uncle, the philatelist' } })];
+  const { items, leftOut } = await page.gateDiscovery(feed);
+  assert.deepEqual(items.map((i) => i.post.uri), ['at://fine', 'at://known', 'at://me', 'at://mention']);
+  assert.equal(leftOut, 1);
+  const [fine, known, , mention] = items;
+  const score = (item) => page._discoverScore(item, true, new Set());
+  assert.ok(score(mention) < score(fine) / 3, 'a post that mentions a learned word is not lowered');
+  assert.ok(score(known) > score(fine) * 1.2, 'who the person knows does not count');
+  assert.equal(page._discoverWhy(known, new Set()), 'Followed by Ana +1 you know');
+});
+
+test('discovery still loads when bios cannot be read, and the lessons can be turned off', async () => {
+  const noBios = discovery({ API: { getProfiles: async () => { throw new Error('offline'); } } });
+  assert.equal((await noBios.gateDiscovery([stranger('bio'), stranger('fine')])).items.length, 2);
+  const off = discovery({ lessons: { on: false, terms: ['philatelist'] } });
+  assert.equal((await off.gateDiscovery([stranger('bio'), stranger('hidden')])).items.length, 1);
+});
+
+test('a block asks the feed that picked the post for less like it, unless the feed does not listen', async () => {
+  const sent = [];
+  const page = load(['discoveryFeed', 'askForLess'], {
+    feedOrigins: new Map(), feedServices: new Map(),
+    API: {
+      getFeed: async (feed) => ({ feed: [{ ...stranger(feed), feedContext: 'ctx', reqId: 'r1' }].map((i) => {
+        i.post.author.did = 'did:plc:x'; return i; }) }),
+      getFeedGenerator: async (feed) => ({ view: { did: 'did:web:feeds', acceptsInteractions: feed === 'listens' } }),
+      sendInteractions: async (...args) => { sent.push(args); },
+    },
+  });
+  await page.discoveryFeed('listens', 40);
+  await page.discoveryFeed('deaf', 40);
+  await page.askForLess('did:plc:x');
+  await page.askForLess('did:plc:x');
+  assert.deepEqual(JSON.parse(JSON.stringify(sent)), [['did:web:feeds', 'listens',
+    [{ item: 'at://listens', event: 'app.bsky.feed.defs#requestLess', feedContext: 'ctx', reqId: 'r1' }]]]);
+});
+
+test('every feed that can hold strangers goes through the gate', () => {
+  const direct = [...app.matchAll(/API\.getFeed\(/g)].length;
+  assert.equal(direct, 1, 'a feed reads a feed service without discoveryFeed');
+  for (const name of ['loadFeed', 'loadGalleryBatch', 'loadReaderBatch', 'fetchMore', 'loadMore']) {
+    const body = app.match(new RegExp(`^( +)async function ${name}\\([^\\n]*\\{\\n[\\s\\S]*?\\n\\1\\}$`, 'm'))[0];
+    assert.match(body, /gateDiscovery\(/, `${name} shows strangers without the gate`);
+  }
 });

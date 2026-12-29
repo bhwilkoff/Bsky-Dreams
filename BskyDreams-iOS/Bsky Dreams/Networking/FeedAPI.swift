@@ -13,6 +13,17 @@ struct FeedItem: Codable, Identifiable {
     let post: PostView
     let reply: FeedReplyContext?
     let reason: RepostReason?
+    /// What the feed service wants back with "show me less like this".
+    var feedContext: String? = nil
+    var reqId: String? = nil
+
+    // Worked out on this iPhone by `AppStore.gateDiscovery`, never sent or received.
+    /// The post mentions a word learned from blocks, so it comes later in the feed.
+    var lowered = false
+    /// Who you know among the author's followers; feeds leave this out of the author.
+    var knownBy: KnownFollowers? = nil
+
+    enum CodingKeys: String, CodingKey { case post, reply, reason, feedContext, reqId }
 
     struct RepostReason: Codable {
         let by: ActorProfile?
@@ -26,6 +37,14 @@ struct FeedItem: Codable, Identifiable {
         let name = (by.displayName?.isEmpty == false) ? by.displayName! : "@\(by.handle)"
         return "Reposted by \(name)"
     }
+}
+
+/// A post a feed service picked, kept in case the person blocks or mutes its author.
+struct FeedOrigin {
+    let feed: String
+    let uri: String
+    let feedContext: String?
+    let reqId: String?
 }
 
 struct PostSearchResponse: Codable {
@@ -48,6 +67,29 @@ extension ATProtocolClient {
         var params: [String: String] = ["feed": uri, "limit": "\(limit)"]
         if let cursor { params["cursor"] = cursor }
         return try await get("app.bsky.feed.getFeed", params: params)
+    }
+
+    /// The service that takes "show me less like this" for a feed; nil when it takes none.
+    func feedbackService(for feed: String) async throws -> String? {
+        struct Response: Codable {
+            let view: View
+            struct View: Codable { let did: String; let acceptsInteractions: Bool? }
+        }
+        let response: Response = try await get("app.bsky.feed.getFeedGenerator", params: ["feed": feed])
+        return response.view.acceptsInteractions == true ? response.view.did : nil
+    }
+
+    /// Ask a feed's service for fewer posts like these.
+    func requestLess(like posts: [FeedOrigin], from feed: String, service: String) async throws {
+        let interactions = posts.map { post in
+            var one = ["item": post.uri, "event": "app.bsky.feed.defs#requestLess"]
+            one["feedContext"] = post.feedContext
+            one["reqId"] = post.reqId
+            return one
+        }
+        try await postDictVoid("app.bsky.feed.sendInteractions",
+                               body: ["feed": feed, "interactions": interactions],
+                               headers: ["atproto-proxy": "\(service)#bsky_fg"])
     }
 
     func getAuthorFeed(actor: String, limit: Int = 50, cursor: String? = nil, filter: String = "posts_no_replies") async throws -> FeedResponse {

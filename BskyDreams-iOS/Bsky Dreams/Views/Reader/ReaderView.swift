@@ -290,10 +290,10 @@ struct ReaderView: View {
             async let homeResult = ATProtocolClient.shared.getTimeline(
                 limit: 50, cursor: loadMore ? timelineCursor : nil
             )
-            async let discoverResult = try? ATProtocolClient.shared.getFeed(
+            async let discoverResult = try? store.discoveryFeed(
                 uri: discoverURI, limit: 30, cursor: loadMore ? discoverCursor : nil
             )
-            async let newsResult = try? ATProtocolClient.shared.getFeed(
+            async let newsResult = try? store.discoveryFeed(
                 uri: newsFeedURI, limit: 30, cursor: loadMore ? newsCursor : nil
             )
 
@@ -305,7 +305,9 @@ struct ReaderView: View {
             if let discover { discoverCursor = discover.cursor }
             if let news { newsCursor = news.cursor }
 
-            let allItems = home.feed + (discover?.feed ?? []) + (news?.feed ?? [])
+            let allItems = await store.gateDiscovery(
+                (home.feed + (discover?.feed ?? []) + (news?.feed ?? [])).filter { $0.post.embed?.external != nil },
+                did: auth.session?.did).items
             let filtered = allItems.compactMap { item -> PostView? in
                 guard !item.post.isAdultContent else { return nil }
                 guard let ext = item.post.embed?.external else { return nil }

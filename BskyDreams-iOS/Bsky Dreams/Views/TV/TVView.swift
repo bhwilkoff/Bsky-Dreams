@@ -564,15 +564,15 @@ struct TVView: View {
             if query.isEmpty {
                 // Fetch home timeline, discover, AND the official trending video feed in parallel
                 async let homeResult = ATProtocolClient.shared.getTimeline(limit: 50)
-                async let discoverResult = try? ATProtocolClient.shared.getFeed(uri: discoverURI, limit: 50)
-                async let videoResult = try? ATProtocolClient.shared.getFeed(uri: videoFeedURI, limit: 50)
+                async let discoverResult = try? store.discoveryFeed(uri: discoverURI, limit: 50)
+                async let videoResult = try? store.discoveryFeed(uri: videoFeedURI, limit: 50)
 
                 let home = try await homeResult
                 let discover = await discoverResult
                 let videoFeed = await videoResult
                 timelineCursor = home.cursor
                 if let discover { discoverCursor = discover.cursor }
-                allPosts = (home.feed + (discover?.feed ?? []) + (videoFeed?.feed ?? [])).map { $0.post }
+                allPosts = await gated(home.feed + (discover?.feed ?? []) + (videoFeed?.feed ?? []))
             } else {
                 let tagResp = try? await ATProtocolClient.shared.searchPosts(q: "#\(query)", sort: "top", limit: 50)
                 do {
@@ -583,6 +583,8 @@ struct TVView: View {
                     guard let tagResp else { throw error }
                     allPosts = tagResp.posts
                 }
+                if !store.discoverContextReady, let did = auth.session?.did { await store.buildDiscoverContext(did: did) }
+                allPosts = allPosts.filter { !DiscoverEngine.shouldHide($0, prefs: store.moderationPrefs) }
             }
 
             let filtered = applyFilters(allPosts)
@@ -611,13 +613,19 @@ struct TVView: View {
         isLoading = true
         defer { isLoading = false }
         let home = try? await ATProtocolClient.shared.getTimeline(limit: 50, cursor: timelineCursor)
-        let discover = try? await ATProtocolClient.shared.getFeed(uri: discoverURI, limit: 50, cursor: discoverCursor)
-        let videoFeed = try? await ATProtocolClient.shared.getFeed(uri: videoFeedURI, limit: 50)
+        let discover = try? await store.discoveryFeed(uri: discoverURI, limit: 50, cursor: discoverCursor)
+        let videoFeed = try? await store.discoveryFeed(uri: videoFeedURI, limit: 50)
         if let home { timelineCursor = home.cursor }
         if let discover { discoverCursor = discover.cursor }
-        let newPosts = ((home?.feed ?? []) + (discover?.feed ?? []) + (videoFeed?.feed ?? [])).map { $0.post }
+        let newPosts = await gated((home?.feed ?? []) + (discover?.feed ?? []) + (videoFeed?.feed ?? []))
         let existing = Set(videos.map { $0.uri })
         videos.append(contentsOf: applyFilters(newPosts).filter { !existing.contains($0.uri) })
+    }
+
+    /// The videos in a page of feeds that pass the gate every discovery feed shares.
+    private func gated(_ items: [FeedItem]) async -> [PostView] {
+        await store.gateDiscovery(items.filter { videoURLString(for: $0.post) != nil },
+                                  did: auth.session?.did).items.map(\.post)
     }
 
     private func applyFilters(_ posts: [PostView]) -> [PostView] {

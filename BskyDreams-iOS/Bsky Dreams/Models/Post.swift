@@ -173,6 +173,12 @@ struct NotFoundPost: Codable {
 struct BlockedPost: Codable {
     let uri: String
     let blocked: Bool
+    var author: Author? = nil
+
+    struct Author: Codable {
+        let did: String
+        let viewer: ActorViewer?
+    }
 }
 
 // MARK: - Post Viewer State
@@ -276,6 +282,39 @@ enum Embed: Codable {
             if case .post(let p) = e.record.record { return p }
         }
         return nil
+    }
+
+    /// The author's standing with you when this quotes a post, even one Bluesky withholds
+    /// because you blocked them.
+    var quotedAuthorViewer: ActorViewer? {
+        let record: RecordEmbedView
+        switch self {
+        case .record(let e): record = e
+        case .recordWithMedia(let e): record = e.record
+        default: return nil
+        }
+        switch record.record {
+        case .post(let post): return post.author.viewer
+        case .blocked(let post): return post.author?.viewer
+        case .notFound: return nil
+        }
+    }
+
+    /// Words that travel with a post outside its text: alt text and link cards.
+    var captions: [String] {
+        switch self {
+        case .images(let e): return e.images.map(\.alt)
+        case .video(let e): return [e.alt ?? ""]
+        case .external(let e): return [e.external.title, e.external.description]
+        case .recordWithMedia(let e):
+            switch e.media {
+            case .images(let m): return m.images.map(\.alt)
+            case .video(let m): return [m.alt ?? ""]
+            case .external(let m): return [m.external.title, m.external.description]
+            case .unknown: return []
+            }
+        case .record, .unknown: return []
+        }
     }
 
     var video: VideoCard? {

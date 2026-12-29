@@ -1,6 +1,14 @@
 # Project Scratchpad — Bsky Dreams
 
-## Current Date: 2026-12-24
+## Current Date: 2026-12-29
+
+**Blocks teach the feeds (2026-12-29, web and iOS, rides 1.53):** the owner kept
+meeting posts from one community in Conversations however many accounts were blocked.
+Blocks and mutes now teach words that leave similar strangers out, every discovery
+feed shares one gate, and a block asks the feed for less. DECISIONS.md has the rule.
+**Not seen live:** "show less" against Bluesky's service, and the iOS screens on a
+phone. **Owner's choice:** a "Show less like this" item in the post menu, and whether
+Conversations should favor small, chatty threads less.
 
 **Design audit, web (2026-12-24):** menus open in the top layer; drafts are kept
 and discarding asks; mute and block hide posts with Undo (block asks first);
@@ -42,6 +50,8 @@ the same `times` beside `uris` from version 1.52 (#147).
 | Search (posts + actors, advanced filters) | ✅ | ✅ | |
 | Search: saved channels | ✅ | ✅ | Synced through `app.bsky-dreams.prefs` |
 | Feed content filters (categories + keywords) | ✅ | ✅ | Web: Filters panel on Home; iOS: Settings, "Hide From Home"; synced |
+| Feeds learn from blocks and mutes (words, per account, removable) | ✅ | ✅ | Web: Filters panel; iOS: Settings, "Learned From Your Blocks"; never synced or published |
+| Muted words, label settings and blocks applied to every feed | ✅ | ✅ | One gate: `gateDiscovery`; search stays unfiltered on purpose |
 | Preferences sync between devices | ✅ | ✅ | Saved channels, search's hide-adult choice, feed filters; iOS: off until turned on in Settings (public record) |
 | Reader: read articles remembered, mark read / mark all read | ✅ | ✅ | Kept on the device (web: browser) per account |
 | Search: channel rename/delete | ✅ | ✅ | |
