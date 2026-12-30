@@ -1,7 +1,7 @@
 {
   "name": "Bsky Dreams",
   "short_name": "Bsky Dreams",
-  "description": "A better window into BlueSky",
+  "description": "A better window into Bluesky",
   "start_url": "./index.html?view=feed",
   "display": "standalone",
   "background_color": "#0047FF",
