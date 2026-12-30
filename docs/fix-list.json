@@ -1,0 +1,258 @@
+[
+ {
+  "screen": "view analytics",
+  "device": "web, 1440 wide",
+  "what": "The second bar has no date or post name under it, so a person cannot tell which post it stands for (\"Engagement per post\" chart, second bar on the right)",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 375 wide",
+  "what": "The second bar has no date or post name under it, so a person cannot tell which post it stands for (\"Engagement per post\" chart, second bar on the right)",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 2): the chart's legend, axis numbers, and date are about 8 to 9 px and barely readable, under very large bars.",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 2): the second bar in \"Engagement per post\" has no date, so you can't tell when that post was.",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 1): the post frequency grid and its day letters are tiny, filling about 200 px of a 1,180 px pane.",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 375 wide",
+  "what": "Finding (level 2): the second bar has no date.",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 375 wide",
+  "what": "Finding (level 2): the empty squares in \"Post frequency\" are so faint on white that the grid nearly vanishes.",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): \"My profile\" (about 39 px tall), the handle field, and Analyze (about 41 px) are under the 44 px touch target.",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): a large empty gap separates the \"Analytics\" heading from \"My profile\".",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view analytics",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): \"My profile\" is sentence case, while \"ANALYZE\" beside it is all capitals.",
+  "look": "5bf472d5b105984f",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view dms",
+  "device": "web, 375 wide",
+  "what": "Finding (level 2): the \"New\" button is about 32 px tall. The skill's touch-first.md says \"A tap target is at least 44 points\".",
+  "look": "f6f4c09a4c24bb35",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view dms",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 1): the list runs the full width, leaving each time far from its message, while Notifications, Gallery, and Reader use a centered column.",
+  "look": "f6f4c09a4c24bb35",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view dms",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 1): in the sidebar, the \"Sign out\" icon and label sit about 4 px left of \"Settings\", and the two are styled differently.",
+  "look": "f6f4c09a4c24bb35",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view gallery",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): a pale green dot floats below \"Try again\" and reads as a stray mark.",
+  "look": "d518371460501679",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view gallery",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 1): the same stray green dot floats below and right of \"Try again\".",
+  "look": "d518371460501679",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view notifications",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): \"Refresh\" is a large, heavy box, taller than the heading and the loudest thing on the line, and about 42 px tall.",
+  "look": "f06486a5109fd0ea",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view notifications",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): in one-line rows, the name and action sit above the center of the icon and avatar.",
+  "look": "f06486a5109fd0ea",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view notifications",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 2): the unread \"1\" badge is a blue box on the blue selected row, covers the bell icon, and is hard to read.",
+  "look": "f06486a5109fd0ea",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view reader",
+  "device": "web, 375 wide",
+  "what": "Finding (level 2): Direct, Readable, Archive (about 26 px tall) and \"Mark all read\" (about 28 px) are well under the 44 px target.",
+  "look": "981b59c1d0633443",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view reader",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): \"Mark all read\" wraps to its own row, apart from the segmented control.",
+  "look": "981b59c1d0633443",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view reader",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): \"Mark all read\" is offered when there are no articles to mark.",
+  "look": "981b59c1d0633443",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view reader",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): the empty message wraps with \"now.\" alone on the second line.",
+  "look": "981b59c1d0633443",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view reader",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): a stray green dot floats below \"Try again\".",
+  "look": "981b59c1d0633443",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view reader",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 1): a stray green dot floats below and right of \"Try again\".",
+  "look": "981b59c1d0633443",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view timeline",
+  "device": "web, 375 wide",
+  "what": "The card sits on the time line and hides the top half of its own event dot, along with part of the line and its ticks (The bottom edge of the \"Tomato seedlings\" post card, on the time line between 8AM and 10AM)",
+  "look": "2fff96ca192ae028",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view timeline",
+  "device": "web, 375 wide",
+  "what": "Finding (level 2): the post card sits on the time line, hiding half of its own event dot and part of the line and ticks. The diff changes only the scroll position, not where cards are placed.",
+  "look": "2fff96ca192ae028",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view timeline",
+  "device": "web, 375 wide",
+  "what": "Finding (level 2): minus, plus, Go, and the bookmark button are about 31 to 32 px tall, under the 44 px target.",
+  "look": "2fff96ca192ae028",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view timeline",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): the two date fields look the same and have no \"From\" or \"To\".",
+  "look": "2fff96ca192ae028",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view timeline",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): the control styles clash (gray rounded minus and plus, a black square \"1d\", a gray bookmark), with uneven heights and shadows.",
+  "look": "2fff96ca192ae028",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view tv",
+  "device": "web, 375 wide",
+  "what": "Finding (level 2): the topic buttons are about 32 px tall with about 4 px between rows, and the \"Hide adult content\" box is about 13 px. The skill asks for 44 px targets at least 8 px apart.",
+  "look": "035df44f64a43af1",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view tv",
+  "device": "web, 375 wide",
+  "what": "Finding (level 1): the topic buttons wrap into ragged rows, with \"Science\" alone on the last one.",
+  "look": "035df44f64a43af1",
+  "seen": "2026-12-30",
+  "pr": 167
+ },
+ {
+  "screen": "view tv",
+  "device": "web, 1440 wide",
+  "what": "Finding (level 1): the sidebar's \"TV\" icon is a phone outline, which does not say television.",
+  "look": "035df44f64a43af1",
+  "seen": "2026-12-30",
+  "pr": 167
+ }
+]
