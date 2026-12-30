@@ -57,6 +57,7 @@ h1, h2, h3, h4,
   --color-accent-light:   #E6EDFF;  /* blue tint               */
   --color-accent-text:    var(--color-accent);  /* accent as ink; lightened in dark mode */
   --color-on-accent:      #FFFFFF;  /* ink on an accent fill; set with the accent */
+  --color-repost:         #17bf63;  /* a post you reposted   */
   --color-blue:           #0047FF;  /* electric blue           */
   --color-link:           var(--color-blue);  /* text links; lightened in dark mode */
   --color-lime:           #B8E04A;  /* lime                    */
@@ -4535,7 +4536,7 @@ a.post-timestamp:hover {
   text-align: center;
   padding: var(--space-sm) var(--space-md);
   font-size: 0.8125rem;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .feed-seen-hint-btn {
@@ -7870,7 +7871,7 @@ html[data-theme="dark"] .skeleton::after { background: linear-gradient(90deg, tr
   padding: 5px 12px;
   background: var(--color-surface-alt);
   border: 2px solid var(--nb-black);
-  font-family: var(--font-ui);
+  font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
