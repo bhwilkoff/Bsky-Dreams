@@ -31,7 +31,7 @@
   <!-- ============================================================
        AUTH SCREEN — shown when no session is stored
   ============================================================ -->
-  <div id="auth-screen" class="screen" aria-label="Sign in to BlueSky">
+  <div id="auth-screen" class="screen" aria-label="Sign in to Bluesky">
     <div class="auth-card">
       <div class="auth-header">
         <div class="auth-logo" aria-hidden="true">
@@ -43,7 +43,7 @@
 
       <form id="auth-form" novalidate>
         <div class="field-group">
-          <label for="auth-handle" class="field-label">BlueSky handle</label>
+          <label for="auth-handle" class="field-label">Bluesky handle</label>
           <input
             type="text"
             id="auth-handle"
@@ -304,7 +304,7 @@
     <!-- ---- SEARCH VIEW ---- -->
     <section id="view-search" class="view" hidden aria-labelledby="search-heading">
       <div class="view-inner">
-        <h2 id="search-heading" class="sr-only">Search BlueSky</h2>
+        <h2 id="search-heading" class="sr-only">Search Bluesky</h2>
         <form id="search-form" class="search-bar" role="search">
           <label for="search-input" class="sr-only">Search posts, users, or topics</label>
           <input
@@ -392,7 +392,7 @@
 
         <div id="search-results" class="feed" aria-label="Search results">
           <div class="feed-empty">
-            <p>Search for posts, people, or topics on BlueSky.</p>
+            <p>Search for posts, people, or topics on Bluesky.</p>
           </div>
         </div>
         <div id="search-load-sentinel" class="gallery-load-sentinel" aria-hidden="true"></div>
@@ -529,7 +529,7 @@
       <!-- Setup screen -->
       <div id="tv-setup" class="tv-setup">
         <h2 id="tv-heading" class="tv-heading">Bsky Dreams TV</h2>
-        <p class="tv-desc">Continuous video from BlueSky, playing with sound.</p>
+        <p class="tv-desc">Continuous video from Bluesky, playing with sound.</p>
 
         <button type="button" class="btn btn-primary tv-start-main-btn" id="tv-start-main-btn">
           <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
@@ -794,7 +794,7 @@
     <!-- ---- NOTIFICATIONS VIEW ---- -->
     <section id="view-notifications" class="view" hidden aria-labelledby="notif-heading">
       <div class="view-inner">
-        <div class="feed-header">
+        <div class="feed-header view-header-row">
           <h2 id="notif-heading" class="view-heading">Notifications</h2>
           <button class="btn btn-ghost feed-refresh-btn" id="notif-refresh-btn" aria-label="Refresh notifications">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -842,7 +842,7 @@
         </div>
         <!-- M59: shown when all available image posts have been loaded -->
         <div id="gallery-end" class="gallery-end-msg" hidden>
-          <p>You've seen all new images — pull down to refresh for more.</p>
+          <p>You've seen all the new images.</p>
         </div>
       </div>
     </section>
@@ -859,7 +859,7 @@
           <button class="btn btn-ghost analytics-own-btn" id="analytics-own-btn">My profile</button>
           <form class="analytics-actor-form" id="analytics-actor-form" role="search">
             <input type="search" id="analytics-actor-input" class="analytics-actor-input"
-                   placeholder="Any handle or DID…" autocomplete="off" autocapitalize="none" spellcheck="false">
+                   placeholder="Any handle" autocomplete="off" autocapitalize="none" spellcheck="false">
             <button type="submit" class="btn btn-primary">Analyze</button>
           </form>
         </div>
@@ -1019,7 +1019,7 @@
           <p>No articles found in your feeds right now.</p>
         </div>
         <div id="reader-end" class="reader-end-msg" hidden>
-          <p>You've read everything — pull down to refresh for more.</p>
+          <p>You've read everything.</p>
         </div>
       </div>
     </section>
