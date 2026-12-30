@@ -1,0 +1,121 @@
+{
+ "version": 1,
+ "app": {
+  "web": {
+   "stub": "tools/shots_web.js",
+   "views": "/?view={view}"
+  }
+ },
+ "fixture": {
+  "version": 1,
+  "now": "2026-06-15T19:00:00-06:00"
+ },
+ "never_says": [
+  "Something went wrong",
+  "Couldn't load",
+  "couldn’t load",
+  "NO SUCH SCREEN"
+ ],
+ "routes": {
+  "view feed": {
+   "web": {},
+   "expect": "Following.*Conversations.*seed is alive|Following.*Conversations.*waxwings"
+  },
+  "view search": {
+   "web": {
+    "open": "/?view=search&q=waxwings"
+   },
+   "expect": "Search BlueSky.*waxwings|waxwings.*Search BlueSky"
+  },
+  "view compose": {
+   "web": {},
+   "expect": "NEW POST.*What.s on"
+  },
+  "view profile": {
+   "web": {
+    "open": "/?view=profile&actor=anawhitfield.example"
+   },
+   "expect": "Asks better questions"
+  },
+  "view thread": {
+   "web": {
+    "open": "/?view=post&uri=at%3A%2F%2Fdid%3Aplc%3Ashotssamrivera%2Fapp.bsky.feed.post%2Fp2"
+   },
+   "expect": "That field notes can be short"
+  },
+  "view tv": {
+   "web": {},
+   "expect": "BSKY DREAMS TV Continuous video"
+  },
+  "view stream": {
+   "web": {},
+   "expect": "One post at a time"
+  },
+  "view notifications": {
+   "web": {},
+   "expect": "NOTIFICATIONS Refresh"
+  },
+  "view gallery": {
+   "web": {},
+   "expect": "GALLERY (No images found|.*ALT)"
+  },
+  "view analytics": {
+   "web": {},
+   "expect": "ANALYTICS.*ANALYZE"
+  },
+  "view timeline": {
+   "web": {},
+   "expect": "TIMELINE.*GO"
+  },
+  "view reader": {
+   "web": {},
+   "expect": "DIRECT READABLE ARCHIVE"
+  },
+  "view dms": {
+   "web": {},
+   "expect": "MESSAGES NEW Ana Whitfield"
+  },
+  "view constellation": {
+   "web": {},
+   "expect": "CONSTELLATION MAP [0-9]+ PEOPLE"
+  },
+  "page privacy": {
+   "web": {},
+   "expect": "There is no Bsky Dreams server"
+  },
+  "page support": {
+   "web": {},
+   "expect": "BSKY DREAMS SUPPORT Help"
+  }
+ },
+ "cannot": {},
+ "owed": [
+  "AddPeopleView",
+  "AltTextSheet",
+  "AnalyticsView",
+  "ArticleReaderSheet",
+  "ChatView",
+  "ComposeView",
+  "ConstellationView",
+  "DetailView",
+  "GifPickerView",
+  "GroupSheetView",
+  "ImageGridView",
+  "LightboxView",
+  "LoginView",
+  "NBUndoBanner",
+  "NewConversationView",
+  "ProfileView",
+  "ReportSheet",
+  "RequestsInboxView",
+  "SearchView",
+  "SelectedNodePanel",
+  "ShareOptionsView",
+  "ShareSheet",
+  "ShareViewController",
+  "StreamView",
+  "TabColumns",
+  "ThreadView",
+  "dialog confirmDialog in app.js"
+ ]
+}
