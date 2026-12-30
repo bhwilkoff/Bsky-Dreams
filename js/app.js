@@ -2182,7 +2182,7 @@
       else renderState(galleryEmpty, { kind: 'empty', title: 'No images found.', action: loadGallery });
       // M59: show end-of-feed message when all posts have been loaded
       if (galleryAllDone) {
-        if (galleryEndMsg) galleryEndMsg.hidden = false;
+        if (galleryEndMsg) galleryEndMsg.hidden = !galleryFeed.children.length;
         if (galleryScrollObserver) galleryScrollObserver.disconnect();
       }
     } catch (err) {
@@ -2679,7 +2679,7 @@
       if (readerFeed.children.length) readerEmptyEl.hidden = true;
       else renderState(readerEmptyEl, { kind: 'empty', title: 'No articles found in your feeds right now.', action: loadReader });
       if (readerAllDone) {
-        if (readerEndEl) readerEndEl.hidden = false;
+        if (readerEndEl) readerEndEl.hidden = !readerFeed.children.length;
         if (readerScrollObserver) readerScrollObserver.disconnect();
       }
     } catch (err) {
@@ -9774,8 +9774,8 @@
         analyticsPosts = feedData.feed?.filter((item) => !item.reason || item.reason.$type !== 'app.bsky.feed.defs#reasonRepost').map((item) => item.post).filter(Boolean) || [];
 
         // Populate profile strip
-        $('analytics-profile-avatar').src = profileData.avatar || '';
-        $('analytics-profile-avatar').alt = profileData.displayName || profileData.handle || '';
+        setAvatarSrc($('analytics-profile-avatar'), profileData.avatar);
+        $('analytics-profile-avatar').alt = '';
         $('analytics-profile-name').textContent   = profileData.displayName || profileData.handle || '';
         $('analytics-profile-handle').textContent = `@${profileData.handle || ''}`;
         $('analytics-followers').textContent   = formatCount(profileData.followersCount || 0);
@@ -10095,7 +10095,7 @@
     const axisLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     axisLine.setAttribute('x1', 0); axisLine.setAttribute('y1', AXIS_Y);
     axisLine.setAttribute('x2', containerW); axisLine.setAttribute('y2', AXIS_Y);
-    axisLine.setAttribute('stroke', '#0A0A0A'); axisLine.setAttribute('stroke-width', '2');
+    axisLine.setAttribute('stroke', 'var(--nb-black)'); axisLine.setAttribute('stroke-width', '2');
     svg.appendChild(axisLine);
 
     // Smart tick interval
@@ -10115,7 +10115,7 @@
       const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       tick.setAttribute('x1', x); tick.setAttribute('y1', AXIS_Y - 6);
       tick.setAttribute('x2', x); tick.setAttribute('y2', AXIS_Y + 6);
-      tick.setAttribute('stroke', '#0A0A0A'); tick.setAttribute('stroke-width', '1');
+      tick.setAttribute('stroke', 'var(--nb-black)'); tick.setAttribute('stroke-width', '1');
       svg.appendChild(tick);
 
       const d    = new Date(t);
@@ -10131,7 +10131,7 @@
       label.setAttribute('x', x); label.setAttribute('y', AXIS_Y + 18);
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('font-size', '10');
-      label.setAttribute('fill', '#555');
+      label.setAttribute('fill', 'var(--color-text-muted)');
       label.setAttribute('font-family', 'Inter, sans-serif');
       label.textContent = lbl;
       svg.appendChild(label);
@@ -10191,7 +10191,7 @@
       const conn = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       conn.setAttribute('x1', cx); conn.setAttribute('y1', AXIS_Y);
       conn.setAttribute('x2', cx); conn.setAttribute('y2', connY);
-      conn.setAttribute('stroke', '#0047FF');
+      conn.setAttribute('stroke', 'var(--color-accent-text)');
       conn.setAttribute('stroke-width', '1.5');
       conn.setAttribute('stroke-dasharray', '3 2');
       svg.appendChild(conn);
@@ -10200,7 +10200,7 @@
       dot.setAttribute('cx', cx); dot.setAttribute('cy', AXIS_Y);
       dot.setAttribute('r', '4');
       dot.setAttribute('fill', '#FF5C35');
-      dot.setAttribute('stroke', '#0A0A0A');
+      dot.setAttribute('stroke', 'var(--nb-black)');
       dot.setAttribute('stroke-width', '1.5');
       svg.appendChild(dot);
 
@@ -10236,8 +10236,13 @@
     // tlWindowStart is at x=0  → one full screen to the left  of the viewport.
     // tlWindowEnd   is at x=3W → one full screen to the right of the viewport.
     // Viewport shows x=[wrapW … 2*wrapW], i.e. the middle third of the time window.
+    // When no whole card falls there, the one nearest the middle is centered instead.
+    const lefts   = [...scrollInner.querySelectorAll('.timeline-post-card')].map(c => parseFloat(c.style.left));
+    const offMid  = left => Math.abs(left + CARD_W / 2 - 1.5 * wrapW);
+    const nearest = lefts.length ? lefts.reduce((a, b) => (offMid(b) < offMid(a) ? b : a)) : null;
+    const whole   = nearest === null || (nearest >= wrapW && nearest + CARD_W <= 2 * wrapW);
     requestAnimationFrame(() => {
-      wrapEl.scrollLeft = wrapW;
+      wrapEl.scrollLeft = whole ? wrapW : nearest + CARD_W / 2 - wrapW / 2;
     });
   }
 

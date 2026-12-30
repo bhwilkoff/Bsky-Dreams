@@ -57,6 +57,7 @@ h1, h2, h3, h4,
   --color-accent-light:   #E6EDFF;  /* blue tint               */
   --color-accent-text:    var(--color-accent);  /* accent as ink; lightened in dark mode */
   --color-on-accent:      #FFFFFF;  /* ink on an accent fill; set with the accent */
+  --color-repost:         #17bf63;  /* a post you reposted   */
   --color-blue:           #0047FF;  /* electric blue           */
   --color-link:           var(--color-blue);  /* text links; lightened in dark mode */
   --color-lime:           #B8E04A;  /* lime                    */
@@ -1718,7 +1719,7 @@ a.post-timestamp:hover {
 
 .reader-mode-btn.active {
   background: var(--nb-black);
-  color: #fff;
+  color: var(--color-bg);
 }
 
 /* Mark all read button */
@@ -3313,7 +3314,7 @@ a.post-timestamp:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--color-blue);
+  color: var(--color-accent-text);
 }
 
 /* ================================================================
@@ -3386,7 +3387,7 @@ a.post-timestamp:hover {
 
 .notif-icon-like    { background: #fce7ef; color: #e0245e; }
 .notif-icon-repost  { background: #e3f9ee; color: #17bf63; }
-.notif-icon-follow  { background: var(--color-accent-light); color: var(--color-accent); }
+.notif-icon-follow  { background: var(--color-accent-light); color: var(--color-accent-text); }
 .notif-icon-reply   { background: var(--color-surface-alt); color: var(--color-text-muted); }
 .notif-icon-mention { background: var(--color-surface-alt); color: var(--color-text-muted); }
 .notif-icon-quote   { background: var(--color-surface-alt); color: var(--color-text-muted); }
@@ -4535,7 +4536,7 @@ a.post-timestamp:hover {
   text-align: center;
   padding: var(--space-sm) var(--space-md);
   font-size: 0.8125rem;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .feed-seen-hint-btn {
@@ -5073,6 +5074,17 @@ a.post-timestamp:hover {
   letter-spacing: -0.01em;
 }
 
+/* A view heading with a button on its line */
+.view-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.view-header-row .view-heading,
+.dms-list-header .view-heading { margin-bottom: 0; }
+
 /* Thread header heading */
 .thread-heading {
   font-family: 'Syne', sans-serif;
@@ -5139,6 +5151,10 @@ a.post-timestamp:hover {
 /* Compose footer border */
 .compose-footer {
   border-top: 2px solid var(--color-border);
+  gap: var(--space-sm);
+}
+@media (max-width: 479px) {
+  .compose-actions .btn-primary { padding-inline: 12px; }
 }
 
 /* PTR indicator: coral color */
@@ -5184,6 +5200,8 @@ a.post-timestamp:hover {
   font-size: 0.875rem;
   background: var(--color-surface);
   color: var(--color-text);
+  border: 2px solid var(--nb-black);
+  border-radius: 0;
 }
 
 .analytics-own-btn {
@@ -6111,7 +6129,7 @@ a.post-timestamp:hover {
 .timeline-card-handle {
   font-size: 0.65rem;
   font-weight: 700;
-  color: var(--color-blue);
+  color: var(--color-accent-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6397,7 +6415,7 @@ a.post-timestamp:hover {
 .inapp-reader-content h3 { font-size: 1.1rem; }
 
 .inapp-reader-content a {
-  color: var(--color-blue);
+  color: var(--color-accent-text);
   text-decoration: underline;
 }
 
@@ -6784,7 +6802,7 @@ a.post-timestamp:hover {
 
 .dms-convo-handle {
   font-size: 0.8125rem;
-  color: var(--color-blue);
+  color: var(--color-accent-text);
   margin-bottom: 2px;
 }
 
@@ -7853,7 +7871,7 @@ html[data-theme="dark"] .skeleton::after { background: linear-gradient(90deg, tr
   padding: 5px 12px;
   background: var(--color-surface-alt);
   border: 2px solid var(--nb-black);
-  font-family: var(--font-ui);
+  font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
@@ -7913,7 +7931,7 @@ html[data-theme="dark"] .theme-toggle-btn {
 }
 .stream-pill + .stream-pill { border-left: 2px solid var(--nb-black); }
 .stream-pill.active { background: var(--color-accent); color: var(--color-on-accent); }
-.stream-pill:hover:not(.active) { background: var(--nb-black); color: #fff; }
+.stream-pill:hover:not(.active) { background: var(--nb-black); color: var(--color-bg); }
 .stream-search-row { display: flex; gap: 8px; margin-top: 8px; }
 .stream-search-row .field-input { flex: 1; }
 .stream-settings-card { border: 2px solid var(--nb-black); background: var(--color-bg); }

@@ -25,7 +25,7 @@
    "web": {
     "open": "/?view=search&q=waxwings"
    },
-   "expect": "Search BlueSky.*waxwings|waxwings.*Search BlueSky"
+   "expect": "Search Bluesky.*waxwings|waxwings.*Search Bluesky"
   },
   "view compose": {
    "web": {},
