@@ -72,8 +72,15 @@ struct Gallery: ViewModifier {
         case "ShareOptionsView":
             ShareOptionsView(post: post(0))
         case "ShareSheet":
+            // Never on a real device: the system's share sheet names that device owner's
+            // contacts, with their photos, and these pictures are public. A device run is
+            // refused here, so only the simulator's picture is ever kept.
+            #if targetEnvironment(simulator)
             ShareSheet(activityItems: [URL(string: "https://bskydreams.com")!])
                 .presentationDetents([.medium, .large])
+            #else
+            Text("Taken on a simulator only").font(.largeTitle).padding()
+            #endif
         case "NewConversationView":
             NewConversationView(myDid: me) { _ in }
         case "RequestsInboxView":
