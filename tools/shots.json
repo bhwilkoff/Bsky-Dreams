@@ -1,5 +1,16 @@
 {
  "version": 1,
+ "platforms": {
+  "ships": {
+   "iPhone": "App Store, live 1.51",
+   "iPad": "The same App Store app",
+   "Duo": "The same App Store app",
+   "web": "bskydreams.com"
+  },
+  "not_shipped": {
+   "Mac": "No macOS target: the project builds for iOS only, and the submit workflow offers no Mac"
+  }
+ },
  "app": {
   "web": {
    "stub": "tools/shots_web.js",
