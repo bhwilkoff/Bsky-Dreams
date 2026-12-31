@@ -113,18 +113,18 @@ final class ATProtocolClient {
         _ = try await perform(req) as EmptyResponse
     }
 
-    /// The one way a picture goes up, so none can be over the limit.
-    func uploadPicture(_ data: Data) async throws -> BlobResponse {
-        guard let picture = await Task.detached(priority: .userInitiated, operation: { PictureFit.forUpload(data) }).value
-        else { throw APIError.pictureTooBig }
-        return try await uploadBlob(data: picture, mimeType: "image/jpeg")
-    }
-
-    private func uploadBlob(data: Data, mimeType: String) async throws -> BlobResponse {
+    /// Every picture goes up through here, so it is sized here and none can be over the limit.
+    func uploadBlob(data: Data, mimeType: String) async throws -> BlobResponse {
+        var body = data
+        if mimeType.hasPrefix("image/") {
+            guard let picture = await Task.detached(priority: .userInitiated, operation: { PictureFit.forUpload(data) }).value
+            else { throw APIError.pictureTooBig }
+            body = picture
+        }
         var req = URLRequest(url: baseURL.appendingPathComponent("com.atproto.repo.uploadBlob"))
         req.httpMethod = "POST"
         req.setValue(mimeType, forHTTPHeaderField: "Content-Type")
-        req.httpBody = data
+        req.httpBody = body
         req = try await authorizedRequest(req)
         return try await perform(req)
     }

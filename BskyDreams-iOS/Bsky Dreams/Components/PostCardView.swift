@@ -741,7 +741,7 @@ struct InlineReplyView: View {
         for item in items {
             if let data = try? await item.loadTransferable(type: Data.self) {
                 let resized = await Task.detached(priority: .userInitiated) {
-                    PictureFit.jpeg(data) ?? data
+                    ComposeImage.resizeImageData(data)
                 }.value
                 images.append(ComposeImage(imageData: resized))
             } else {
@@ -761,7 +761,7 @@ struct InlineReplyView: View {
             var uploadedBlobs: [UploadedBlob] = []
             var altTexts: [String] = []
             for img in images {
-                let resp = try await ATProtocolClient.shared.uploadPicture(img.imageData)
+                let resp = try await ATProtocolClient.shared.uploadBlob(data: img.imageData, mimeType: "image/jpeg")
                 uploadedBlobs.append(resp.blob)
                 altTexts.append(img.altText)
             }
@@ -779,7 +779,7 @@ struct InlineReplyView: View {
             if var embed = effectiveEmbed, let thumbURLStr = embed.thumb,
                let thumbURL = URL(string: thumbURLStr), embed.uploadedThumb == nil {
                 if let (thumbData, _) = try? await URLSession.shared.data(from: thumbURL) {
-                    let thumbResp = try? await ATProtocolClient.shared.uploadPicture(thumbData)
+                    let thumbResp = try? await ATProtocolClient.shared.uploadBlob(data: thumbData, mimeType: "image/jpeg")
                     embed.uploadedThumb = thumbResp?.blob
                 }
                 effectiveEmbed = embed
