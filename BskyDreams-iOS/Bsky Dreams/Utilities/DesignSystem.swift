@@ -505,6 +505,7 @@ struct NBUndoBanner: View {
         .background(Color.nbWhite)
         .nbBorder()
         .nbShadow()
+        .frame(maxWidth: 480)   // one line and two buttons: a wide window put Undo far from what it undoes
         .padding(.horizontal, 12)
         .task {
             AccessibilityNotification.Announcement("\(message). Undo is available.").post()

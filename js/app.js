@@ -9600,6 +9600,7 @@
       const barGroup = chartW / data.length;
       const barW     = Math.max(barGroup * 0.38, 2);
       const gap      = Math.max(barGroup * 0.05, 1);
+      const dateEvery = Math.ceil(48 / barGroup); // "Dec 31" is about 40px wide
 
       // Background
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim() || '#fff';
@@ -9612,7 +9613,7 @@
         const y = padT + chartH - (chartH * i / 4);
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-        ctx.font = '9px Inter, sans-serif';
+        ctx.font = '11px Inter, sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText(formatCount(Math.round(maxVal * i / 4)), padL - 3, y + 3);
       }
@@ -9633,11 +9634,11 @@
         ctx.fillStyle = accent;
         ctx.fillRect(x, padT + chartH - totalH, barW, likeH);
 
-        // X label (every 5th)
-        if (i % 5 === 0 && d.date) {
+        // A date under every bar it fits under, and otherwise under as many as fit.
+        if (i % dateEvery === 0 && d.date) {
           const label = new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
           ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-          ctx.font = '8px Inter, sans-serif';
+          ctx.font = '11px Inter, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(label, x + barW / 2, H - 4);
         }
@@ -9648,7 +9649,7 @@
       ctx.fillStyle = accent;
       ctx.fillRect(legendX, padT, 10, 8);
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#0a0a0a';
-      ctx.font = '9px Inter, sans-serif';
+      ctx.font = '11px Inter, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('Likes', legendX + 13, padT + 8);
       ctx.fillStyle = green;
