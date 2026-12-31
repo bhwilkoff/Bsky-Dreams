@@ -55,7 +55,7 @@ For: read the articles people they follow linked to
 
 ## Analytics
 
-Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Analytics/AnalyticsView.swift
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Analytics/AnalyticsView.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view analytics, AnalyticsView
 From: Analytics
 For: see how posts were received
@@ -68,8 +68,8 @@ For: see how posts were received
 
 ## Write a post
 
-Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Compose/ComposeView.swift, BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
-Views: view compose, ComposeView, AltTextSheet, GifPickerView, NBUndoBanner
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Compose/ComposeView.swift
+Views: view compose, ComposeView, AltTextSheet, GifPickerView
 From: Post
 For: say something to the people who follow them
 
@@ -78,7 +78,6 @@ For: say something to the people who follow them
 | The words, and Post | someone with something to say | put it out there | most visits | |
 | Picture, GIF, video | someone with something to show | add what they are talking about | many visits | |
 | The count | someone writing at length | know how much room is left | some visits | |
-| Undo, after posting | someone who saw a mistake | take the post back | rarely | |
 
 ## Conversation
 
@@ -96,8 +95,8 @@ For: read a post and what people said back
 
 ## Profile
 
-Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Profile/ProfileView.swift
-Views: view profile, ProfileView
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Profile/ProfileView.swift, BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
+Views: view profile, ProfileView, NBUndoBanner
 From: Home > a person's name
 For: find out who somebody is and what they post
 
@@ -106,8 +105,9 @@ For: find out who somebody is and what they post
 | Name, picture, words, and counts | someone who met a new name | decide whether to follow them | most visits | |
 | Their posts | the same | get a feel for what they say | most visits | |
 | Follow | someone who likes what they read | see their posts from now on | many visits | |
-| Analytics, Constellation, and Message | someone who already knows them | see how they are doing, or write to them | some visits | |
+| Timeline and Constellation, and on iPhone Analytics and Stream | someone who already knows them | see their posts and their circle another way | some visits | |
 | More | someone who has had enough of them | mute, block, or report | rarely | |
+| Undo | someone who muted or blocked the wrong person | put it back | rarely | |
 
 ## Pictures in a post
 
