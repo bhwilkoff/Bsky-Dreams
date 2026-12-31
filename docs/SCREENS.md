@@ -18,7 +18,7 @@ For: see who answered, followed, or liked
 
 ## Messages
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/DMs/DMsView.swift
 Views: view dms
 From: Messages
 For: read and answer private messages
@@ -168,3 +168,16 @@ For: let posts play across the screen by themselves
 | Pick a topic | someone with a subject in mind | watch only what is said about it | some visits | |
 | Look | someone putting it on a big screen | make it suit the room | some visits | |
 | Page and content, and Options | someone who watched for a while | slow it down, or hide a part | rarely | |
+
+## Constellation
+
+Files: BskyDreams-iOS/Bsky Dreams/Views/Constellation/ConstellationView.swift
+Views: ConstellationView, SelectedNodePanel
+From: More > Constellation
+For: see who talks with whom around one person
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The map of people and lines | someone curious about a corner of Bluesky | see who is connected | most visits | |
+| One person's panel | someone who spots a new name | open that profile, or start the map from them | many visits | |
+| The search field | someone with a person in mind | center the map on them | some visits | |
