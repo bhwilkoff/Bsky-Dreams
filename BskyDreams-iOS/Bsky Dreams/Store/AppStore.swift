@@ -1504,6 +1504,11 @@ struct ComposeImage: Identifiable {
     var imageData: Data
     var uiImage: UIImage? { UIImage(data: imageData) }
     var altText: String = ""
+
+    /// A picked photo as an upright JPEG under the limit, or as it came when it cannot be read.
+    nonisolated static func resizeImageData(_ data: Data) -> Data {
+        PictureFit.jpeg(data) ?? data
+    }
 }
 
 struct ComposeVideo: Identifiable {

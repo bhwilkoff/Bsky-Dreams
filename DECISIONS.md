@@ -1541,7 +1541,7 @@ person's Bluesky label settings differ, the stricter one wins.
 
 ## [SHARED] A picture is sized in pixels and goes up through one door
 
-**Rule:** no picture reaches `uploadBlob` over 950,000 bytes. On iOS only `uploadPicture` can upload one;
+**Rule:** no picture goes to Bluesky over 950,000 bytes. On iOS `uploadBlob` sizes every image itself;
 on the web a new upload calls `resizeImageFile` first. A link card's picture counts.
 
 **Why:** the owner's post was refused at 2,353,166 bytes (December 31, 2026). `UIGraphicsImageRenderer`
