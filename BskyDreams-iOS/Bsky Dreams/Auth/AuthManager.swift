@@ -57,8 +57,8 @@ final class AuthManager {
 
     func refreshIfNeeded() async {
         #if SHOTS
-        return
-        #endif
+        // The invented session never expires.
+        #else
         guard let s = session else { return }
         guard let exp = jwtExpiry(s.accessJwt) else {
             // Can't parse expiry — try refresh as a safety measure
@@ -70,6 +70,7 @@ final class AuthManager {
         if exp.timeIntervalSinceNow < 3600 {
             await refreshSession()
         }
+        #endif
     }
 
     /// One refresh at a time: refresh tokens ROTATE, so parallel 401s each
@@ -131,7 +132,11 @@ final class AuthManager {
     // MARK: - API
 
     private func createSession(handle: String, password: String) async throws -> BskySession {
-        let url = URL(string: "\(Hosts.xrpc)com.atproto.server.createSession")!
+        #if SHOTS
+        let url = URL(string: "https://shots.invalid/xrpc/com.atproto.server.createSession")!
+        #else
+        let url = URL(string: "https://bsky.social/xrpc/com.atproto.server.createSession")!
+        #endif
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -151,7 +156,11 @@ final class AuthManager {
     }
 
     private func performRefresh(refreshJwt: String) async throws -> BskySession {
-        let url = URL(string: "\(Hosts.xrpc)com.atproto.server.refreshSession")!
+        #if SHOTS
+        let url = URL(string: "https://shots.invalid/xrpc/com.atproto.server.refreshSession")!
+        #else
+        let url = URL(string: "https://bsky.social/xrpc/com.atproto.server.refreshSession")!
+        #endif
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("Bearer \(refreshJwt)", forHTTPHeaderField: "Authorization")

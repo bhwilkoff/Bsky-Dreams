@@ -77,8 +77,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct BskyDreamsApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @State private var authManager: AuthManager
-    @State private var appStore: AppStore
+    #if SHOTS
+    @State private var authManager: AuthManager = { ShotsServer.prepare(); return AuthManager() }()   // before any setting is read
+    #else
+    @State private var authManager = AuthManager()
+    #endif
+    @State private var appStore = AppStore()
     @State private var networkMonitor = NetworkMonitor()
 
     private static let bgTaskID = "com.bskydreams.app.notificationRefresh"
@@ -114,11 +118,6 @@ struct BskyDreamsApp: App {
     }
 
     init() {
-        #if SHOTS
-        ShotsServer.prepare()   // before anything reads a setting
-        #endif
-        _authManager = State(initialValue: AuthManager())
-        _appStore = State(initialValue: AppStore())
         // Screen titles are display type (§13.11): Syne, like the mastheads.
         if let syne = UIFont(name: "Syne-Bold", size: 18) {
             UINavigationBar.appearance().titleTextAttributes = [.font: syne]
@@ -200,7 +199,11 @@ struct BskyDreamsApp: App {
 
         // ── 1. Social notifications ──────────────────────────────────────────────
 
-        let notifURL = URL(string: "\(Hosts.xrpc)app.bsky.notification.listNotifications?limit=20")!
+        #if SHOTS
+        let notifURL = URL(string: "https://shots.invalid/xrpc/app.bsky.notification.listNotifications")!
+        #else
+        let notifURL = URL(string: "https://bsky.social/xrpc/app.bsky.notification.listNotifications?limit=20")!
+        #endif
         var notifReq = URLRequest(url: notifURL)
         notifReq.setValue("Bearer \(accessJwt)", forHTTPHeaderField: "Authorization")
         notifReq.timeoutInterval = 15
@@ -250,7 +253,11 @@ struct BskyDreamsApp: App {
 
         // ── 2. DM notifications ──────────────────────────────────────────────────
 
-        let dmURL = URL(string: "\(Hosts.chat)chat.bsky.convo.listConvos?limit=20")!
+        #if SHOTS
+        let dmURL = URL(string: "https://shots.invalid/xrpc/chat.bsky.convo.listConvos")!
+        #else
+        let dmURL = URL(string: "https://api.bsky.chat/xrpc/chat.bsky.convo.listConvos?limit=20")!
+        #endif
         var dmReq = URLRequest(url: dmURL)
         dmReq.setValue("Bearer \(accessJwt)", forHTTPHeaderField: "Authorization")
         dmReq.timeoutInterval = 15
