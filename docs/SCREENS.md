@@ -55,8 +55,8 @@ For: read the articles people they follow linked to
 
 ## Analytics
 
-Files: index.html, js/app.js, css/styles.css
-Views: view analytics
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Analytics/AnalyticsView.swift
+Views: view analytics, AnalyticsView
 From: Analytics
 For: see how posts were received
 
@@ -68,8 +68,8 @@ For: see how posts were received
 
 ## Write a post
 
-Files: index.html, js/app.js, css/styles.css
-Views: view compose
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Compose/ComposeView.swift, BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
+Views: view compose, ComposeView, AltTextSheet, GifPickerView, NBUndoBanner
 From: Post
 For: say something to the people who follow them
 
@@ -78,6 +78,61 @@ For: say something to the people who follow them
 | The words, and Post | someone with something to say | put it out there | most visits | |
 | Picture, GIF, video | someone with something to show | add what they are talking about | many visits | |
 | The count | someone writing at length | know how much room is left | some visits | |
+| Undo, after posting | someone who saw a mistake | take the post back | rarely | |
+
+## Conversation
+
+Files: index.html, js/app.js, css/styles.css
+Views: view thread
+From: Home > a post
+For: read a post and what people said back
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The post | someone who tapped it | read it whole | most visits | |
+| The replies, grouped by who answered whom | the same | follow what was said | most visits | |
+| Like, repost, and reply | someone with an answer | join in | many visits | |
+| The line and its minus | someone in a long conversation | fold away a part they have read | some visits | |
+
+## Profile
+
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Profile/ProfileView.swift
+Views: view profile, ProfileView
+From: Home > a person's name
+For: find out who somebody is and what they post
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Name, picture, words, and counts | someone who met a new name | decide whether to follow them | most visits | |
+| Their posts | the same | get a feel for what they say | most visits | |
+| Follow | someone who likes what they read | see their posts from now on | many visits | |
+| Analytics, Constellation, and Message | someone who already knows them | see how they are doing, or write to them | some visits | |
+| More | someone who has had enough of them | mute, block, or report | rarely | |
+
+## Pictures in a post
+
+Files: BskyDreams-iOS/Bsky Dreams/Components/ImageGridView.swift
+Views: LightboxView, ImageGridView, ShareSheet
+From: Home > a picture
+For: see a picture at its full size
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The picture | someone who wants a closer look | zoom in and move around | most visits | |
+| Close | the same | go back to the post | most visits | |
+| Save | someone who likes it | keep a copy | some visits | |
+
+## Sign in
+
+Files: BskyDreams-iOS/Bsky Dreams/Views/Auth/LoginView.swift
+Views: LoginView
+From: the app, signed out
+For: get to their own Bluesky account
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Handle and App Password, and Sign In | someone new to the app, or on a new phone | see their own timeline | most visits | |
+| Create an App Password | someone who has only their main password | make the one this asks for | some visits | |
 
 ## Timeline
 
