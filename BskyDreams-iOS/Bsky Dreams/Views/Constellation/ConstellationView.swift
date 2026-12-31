@@ -852,7 +852,7 @@ struct ConstellationNodeView: View {
             )
             // The name hangs under the circle and takes no room, so the circle itself sits
             // on its point and the lines meet its middle, not the gap above the name.
-            .overlay(alignment: .bottom) {
+            .overlay(alignment: .top) {
                 if showLabel {
                     Text("@\(node.handle.components(separatedBy: ".").first ?? node.handle)")
                         .font(.inter(9))
@@ -861,9 +861,9 @@ struct ConstellationNodeView: View {
                         // Its own ground, so a line passes behind the name and not through it.
                         .padding(.horizontal, 2)
                         .background(Color.nbBackground)
-                        .frame(width: 64)
-                        // Hung by its top edge, so larger text grows away from the circle.
-                        .alignmentGuide(.bottom) { $0[.top] - 2 }
+                        .frame(width: 68) // 64 for the name, and its ground's edges
+                        // Down from the top, so larger text grows away from the circle.
+                        .offset(y: size + 2)
                 }
             }
     }
