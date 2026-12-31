@@ -578,7 +578,7 @@ struct ChannelsView: View {
 struct ChannelsSection: View {
     @Environment(AppStore.self) private var store
     @Environment(\.modelContext) private var modelContext
-    @Query private var savedSearches: [SavedSearch]
+    @Query(sort: \SavedSearch.createdAt) private var savedSearches: [SavedSearch]   // as Search and Timeline list them
     @State private var editingChannel: SavedSearch? = nil
     @State private var channelRenameText = ""
 
