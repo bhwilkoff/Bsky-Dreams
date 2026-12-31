@@ -148,7 +148,10 @@ test('ink on every offered accent is readable', () => {
   }
 });
 
-test('the engagement chart dates its bars, and no word runs off it', () => {
+// MEASURES: whether the engagement chart puts a whole, readable date under its bars.
+// IF RED: 2, a date is missing, cut off, or printed over the next one.
+// SEEN RED: with every fifth bar dated, with the clamp at the edge removed, and with a date under all 25 bars.
+test('the engagement chart dates its bars, and no date is cut or overlaps', () => {
   // A letter in Inter at 11 px is at most 7 px wide, about "Dec 31" at 42.
   const chart = (count, likeCount, width) => {
     const words = [];
@@ -166,7 +169,11 @@ test('the engagement chart dates its bars, and no word runs off it', () => {
       const left = align === 'right' ? x - wide : align === 'center' ? x - wide / 2 : x;
       assert.ok(left >= 0 && left + wide <= width, `"${word}" runs from ${left} to ${left + wide} on a chart ${width} wide`);
     }
-    return words.filter(({ align }) => align === 'center').length;
+    const dates = words.filter(({ align }) => align === 'center');
+    dates.slice(1).forEach(({ word, x }, i) => {
+      assert.ok(x - dates[i].x >= word.length * 7, `date ${i + 2} starts before date ${i + 1} ends`);
+    });
+    return dates.length;
   };
   assert.equal(chart(2, 47, 343), 2);
   assert.ok(chart(25, 47, 343) >= 5);
