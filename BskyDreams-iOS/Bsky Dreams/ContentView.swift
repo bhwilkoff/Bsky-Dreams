@@ -10,7 +10,11 @@ struct RootView: View {
     var body: some View {
         Group {
             if auth.isLoggedIn {
+                #if DEBUG && SHOTS
+                MainAppView().shotsGallery()
+                #else
                 MainAppView()
+                #endif
             } else {
                 LoginView()
             }

@@ -1,13 +1,33 @@
 import Foundation
 
+// MARK: - Servers
+
+/// Every server the app calls, in one place. The capture build (SHOTS, docs/SCREEN-CAPTURE.md
+/// in the template) holds none of their addresses; Shots/ShotsServer.swift answers it.
+enum Hosts {
+    #if SHOTS
+    static let xrpc = "https://shots.invalid/xrpc/"
+    static let chat = "https://shots.invalid/xrpc/"
+    static let video = "https://shots.invalid/xrpc/"
+    static let plc = "https://shots.invalid/plc/"
+    static let klipy = "https://shots.invalid/api/v1/"
+    #else
+    static let xrpc = "https://bsky.social/xrpc/"
+    static let chat = "https://api.bsky.chat/xrpc/"
+    static let video = "https://video.bsky.app/xrpc/"
+    static let plc = "https://plc.directory/"
+    static let klipy = "https://api.klipy.com/api/v1/"
+    #endif
+}
+
 // MARK: - AT Protocol HTTP Client
 
 @MainActor
 final class ATProtocolClient {
     static let shared = ATProtocolClient()
 
-    let baseURL = URL(string: "https://bsky.social/xrpc/")!
-    let chatBaseURL = URL(string: "https://api.bsky.chat/xrpc/")!
+    let baseURL = URL(string: Hosts.xrpc)!
+    let chatBaseURL = URL(string: Hosts.chat)!
 
     private var authManager: AuthManager?
     private(set) var likes = ToggleLedger()
@@ -17,6 +37,9 @@ final class ATProtocolClient {
     private init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
+        #if SHOTS
+        config.protocolClasses = [ShotsURLProtocol.self]
+        #endif
         session = URLSession(configuration: config)
     }
 
@@ -113,7 +136,7 @@ final class ATProtocolClient {
 
     // MARK: - Video Upload (video.bsky.app)
 
-    private let videoBaseURL = URL(string: "https://video.bsky.app/xrpc/")!
+    private let videoBaseURL = URL(string: Hosts.video)!
 
     /// Cached PDS DID for the current session (e.g. "did:web:porcini.us-east.host.bsky.network").
     /// Resolved once from the PLC directory and reused for the session lifetime.
@@ -131,7 +154,7 @@ final class ATProtocolClient {
             }
             let service: [Service]?
         }
-        let url = URL(string: "https://plc.directory/\(userDid)")!
+        let url = URL(string: "\(Hosts.plc)\(userDid)")!
         let (data, response) = try await session.data(from: url)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
             throw APIError.serverError(0, "Could not resolve DID document")

@@ -1,6 +1,6 @@
 name: Screen pictures
 
-# A current picture of every page and view, on the `screens` branch (tools/shots.json,
+# A current picture of every page, view, and iPhone screen, on the `screens` branch (tools/shots.json,
 # docs/SCREEN-CAPTURE.md in the template). A pull request only checks that each screen has a route.
 on:
   push:
@@ -14,6 +14,10 @@ on:
 
 permissions:
   contents: write
+
+# Native pictures come from a GitHub simulator; saying so here keeps `mac-runner` from taking this on the owner's Mac.
+env:
+  NATIVE_PICTURES: simulator
 
 concurrency:
   group: shots-${{ github.ref }}

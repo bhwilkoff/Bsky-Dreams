@@ -77,8 +77,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct BskyDreamsApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @State private var authManager = AuthManager()
-    @State private var appStore = AppStore()
+    @State private var authManager: AuthManager
+    @State private var appStore: AppStore
     @State private var networkMonitor = NetworkMonitor()
 
     private static let bgTaskID = "com.bskydreams.app.notificationRefresh"
@@ -93,6 +93,15 @@ struct BskyDreamsApp: App {
 
     private static func makeModelContainer() -> ModelContainer {
         let schema = Schema([SeenPost.self, SavedSearch.self, CachedPreferences.self])
+        #if SHOTS
+        // Nothing kept between pictures, and a few invented saved channels.
+        let shots = try! ModelContainer(for: schema,
+                                        configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        shots.mainContext.insert(SavedSearch(name: "Waxwings", query: "waxwings"))
+        shots.mainContext.insert(SavedSearch(name: "Classroom talk", query: "#classroom"))
+        shots.mainContext.insert(SavedSearch(name: "Creek levels", query: "creek", channelType: "timeline"))
+        return shots
+        #else
         do {
             return try ModelContainer(for: schema,
                                       configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: false))
@@ -101,9 +110,15 @@ struct BskyDreamsApp: App {
             return try! ModelContainer(for: schema,
                                        configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
         }
+        #endif
     }
 
     init() {
+        #if SHOTS
+        ShotsServer.prepare()   // before anything reads a setting
+        #endif
+        _authManager = State(initialValue: AuthManager())
+        _appStore = State(initialValue: AppStore())
         // Screen titles are display type (§13.11): Syne, like the mastheads.
         if let syne = UIFont(name: "Syne-Bold", size: 18) {
             UINavigationBar.appearance().titleTextAttributes = [.font: syne]
@@ -185,7 +200,7 @@ struct BskyDreamsApp: App {
 
         // ── 1. Social notifications ──────────────────────────────────────────────
 
-        let notifURL = URL(string: "https://bsky.social/xrpc/app.bsky.notification.listNotifications?limit=20")!
+        let notifURL = URL(string: "\(Hosts.xrpc)app.bsky.notification.listNotifications?limit=20")!
         var notifReq = URLRequest(url: notifURL)
         notifReq.setValue("Bearer \(accessJwt)", forHTTPHeaderField: "Authorization")
         notifReq.timeoutInterval = 15
@@ -235,7 +250,7 @@ struct BskyDreamsApp: App {
 
         // ── 2. DM notifications ──────────────────────────────────────────────────
 
-        let dmURL = URL(string: "https://api.bsky.chat/xrpc/chat.bsky.convo.listConvos?limit=20")!
+        let dmURL = URL(string: "\(Hosts.chat)chat.bsky.convo.listConvos?limit=20")!
         var dmReq = URLRequest(url: dmURL)
         dmReq.setValue("Bearer \(accessJwt)", forHTTPHeaderField: "Authorization")
         dmReq.timeoutInterval = 15

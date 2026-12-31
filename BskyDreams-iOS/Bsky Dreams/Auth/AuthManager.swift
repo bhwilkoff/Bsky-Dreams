@@ -14,7 +14,11 @@ final class AuthManager {
     private let credentialsKey = "bsky_saved_creds"
 
     init() {
+        #if SHOTS
+        session = ShotsServer.signedOut ? nil : ShotsServer.session
+        #else
         session = keychain.loadSession(key: sessionKey)
+        #endif
     }
 
     // MARK: - Login
@@ -52,6 +56,9 @@ final class AuthManager {
     // MARK: - Token Refresh
 
     func refreshIfNeeded() async {
+        #if SHOTS
+        return
+        #endif
         guard let s = session else { return }
         guard let exp = jwtExpiry(s.accessJwt) else {
             // Can't parse expiry — try refresh as a safety measure
@@ -124,7 +131,7 @@ final class AuthManager {
     // MARK: - API
 
     private func createSession(handle: String, password: String) async throws -> BskySession {
-        let url = URL(string: "https://bsky.social/xrpc/com.atproto.server.createSession")!
+        let url = URL(string: "\(Hosts.xrpc)com.atproto.server.createSession")!
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -144,7 +151,7 @@ final class AuthManager {
     }
 
     private func performRefresh(refreshJwt: String) async throws -> BskySession {
-        let url = URL(string: "https://bsky.social/xrpc/com.atproto.server.refreshSession")!
+        let url = URL(string: "\(Hosts.xrpc)com.atproto.server.refreshSession")!
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("Bearer \(refreshJwt)", forHTTPHeaderField: "Authorization")

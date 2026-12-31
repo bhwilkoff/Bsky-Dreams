@@ -15,6 +15,9 @@ struct KeychainManager {
     }
 
     func deleteSession(key: String) {
+        #if SHOTS
+        return // the capture build reads and writes no Keychain
+        #endif
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
@@ -24,6 +27,9 @@ struct KeychainManager {
     }
 
     func saveData(_ data: Data, key: String) {
+        #if SHOTS
+        return // the capture build reads and writes no Keychain
+        #endif
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
@@ -36,6 +42,9 @@ struct KeychainManager {
     }
 
     func loadData(key: String) -> Data? {
+        #if SHOTS
+        return nil
+        #endif
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
