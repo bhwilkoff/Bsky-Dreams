@@ -537,9 +537,13 @@ struct NBErrorBanner: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             if let retry {
-                Button("Retry", action: retry)
-                    .font(.syne(12))
-                    .foregroundStyle(Color.nbAccentLegible)
+                Button(action: retry) {
+                    Text("Retry")
+                        .font(.syne(12))
+                        .foregroundStyle(Color.nbAccentLegible)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
                     .accessibilityLabel("Retry")
             }
             if let onDismiss {
@@ -549,6 +553,8 @@ struct NBErrorBanner: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Color.nbTextSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Dismiss")
             }
