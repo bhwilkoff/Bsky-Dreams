@@ -467,7 +467,7 @@ struct ComposeView: View {
             }
             if let data = try? await item.loadTransferable(type: Data.self) {
                 let resized = await Task.detached(priority: .userInitiated) {
-                    ComposeImage.resizeImageData(data)
+                    PictureFit.jpeg(data) ?? data
                 }.value
                 images.append(ComposeImage(imageData: resized))
             } else {
@@ -641,16 +641,8 @@ struct ComposeView: View {
                 var altTexts: [String] = []
                 var uploadedSizes: [CGSize] = []
                 for img in capturedImages {
-                    // Photos from the share sheet or "Open in" arrive at full size.
-                    var data = img.imageData
-                    if data.count > 950_000 {
-                        let original = data
-                        data = await Task.detached(priority: .userInitiated) {
-                            ComposeImage.resizeImageData(original)
-                        }.value
-                    }
-                    if let size = ATProtocolClient.pixelSize(of: data) { uploadedSizes.append(size) }
-                    let resp = try await ATProtocolClient.shared.uploadBlob(data: data, mimeType: "image/jpeg")
+                    if let size = ATProtocolClient.pixelSize(of: img.imageData) { uploadedSizes.append(size) }
+                    let resp = try await ATProtocolClient.shared.uploadPicture(img.imageData)
                     uploadedBlobs.append(resp.blob)
                     altTexts.append(img.altText)
                 }
@@ -666,7 +658,7 @@ struct ComposeView: View {
                 if var embed = effectiveLinkEmbed, let thumbURLStr = embed.thumb,
                    let thumbURL = URL(string: thumbURLStr), embed.uploadedThumb == nil {
                     if let (thumbData, _) = try? await URLSession.shared.data(from: thumbURL) {
-                        let thumbResp = try? await ATProtocolClient.shared.uploadBlob(data: thumbData, mimeType: "image/jpeg")
+                        let thumbResp = try? await ATProtocolClient.shared.uploadPicture(thumbData)
                         embed.uploadedThumb = thumbResp?.blob
                     }
                     effectiveLinkEmbed = embed

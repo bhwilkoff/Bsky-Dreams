@@ -555,6 +555,8 @@ struct NBErrorBanner: View {
         }
         .padding(12)
         .background(Color(hex: "#FF5C35").opacity(0.12))
+        // It floats over posts and photos: an opaque ground under the tint keeps it readable.
+        .background(Color.nbWhite)
         .nbBorder(Color(hex: "#FF5C35"), width: 2)
         .padding(.horizontal, 12)
         .accessibilityElement(children: .combine)

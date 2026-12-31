@@ -116,3 +116,16 @@ For: sit back and watch videos one after another
 | Start | someone who wants to be shown something | watch without choosing | most visits | |
 | The topics | someone in a mood | watch videos of one kind | many visits | |
 | Hide adult content | someone with others in the room | keep some videos off the screen | rarely | |
+
+## A post that didn't send
+
+Files: BskyDreams-iOS/Bsky Dreams/ContentView.swift, BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift
+Views: NBErrorBanner
+From: Post, after Bluesky refuses it (it floats over whatever is open)
+For: learn their post is not up, and get it back
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| What happened and what to do | someone who thought it was posted | know it is not, and why | rarely | |
+| Retry | the same | get the words and pictures back to send again | rarely | |
+| Close | someone who gives up on it | clear it away | rarely | |
