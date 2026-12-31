@@ -9594,7 +9594,9 @@
       })).reverse(); // oldest first → left to right
 
       const maxVal = Math.max(...data.map((d) => d.likes + d.reposts), 1);
-      const padL = 32, padR = 8, padT = 8, padB = 28;
+      ctx.font = '11px Inter, sans-serif';
+      const padL = Math.max(32, Math.ceil(ctx.measureText(formatCount(maxVal)).width) + 6);
+      const padR = 8, padT = 8, padB = 28;
       const chartW = W - padL - padR;
       const chartH = H - padT - padB;
       const barGroup = chartW / data.length;
@@ -9640,7 +9642,8 @@
           ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
           ctx.font = '11px Inter, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(label, x + barW / 2, H - 4);
+          const half = ctx.measureText(label).width / 2;
+          ctx.fillText(label, Math.min(x + barW / 2, W - half), H - 4); // the last one stays whole
         }
       });
 

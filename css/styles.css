@@ -8258,18 +8258,19 @@ button.post-timestamp:hover { text-decoration: underline; }
 .report-success-banner { max-width: calc(100vw - 32px); width: max-content; }
 .nav-avatar-btn, .feed-seen-hint-btn { min-height: 44px; min-width: 44px; }
 [data-author-did][hidden], .feed-item[hidden] { display: none !important; }
-@media (max-width: 767px) { .timeline-search-row .timeline-search-wrap { flex: 1 1 calc(100% - 56px); } }
+@media (max-width: 767px) { .timeline-search-row .timeline-search-wrap { flex: 1 1 calc(100% - 60px); } }
 
 /* The same for a finger's other controls. With a mouse they stay compact. */
 .profile-actions-row { gap: var(--space-sm); }
 @media (pointer: coarse), (max-width: 767px) {
   .filter-chip, .advanced-toggle-btn, .adv-media-chip, .reader-mode-btn, .reader-mark-all-btn,
   .tv-chip, .stream-pill, .dms-new-btn, .timeline-search-go, .timeline-save-btn,
-  .timeline-zoom-btn, .timeline-zoom-label {
+  .timeline-zoom-btn, .timeline-zoom-label, .save-channel-btn, .cnf-close, .cnf-btn {
     min-height: 44px;
   }
-  .timeline-zoom-btn, .timeline-save-btn { min-width: 44px; }
+  .timeline-zoom-btn, .timeline-save-btn, .cnf-close { min-width: 44px; }
   .timeline-zoom-label { display: flex; align-items: center; justify-content: center; }
   .stream-color-swatch { width: 44px; height: 44px; }
-  .tv-chips, .stream-color-row { gap: var(--space-sm); flex-wrap: wrap; }
+  .stream-color-row { display: grid; grid-template-columns: repeat(4, 44px); gap: var(--space-sm); }
+  .tv-chips, .search-filters, .timeline-search-row, .cnf-btns { gap: var(--space-sm); }
 }

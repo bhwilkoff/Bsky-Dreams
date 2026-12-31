@@ -111,8 +111,8 @@ For: find out who somebody is and what they post
 
 ## Pictures in a post
 
-Files: BskyDreams-iOS/Bsky Dreams/Components/ImageGridView.swift
-Views: LightboxView, ImageGridView, ShareSheet
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/ImageGridView.swift
+Views: LightboxView, ImageGridView
 From: Home > a picture
 For: see a picture at its full size
 
@@ -124,7 +124,7 @@ For: see a picture at its full size
 
 ## Sign in
 
-Files: BskyDreams-iOS/Bsky Dreams/Views/Auth/LoginView.swift
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Auth/LoginView.swift
 Views: LoginView
 From: the app, signed out
 For: get to their own Bluesky account
@@ -171,3 +171,29 @@ For: sit back and watch videos one after another
 | Start | someone who wants to be shown something | watch without choosing | most visits | |
 | The topics | someone in a mood | watch videos of one kind | many visits | |
 | Hide adult content | someone with others in the room | keep some videos off the screen | rarely | |
+
+## Stream
+
+Files: index.html, js/app.js, css/styles.css
+Views: view stream
+From: Stream
+For: sit back and let posts go by, one at a time
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Start | someone with a few minutes | watch posts without scrolling | most visits | |
+| Feed source, and a topic | the same | choose what goes by | many visits | |
+| Seconds, kinds of post, and color | someone it runs too fast or too plain for | set it once | rarely | |
+
+## Constellation
+
+Files: index.html, js/app.js, css/styles.css
+Views: view constellation
+From: Constellation
+For: see who talks with whom around one person
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The map | someone curious about a circle of people | see who is close to whom | most visits | |
+| A person's card | the same | learn who one of them is, and open their profile | many visits | |
+| Explore connections | someone following a thread of people | draw the map around that person | some visits | |

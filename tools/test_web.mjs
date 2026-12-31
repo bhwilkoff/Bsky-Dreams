@@ -147,3 +147,28 @@ test('ink on every offered accent is readable', () => {
     assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, `${accent}: ${((hi + 0.05) / (lo + 0.05)).toFixed(2)}`);
   }
 });
+
+test('the engagement chart dates its bars, and no word runs off it', () => {
+  // A letter in Inter at 11 px is at most 7 px wide, about "Dec 31" at 42.
+  const chart = (count, likeCount, width) => {
+    const words = [];
+    const ctx = new Proxy({ measureText: (word) => ({ width: word.length * 7 }) }, {
+      get: (own, key) => own[key] ?? ((...args) => { if (key === 'fillText') words.push({ word: args[0], x: args[1], align: own.textAlign }); }),
+      set: (own, key, value) => { own[key] = value; return true; },
+    });
+    const { drawEngagementChart } = load(['formatCount', 'drawEngagementChart'], {
+      engCanvas: { getContext: () => ctx, offsetWidth: width, offsetHeight: 160 },
+      window: {}, document: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    });
+    drawEngagementChart(Array.from({ length: count }, () => ({ likeCount, repostCount: 0, indexedAt: '2026-05-24T18:00:00Z' })));
+    for (const { word, x, align } of words) {
+      const wide = word.length * 7;
+      const left = align === 'right' ? x - wide : align === 'center' ? x - wide / 2 : x;
+      assert.ok(left >= 0 && left + wide <= width, `"${word}" runs from ${left} to ${left + wide} on a chart ${width} wide`);
+    }
+    return words.filter(({ align }) => align === 'center').length;
+  };
+  assert.equal(chart(2, 47, 343), 2);
+  assert.ok(chart(25, 47, 343) >= 5);
+  chart(25, 120500, 343);
+});
