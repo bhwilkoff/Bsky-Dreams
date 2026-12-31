@@ -151,10 +151,10 @@ struct MainAppView: View {
                 NBErrorBanner(message: "Your post didn't send. \(failed.reason)",
                               retry: { store.retryFailedPost() },
                               onDismiss: { store.failedPost = nil })
-                    .padding(.bottom, 64)   // clear of the tab bar
+                    .padding(.bottom, 24)
             } else if let message = store.actionError {
                 NBErrorBanner(message: message, onDismiss: { store.actionError = nil })
-                    .padding(.bottom, 64)   // clear of the tab bar
+                    .padding(.bottom, 24)
             } else if let notice = store.undoNotice {
                 NBUndoBanner(message: notice.message,
                              undo: { store.undoNotice = nil; notice.undo() },
