@@ -121,7 +121,7 @@ For: sit back and watch videos one after another
 
 Files: BskyDreams-iOS/Bsky Dreams/ContentView.swift, BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift
 Views: NBErrorBanner
-From: Post, after Bluesky refuses it (it floats over whatever is open)
+From: Post > Post
 For: learn their post is not up, and get it back
 
 | Element | Who | Came to | How often | Owner |
