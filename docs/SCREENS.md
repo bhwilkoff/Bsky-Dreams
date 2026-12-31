@@ -120,7 +120,7 @@ For: sit back and watch videos one after another
 ## A post that didn't send
 
 Files: BskyDreams-iOS/Bsky Dreams/ContentView.swift, BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift
-Views: NBErrorBanner
+Views: ComposeView
 From: Post > Post
 For: learn their post is not up, and get it back
 
