@@ -68,7 +68,7 @@ For: see how posts were received
 
 ## Write a post
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Compose/ComposeView.swift
 Views: view compose
 From: Post
 For: say something to the people who follow them
@@ -116,3 +116,40 @@ For: sit back and watch videos one after another
 | Start | someone who wants to be shown something | watch without choosing | most visits | |
 | The topics | someone in a mood | watch videos of one kind | many visits | |
 | Hide adult content | someone with others in the room | keep some videos off the screen | rarely | |
+
+## A post that didn't send
+
+Files: BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift
+Views: ComposeView
+From: Post > Post
+For: learn their post is not up, and get it back
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| What happened and what to do | someone who thought it was posted | know it is not, and why | rarely | |
+| Retry | the same | get the words and pictures back to send again | rarely | |
+| Close | someone who gives up on it | clear it away | rarely | |
+
+## Home feed
+
+Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift
+Views: TabColumns
+From: Home
+For: see what the people they follow are saying
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The posts | someone catching up | read what is new | most visits | |
+| Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
+
+## A post and its replies
+
+Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift
+Views: ThreadView
+From: an item
+For: follow one conversation from the start
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The post and its replies | someone who wants the whole exchange | read who said what to whom | most visits | |
+| Reply | someone with something to add | answer in place | some visits | |
