@@ -77,7 +77,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct BskyDreamsApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    #if SHOTS
+    @State private var authManager: AuthManager = { ShotsServer.prepare(); return AuthManager() }()   // before any setting is read
+    #else
     @State private var authManager = AuthManager()
+    #endif
     @State private var appStore = AppStore()
     @State private var networkMonitor = NetworkMonitor()
 
@@ -93,6 +97,15 @@ struct BskyDreamsApp: App {
 
     private static func makeModelContainer() -> ModelContainer {
         let schema = Schema([SeenPost.self, SavedSearch.self, CachedPreferences.self])
+        #if SHOTS
+        // Nothing kept between pictures, and a few invented saved channels.
+        let shots = try! ModelContainer(for: schema,
+                                        configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        shots.mainContext.insert(SavedSearch(name: "Waxwings", query: "waxwings"))
+        shots.mainContext.insert(SavedSearch(name: "Classroom talk", query: "#classroom"))
+        shots.mainContext.insert(SavedSearch(name: "Creek levels", query: "creek", channelType: "timeline"))
+        return shots
+        #else
         do {
             return try ModelContainer(for: schema,
                                       configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: false))
@@ -101,6 +114,7 @@ struct BskyDreamsApp: App {
             return try! ModelContainer(for: schema,
                                        configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
         }
+        #endif
     }
 
     init() {
@@ -185,7 +199,11 @@ struct BskyDreamsApp: App {
 
         // ── 1. Social notifications ──────────────────────────────────────────────
 
+        #if SHOTS
+        let notifURL = URL(string: "https://shots.invalid/xrpc/app.bsky.notification.listNotifications")!
+        #else
         let notifURL = URL(string: "https://bsky.social/xrpc/app.bsky.notification.listNotifications?limit=20")!
+        #endif
         var notifReq = URLRequest(url: notifURL)
         notifReq.setValue("Bearer \(accessJwt)", forHTTPHeaderField: "Authorization")
         notifReq.timeoutInterval = 15
@@ -235,7 +253,11 @@ struct BskyDreamsApp: App {
 
         // ── 2. DM notifications ──────────────────────────────────────────────────
 
+        #if SHOTS
+        let dmURL = URL(string: "https://shots.invalid/xrpc/chat.bsky.convo.listConvos")!
+        #else
         let dmURL = URL(string: "https://api.bsky.chat/xrpc/chat.bsky.convo.listConvos?limit=20")!
+        #endif
         var dmReq = URLRequest(url: dmURL)
         dmReq.setValue("Bearer \(accessJwt)", forHTTPHeaderField: "Authorization")
         dmReq.timeoutInterval = 15

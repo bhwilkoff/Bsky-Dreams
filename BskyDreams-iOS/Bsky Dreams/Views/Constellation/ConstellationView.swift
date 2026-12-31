@@ -678,6 +678,12 @@ struct ConstellationView: View {
             if followCount > 0 { parts.append("\(followCount) FOLLOW\(followCount == 1 ? "" : "S")") }
 
             nodes     = nodeList
+            #if SHOTS
+            // Door for the capture build: the person panel, which needs a tap on a moving dot.
+            if ProcessInfo.processInfo.environment["BSKY_SELECT_NODE"] != nil {
+                selectedNode = nodeList.first { !$0.isSeed }
+            }
+            #endif
             edges     = edgeList
             statsText = parts.joined(separator: " · ")
 

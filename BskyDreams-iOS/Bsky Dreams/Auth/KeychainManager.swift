@@ -15,15 +15,22 @@ struct KeychainManager {
     }
 
     func deleteSession(key: String) {
+        #if SHOTS
+        // The capture build reads and writes no Keychain.
+        #else
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
             kSecAttrAccount: key
         ]
         SecItemDelete(query as CFDictionary)
+        #endif
     }
 
     func saveData(_ data: Data, key: String) {
+        #if SHOTS
+        // The capture build reads and writes no Keychain.
+        #else
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
@@ -33,9 +40,13 @@ struct KeychainManager {
         ]
         SecItemDelete(query as CFDictionary)
         SecItemAdd(query as CFDictionary, nil)
+        #endif
     }
 
     func loadData(key: String) -> Data? {
+        #if SHOTS
+        return nil   // the capture build reads no Keychain
+        #else
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
@@ -47,6 +58,7 @@ struct KeychainManager {
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         guard status == errSecSuccess, let data = result as? Data else { return nil }
         return data
+        #endif
     }
 
     func saveString(_ value: String, key: String) {

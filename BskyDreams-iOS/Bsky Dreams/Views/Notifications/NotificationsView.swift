@@ -72,7 +72,9 @@ struct NotificationsView: View {
             await load()
             let center = UNUserNotificationCenter.current()
             if await center.notificationSettings().authorizationStatus == .notDetermined {
+                #if !SHOTS   // a system prompt would cover the picture
                 _ = try? await center.requestAuthorization(options: [.alert, .badge, .sound])
+                #endif
             }
         }
     }

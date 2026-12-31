@@ -720,7 +720,11 @@ struct ComposeView: View {
 
 // MARK: - GIF Picker (Klipy)
 
+#if SHOTS
+private let klipyKey = "shots"
+#else
 private let klipyKey = "g1rqkiKBPyzWEydf5K3syROxIGAFxusrnd6yD5Dj2TT8C8U3k9dtTD7qlClmHdNz"
+#endif
 
 struct GifPickerView: View {
     let onSelect: (KlipyGif) -> Void  // full GIF so callers can build the animated embed
@@ -806,9 +810,15 @@ struct GifPickerView: View {
 
     private func loadTrending() async {
         isLoading = true
+        #if SHOTS
+        guard let url = URL(string: "https://shots.invalid/api/v1/\(klipyKey)/gifs/trending?per_page=24") else {
+            isLoading = false; return
+        }
+        #else
         guard let url = URL(string: "https://api.klipy.com/api/v1/\(klipyKey)/gifs/trending?per_page=24") else {
             isLoading = false; return
         }
+        #endif
         if let items = await fetchItems(from: url) {
             trendingGifs = items
         }
@@ -819,10 +829,17 @@ struct GifPickerView: View {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         isLoading = true
         let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        #if SHOTS
+        if let url = URL(string: "https://shots.invalid/api/v1/\(klipyKey)/gifs/search?q=\(encoded)&per_page=24"),
+           let items = await fetchItems(from: url) {
+            gifs = items
+        }
+        #else
         if let url = URL(string: "https://api.klipy.com/api/v1/\(klipyKey)/gifs/search?q=\(encoded)&per_page=24"),
            let items = await fetchItems(from: url) {
             gifs = items
         }
+        #endif
         isLoading = false
     }
 

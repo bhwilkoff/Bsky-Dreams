@@ -4,6 +4,22 @@
   "web": {
    "stub": "tools/shots_web.js",
    "views": "/?view={view}"
+  },
+  "apple": {
+   "project": "BskyDreams-iOS/Bsky Dreams/Bsky Dreams.xcodeproj",
+   "scheme": "Bsky Dreams",
+   "id": "app.bskydreams.ios",
+   "fixtures": [
+    "BskyDreams-iOS/Bsky Dreams/Bsky Dreams/Shots/ShotsServer.swift",
+    "BskyDreams-iOS/Bsky Dreams/Bsky Dreams/Shots/Gallery.swift"
+   ],
+   "never_built": [
+    "https://bsky.social",
+    "https://api.bsky.chat",
+    "https://video.bsky.app",
+    "https://plc.directory",
+    "https://api.klipy.com"
+   ]
   }
  },
  "fixture": {
@@ -86,36 +102,235 @@
   "page support": {
    "web": {},
    "expect": "BSKY DREAMS SUPPORT Help"
+  },
+  "TabColumns": {
+   "apple": {
+    "door": {
+     "BSKY_START_VIEW": "home"
+    }
+   },
+   "expect": "(?i)Conversations.*(seed|waxwings|homework)|(seed|waxwings|homework).*Conversations"
+  },
+  "DetailView": {
+   "apple": {
+    "door": {
+     "BSKY_START_VIEW": "channels"
+    }
+   },
+   "expect": "Classroom talk"
+  },
+  "LoginView": {
+   "apple": {
+    "door": {
+     "APP_SIGNED_OUT": "1"
+    }
+   },
+   "expect": "(?i)app password"
+  },
+  "SearchView": {
+   "apple": {
+    "door": {
+     "BSKY_SEARCH_QUERY": "waxwings"
+    }
+   },
+   "expect": "(?i)waxwings"
+  },
+  "ThreadView": {
+   "apple": {
+    "door": {
+     "BSKY_OPEN_POST": "at://did:plc:shotssamrivera/app.bsky.feed.post/p2"
+    }
+   },
+   "expect": "field notes can be short"
+  },
+  "ImageGridView": {
+   "apple": {
+    "door": {
+     "BSKY_OPEN_POST": "at://did:plc:shotsjo/app.bsky.feed.post/p1"
+    }
+   },
+   "expect": "cedar waxwings"
+  },
+  "ProfileView": {
+   "apple": {
+    "door": {
+     "BSKY_OPEN_PROFILE": "anawhitfield.example"
+    }
+   },
+   "expect": "Asks better questions"
+  },
+  "AnalyticsView": {
+   "apple": {
+    "door": {
+     "BSKY_START_VIEW": "analytics"
+    }
+   },
+   "expect": "(?i)analytics|samrivera"
+  },
+  "ConstellationView": {
+   "apple": {
+    "door": {
+     "BSKY_START_VIEW": "constellation"
+    }
+   },
+   "expect": "[0-9]+ PEOPLE"
+  },
+  "SelectedNodePanel": {
+   "apple": {
+    "door": {
+     "BSKY_START_VIEW": "constellation",
+     "BSKY_SELECT_NODE": "1"
+    }
+   },
+   "expect": "View Profile"
+  },
+  "StreamView": {
+   "apple": {
+    "door": {
+     "BSKY_START_VIEW": "stream"
+    }
+   },
+   "expect": "(?i)start streaming"
+  },
+  "ComposeView": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Seeds are alive"
+  },
+  "ChatView": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "BSKY_START_VIEW": "dms"
+    }
+   },
+   "expect": "(?i)field guide|north gate"
+  },
+  "NBUndoBanner": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Muted @leeokafor"
+  },
+  "AltTextSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "(?i)alt text|describe the picture"
+  },
+  "GifPickerView": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "(?i)klipy"
+  },
+  "ArticleReaderSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "(?i)creek"
+  },
+  "LightboxView": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "(?i)hillside under a wide blue sky"
+  },
+  "ReportSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Report Post.*Spam|Spam.*Harassment"
+  },
+  "ShareOptionsView": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Share Bluesky Link"
+  },
+  "ShareSheet": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "(?i)bskydreams\\.com|copy"
+  },
+  "NewConversationView": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "BSKY_START_VIEW": "dms"
+    }
+   },
+   "expect": "(?i)new message"
+  },
+  "RequestsInboxView": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "BSKY_START_VIEW": "dms"
+    }
+   },
+   "expect": "build radios"
+  },
+  "GroupSheetView": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "BSKY_START_VIEW": "dms"
+    }
+   },
+   "expect": "(?i)Saturday bird walk"
+  },
+  "AddPeopleView": {
+   "apple": {
+    "gallery": true,
+    "door": {
+     "BSKY_START_VIEW": "dms"
+    }
+   },
+   "expect": "(?i)add people"
+  },
+  "dialog confirmDialog in app.js": {
+   "web": {
+    "open": "/?view=post&uri=at%3A%2F%2Fdid%3Aplc%3Ashotssamrivera%2Fapp.bsky.feed.post%2Fp2",
+    "do": [
+     "wait:That field notes can be short",
+     "click:.reply-action-btn",
+     "type:Half a thought",
+     "click:.inline-reply-footer .btn-ghost"
+    ]
+   },
+   "expect": "Discard this draft"
   }
  },
- "cannot": {},
- "owed": [
-  "AddPeopleView",
-  "AltTextSheet",
-  "AnalyticsView",
-  "ArticleReaderSheet",
-  "ChatView",
-  "ComposeView",
-  "ConstellationView",
-  "DetailView",
-  "GifPickerView",
-  "GroupSheetView",
-  "ImageGridView",
-  "LightboxView",
-  "LoginView",
-  "NBUndoBanner",
-  "NewConversationView",
-  "ProfileView",
-  "ReportSheet",
-  "RequestsInboxView",
-  "SearchView",
-  "SelectedNodePanel",
-  "ShareOptionsView",
-  "ShareSheet",
-  "ShareViewController",
-  "StreamView",
-  "TabColumns",
-  "ThreadView",
-  "dialog confirmDialog in app.js"
- ]
+ "cannot": {
+  "ShareViewController": "The share extension runs inside another app's share sheet, and the capture build on a phone carries no extension.",
+  "mac:TabColumns": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:DetailView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:LoginView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:SearchView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ThreadView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ImageGridView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ProfileView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:AnalyticsView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ConstellationView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:SelectedNodePanel": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:StreamView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ComposeView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ChatView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:NBUndoBanner": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:AltTextSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:GifPickerView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ArticleReaderSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:LightboxView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ReportSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ShareOptionsView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:ShareSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:NewConversationView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:RequestsInboxView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:GroupSheetView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:AddPeopleView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing."
+ },
+ "owed": []
 }

@@ -6,8 +6,16 @@ import Foundation
 final class ATProtocolClient {
     static let shared = ATProtocolClient()
 
+    #if SHOTS
+    let baseURL = URL(string: "https://shots.invalid/xrpc/")!
+    #else
     let baseURL = URL(string: "https://bsky.social/xrpc/")!
+    #endif
+    #if SHOTS
+    let chatBaseURL = URL(string: "https://shots.invalid/xrpc/")!
+    #else
     let chatBaseURL = URL(string: "https://api.bsky.chat/xrpc/")!
+    #endif
 
     private var authManager: AuthManager?
     private(set) var likes = ToggleLedger()
@@ -17,6 +25,9 @@ final class ATProtocolClient {
     private init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
+        #if SHOTS
+        config.protocolClasses = [ShotsURLProtocol.self]   // the capture build answers itself
+        #endif
         session = URLSession(configuration: config)
     }
 
@@ -113,7 +124,11 @@ final class ATProtocolClient {
 
     // MARK: - Video Upload (video.bsky.app)
 
+    #if SHOTS
+    private let videoBaseURL = URL(string: "https://shots.invalid/xrpc/")!
+    #else
     private let videoBaseURL = URL(string: "https://video.bsky.app/xrpc/")!
+    #endif
 
     /// Cached PDS DID for the current session (e.g. "did:web:porcini.us-east.host.bsky.network").
     /// Resolved once from the PLC directory and reused for the session lifetime.
@@ -131,7 +146,11 @@ final class ATProtocolClient {
             }
             let service: [Service]?
         }
+        #if SHOTS
+        let url = URL(string: "https://shots.invalid/plc/\(userDid)")!
+        #else
         let url = URL(string: "https://plc.directory/\(userDid)")!
+        #endif
         let (data, response) = try await session.data(from: url)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
             throw APIError.serverError(0, "Could not resolve DID document")
