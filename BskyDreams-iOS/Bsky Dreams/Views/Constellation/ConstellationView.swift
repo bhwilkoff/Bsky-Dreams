@@ -820,7 +820,6 @@ struct ConstellationNodeView: View {
     private var size: CGFloat { node.radius(maxDegree: maxDegree) * 2 }
 
     var body: some View {
-        VStack(spacing: 3) {
             ZStack {
                 Circle()
                     .fill(
@@ -851,13 +850,17 @@ struct ConstellationNodeView: View {
                         node.isSeed ? Color.nbAccent.opacity(0.5) : .clear,
                 radius: 8
             )
-
-            // Always reserve label height so position is stable
-            Text(showLabel ? "@\(node.handle.components(separatedBy: ".").first ?? node.handle)" : " ")
-                .font(.inter(9))
-                .foregroundStyle(Color.nbBlack.opacity(showLabel ? 0.8 : 0))
-                .lineLimit(1)
-                .frame(maxWidth: 64)
-        }
+            // The name hangs under the circle and takes no room, so the circle itself sits
+            // on its point and the lines meet its middle, not the gap above the name.
+            .overlay(alignment: .bottom) {
+                if showLabel {
+                    Text("@\(node.handle.components(separatedBy: ".").first ?? node.handle)")
+                        .font(.inter(9))
+                        .foregroundStyle(Color.nbBlack.opacity(0.8))
+                        .lineLimit(1)
+                        .frame(width: 64)
+                        .offset(y: 15)
+                }
+            }
     }
 }
