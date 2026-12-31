@@ -3224,15 +3224,14 @@ a.post-timestamp:hover {
   flex: 1;
   min-width: 80px;
   max-width: 160px;
-  height: 36px;
   border: 2px solid var(--nb-black);
   box-shadow: 2px 2px 0 var(--nb-black);
 }
 
 /* Icon-only tool buttons — fixed square size, consistent style */
 .profile-tool-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: flex;
   align-items: center;
@@ -8294,3 +8293,17 @@ button.post-timestamp:hover { text-decoration: underline; }
 .nav-avatar-btn, .feed-seen-hint-btn { min-height: 44px; min-width: 44px; }
 [data-author-did][hidden], .feed-item[hidden] { display: none !important; }
 @media (max-width: 767px) { .timeline-search-row .timeline-search-wrap { flex: 1 1 calc(100% - 56px); } }
+
+/* The same for a finger's other controls. With a mouse they stay compact. */
+.profile-actions-row { gap: var(--space-sm); }
+@media (pointer: coarse), (max-width: 767px) {
+  .filter-chip, .advanced-toggle-btn, .adv-media-chip, .reader-mode-btn, .reader-mark-all-btn,
+  .tv-chip, .stream-pill, .dms-new-btn, .timeline-search-go, .timeline-save-btn,
+  .timeline-zoom-btn, .timeline-zoom-label {
+    min-height: 44px;
+  }
+  .timeline-zoom-btn, .timeline-save-btn { min-width: 44px; }
+  .timeline-zoom-label { display: flex; align-items: center; justify-content: center; }
+  .stream-color-swatch { width: 44px; height: 44px; }
+  .tv-chips, .stream-color-row { gap: var(--space-sm); flex-wrap: wrap; }
+}

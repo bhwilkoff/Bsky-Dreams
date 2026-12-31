@@ -9600,6 +9600,7 @@
       const barGroup = chartW / data.length;
       const barW     = Math.max(barGroup * 0.38, 2);
       const gap      = Math.max(barGroup * 0.05, 1);
+      const dateEvery = Math.ceil(48 / barGroup); // "Dec 31" is about 40px wide
 
       // Background
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim() || '#fff';
@@ -9633,8 +9634,8 @@
         ctx.fillStyle = accent;
         ctx.fillRect(x, padT + chartH - totalH, barW, likeH);
 
-        // X label (every 5th)
-        if (i % 5 === 0 && d.date) {
+        // A date under every bar it fits under, and otherwise under as many as fit.
+        if (i % dateEvery === 0 && d.date) {
           const label = new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
           ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
           ctx.font = '11px Inter, sans-serif';
