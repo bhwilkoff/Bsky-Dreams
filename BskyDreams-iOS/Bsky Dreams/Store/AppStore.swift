@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Observation
 import SwiftUI
 import SwiftData
@@ -1412,62 +1413,101 @@ struct ConstellationDestination: Hashable {
     let actor: String   // handle
 }
 
+// image-fit:begin
+/// How a picture is made small enough to send, and how a refusal reads.
+/// `tools/test_ios_sync.py` compiles and runs what is between these marks.
+nonisolated enum PictureFit {
+    /// Under Bluesky's smallest picture limit (1,000,000 for a link card; 2,000,000 for a photo).
+    static let maxBytes = 950_000
+
+    /// The first encoding, large to small, that fits. Nil rather than anything over.
+    static func firstFit(maxBytes: Int, encode: (_ longSide: Int, _ quality: Double) -> Data?) -> Data? {
+        var side = 2048
+        while side >= 64 {
+            for quality in [0.85, 0.75, 0.65, 0.55, 0.45] {
+                guard let data = encode(side, quality) else { return nil }
+                if data.count <= maxBytes { return data }
+            }
+            side = side * 3 / 4
+        }
+        return nil
+    }
+
+#if canImport(ImageIO)
+    /// A JPEG no bigger than `maxBytes`, upright, its long side 2048 pixels at most.
+    /// ImageIO counts pixels; a UIKit renderer counts points and tripled them on a phone,
+    /// which sent photos over the limit (builds through 1.53).
+    static func jpeg(_ data: Data, maxBytes: Int = PictureFit.maxBytes) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        var last: (side: Int, image: CGImage)?
+        return firstFit(maxBytes: maxBytes) { side, quality in
+            if last?.side != side {
+                let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                kCGImageSourceCreateThumbnailWithTransform: true,
+                                                kCGImageSourceThumbnailMaxPixelSize: side]
+                guard let small = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+                      let flat = onWhite(small) else { return nil }
+                last = (side, flat)
+            }
+            let out = NSMutableData()
+            guard let image = last?.image,
+                  let destination = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil) else { return nil }
+            CGImageDestinationAddImage(destination, image,
+                                       [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+            return CGImageDestinationFinalize(destination) ? out as Data : nil
+        }
+    }
+
+    /// JPEG has no clear pixels; without this a cut-out turns black.
+    private static func onWhite(_ image: CGImage) -> CGImage? {
+        guard let context = CGContext(data: nil, width: image.width, height: image.height,
+                                      bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+        context.fill(rect)
+        context.draw(image, in: rect)
+        return context.makeImage()
+    }
+
+    /// What may be uploaded: the bytes as they are when already small enough.
+    static func forUpload(_ data: Data) -> Data? {
+        data.count <= maxBytes ? data : jpeg(data)
+    }
+#endif
+}
+
+/// What a person reads when Bluesky refuses something: what happened and what to do.
+nonisolated enum PlainWords {
+    static let pictureTooBig = "A picture is too big. Take it off or pick another, then post again."
+
+    static func refusal(_ status: Int, _ detail: String) -> String {
+        if detail.localizedCaseInsensitiveContains("blob too big") { return pictureTooBig }
+        if status == 413 { return "That file is too big. Try a smaller one." }
+        if status == 401 || detail.hasPrefix("ExpiredToken") { return "You're signed out. Sign in again, then retry." }
+        if status == 429 { return "Bluesky wants a short break. Wait a few minutes, then try again." }
+        if status >= 500 { return "Bluesky is having trouble. Try again in a few minutes." }
+        // Drop the protocol's error code ("InvalidRequest. ") and keep a sentence a person can read.
+        var text = detail
+        if let code = text.range(of: "^[A-Za-z]+(\\. |$)", options: .regularExpression) { text.removeSubrange(code) }
+        let jargon = ["app.bsky", "chat.bsky", "com.atproto", "$.", "Unknown error"]
+        if text.isEmpty || jargon.contains(where: text.contains) {
+            return "Bluesky didn't accept that. Change it, then try again."
+        }
+        return text
+    }
+}
+// image-fit:end
+
 struct ComposeImage: Identifiable {
     var id = UUID()
     var imageData: Data
     var uiImage: UIImage? { UIImage(data: imageData) }
     var altText: String = ""
 
-    /// Resize image data to stay within AT Protocol's 1 MB blob limit.
-    /// Shared by ComposeView and InlineReplyView.
-    /// Pure UIImage/CoreGraphics work — nonisolated so callers can run it OFF the main
-    /// actor (the project defaults to MainActor isolation; a 12MP photo resize stalled UI).
-    nonisolated static func resizeImageData(_ data: Data, maxBytes: Int = 950_000) -> Data {
-        guard let image = UIImage(data: data) else { return data }
-
-        // Step 1 — cap the long side at 2048px
-        let maxDimension: CGFloat = 2048
-        let imgScale = image.scale
-        let pixelW = image.size.width * imgScale
-        let pixelH = image.size.height * imgScale
-        let longSide = max(pixelW, pixelH)
-
-        let working: UIImage
-        if longSide > maxDimension {
-            let factor = maxDimension / longSide
-            let newSize = CGSize(width: image.size.width * factor,
-                                 height: image.size.height * factor)
-            let renderer = UIGraphicsImageRenderer(size: newSize)
-            working = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
-        } else {
-            working = image
-        }
-
-        // Step 2 — quality sweep: start at 0.85, step down by 0.10
-        var quality: CGFloat = 0.85
-        while quality >= 0.05 {
-            if let compressed = working.jpegData(compressionQuality: quality),
-               compressed.count <= maxBytes {
-                return compressed
-            }
-            quality -= 0.10
-        }
-
-        // Step 3 — shrink dimensions progressively
-        var shrinkFactor: CGFloat = 0.70
-        while shrinkFactor >= 0.25 {
-            let newSize = CGSize(width: working.size.width * shrinkFactor,
-                                 height: working.size.height * shrinkFactor)
-            let renderer = UIGraphicsImageRenderer(size: newSize)
-            let smaller = renderer.image { _ in working.draw(in: CGRect(origin: .zero, size: newSize)) }
-            if let compressed = smaller.jpegData(compressionQuality: 0.75),
-               compressed.count <= maxBytes {
-                return compressed
-            }
-            shrinkFactor -= 0.15
-        }
-
-        return working.jpegData(compressionQuality: 0.4) ?? data
+    /// A picked photo as an upright JPEG under the limit, or as it came when it cannot be read.
+    nonisolated static func resizeImageData(_ data: Data) -> Data {
+        PictureFit.jpeg(data) ?? data
     }
 }
 

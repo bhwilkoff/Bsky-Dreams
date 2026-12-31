@@ -193,6 +193,47 @@ for c in cases.judge {
     check(verdict.rawValue == c.expect, "\(c.why): \(verdict.rawValue)")
 }
 
+// Pictures. SEEN RED: on the 1.53 code a 12 MP photo came out 4096 px wide and 4.7 MB.
+var tried: [Int] = []
+let never = PictureFit.firstFit(maxBytes: 100) { side, _ in tried.append(side); return Data(count: 101) }
+check(never == nil, "a picture that will not fit is never handed back to be sent")
+check(tried.min()! < 128, "it keeps shrinking until the picture is tiny")
+check(PictureFit.firstFit(maxBytes: 1_000) { side, q in Data(count: Int(Double(side) * q)) }?.count ?? .max <= 1_000,
+      "what is handed back is inside the limit")
+check(PlainWords.refusal(400, "InvalidRequest. Invalid app.bsky.feed.post record: blob too big (maximum 2000000, got 2353166)")
+      == PlainWords.pictureTooBig, "the owner's refusal reads as words")
+check(PlainWords.refusal(400, "InvalidRequest. Invalid app.bsky.feed.post record: text too long")
+      == "Bluesky didn't accept that. Change it, then try again.", "no protocol names on screen")
+check(PlainWords.refusal(400, "ConvoLocked. This conversation is locked") == "This conversation is locked",
+      "a readable sentence from Bluesky stays")
+check(PlainWords.refusal(502, "Unknown error") == "Bluesky is having trouble. Try again in a few minutes.", "a server fault")
+
+#if canImport(ImageIO)
+// Real bytes: grain over color, 12 MP, which compresses about as badly as a photo can.
+var pixels = [UInt8](repeating: 255, count: 4032 * 3024 * 4)
+var seed: UInt64 = 0x9E3779B97F4A7C15
+for i in 0..<pixels.count where i % 4 != 3 {
+    seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17
+    pixels[i] = UInt8(truncatingIfNeeded: seed)
+}
+let grain = CGContext(data: &pixels, width: 4032, height: 3024, bitsPerComponent: 8, bytesPerRow: 4032 * 4,
+                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.makeImage()!
+let big = NSMutableData()
+let writer = CGImageDestinationCreateWithData(big, "public.jpeg" as CFString, 1, nil)!
+// Held sideways, as a phone photo often is.
+CGImageDestinationAddImage(writer, grain, [kCGImagePropertyOrientation: 6] as CFDictionary)
+check(CGImageDestinationFinalize(writer) && big.length > 2_000_000, "the test photo is over the limit")
+if let sent = PictureFit.forUpload(big as Data),
+   let read = CGImageSourceCreateWithData(sent as CFData, nil),
+   let info = CGImageSourceCopyPropertiesAtIndex(read, 0, nil) as? [CFString: Any],
+   let w = info[kCGImagePropertyPixelWidth] as? Int, let h = info[kCGImagePropertyPixelHeight] as? Int {
+    check(sent.count <= 950_000, "a detailed 12 MP photo goes up inside the limit, not \(sent.count) bytes")
+    check(max(w, h) <= 2048 && h > w, "2048 pixels at most and upright, not \(w)x\(h)")
+} else {
+    check(false, "a large photo can be sent at all")
+}
+#endif
+
 if failures > 0 { exit(1) }
 print("ios sync: all checks passed")
 '''
@@ -206,9 +247,10 @@ def main() -> int:
             return 1
     source = (APP / "Store" / "AppStore.swift").read_text()
     core = source.split("// sync-core:begin\n", 1)[1].split("// sync-core:end", 1)[0]
+    core += source.split("// image-fit:begin\n", 1)[1].split("// image-fit:end", 1)[0]
     with tempfile.TemporaryDirectory() as tmp:
         program = pathlib.Path(tmp) / "main.swift"
-        program.write_text("import Foundation\n" + core + DRIVER)
+        program.write_text("import Foundation\n#if canImport(ImageIO)\nimport ImageIO\n#endif\n" + core + DRIVER)
         binary = pathlib.Path(tmp) / "check"
         subprocess.run(["swiftc", "-swift-version", "5", str(program), "-o", str(binary)], check=True)
         return subprocess.run([str(binary), str(ROOT / "tools" / "lesson-cases.json"),

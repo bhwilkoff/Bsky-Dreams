@@ -21,6 +21,26 @@ function load(names, stubs = {}) {
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const slice = (text, { index }) => Buffer.from(text).subarray(index.byteStart, index.byteEnd).toString();
 
+test('a refused post says what happened in words', () => {
+  const { plainPostError } = load(['plainPostError']);
+  const refused = Object.assign(new Error('Invalid app.bsky.feed.post record: blob too big (maximum 2000000, got 2353166) at $.record.embed'), { status: 400 });
+  assert.match(plainPostError(refused), /too big\. Take it off/);
+  assert.doesNotMatch(plainPostError(Object.assign(new Error('Invalid app.bsky.feed.post record: text'), { status: 400 })), /app\.bsky|record/);
+});
+
+test('a link card picture is sized before it goes up', async () => {
+  const sent = [];
+  const { uploadEmbedThumb } = load(['uploadEmbedThumb'], {
+    fetch: async () => ({ blob: async () => ({ size: 3_000_000, type: 'image/png' }) }),
+    AbortSignal,
+    File: class { constructor(parts, name, { type }) { this.size = parts[0].size; this.type = type; } },
+    resizeImageFile: async (file) => ({ ...file, size: Math.min(file.size, 950_000) }),
+    API: { uploadBlob: async (file) => { sent.push(file.size); return {}; } },
+  });
+  await uploadEmbedThumb({ _thumbUrl: 'https://a.example/huge.png' });
+  assert.deepEqual(sent, [950_000]);
+});
+
 test('mentions, links and tags get facets at UTF-8 byte offsets', async () => {
   const dids = { 'ana.bsky.social': 'did:plc:ana' };
   const { buildFacets } = load(['buildFacets'], {
