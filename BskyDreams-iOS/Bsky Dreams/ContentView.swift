@@ -565,7 +565,7 @@ struct ChannelsView: View {
                              title: "No channels yet",
                              message: "Save a search or a timeline with its bookmark button and it lives here, one tap away.")
             } else {
-                List { ChannelsSection() }
+                List { ChannelsSection(title: "") }
                     .scrollContentBackground(.hidden)
             }
         }
@@ -576,6 +576,7 @@ struct ChannelsView: View {
 
 /// The saved search / timeline channels: tap to open, context menu to rename or delete.
 struct ChannelsSection: View {
+    var title = "Channels"   // empty on the Channels page, whose bar already says it
     @Environment(AppStore.self) private var store
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \SavedSearch.createdAt) private var savedSearches: [SavedSearch]   // as Search and Timeline list them
@@ -583,7 +584,7 @@ struct ChannelsSection: View {
     @State private var channelRenameText = ""
 
     var body: some View {
-        Section("Channels") {
+        Section {
             if savedSearches.isEmpty {
                 Text("Save a search or a timeline and it will live here.")
                     .foregroundStyle(.secondary)
@@ -613,6 +614,8 @@ struct ChannelsSection: View {
                     }
                 }
             }
+        } header: {
+            if !title.isEmpty { Text(title) }
         }
         .alert("Rename Channel", isPresented: Binding(
             get: { editingChannel != nil },

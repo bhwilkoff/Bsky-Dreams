@@ -720,7 +720,7 @@ struct StreamView: View {
                 sourceCard(.saved, detail: engagement.saved.isEmpty ? "Nothing saved yet" : "\(engagement.saved.count) worth another look")
             }
             HStack(alignment: .bottom, spacing: 8) {
-                NBTextField(placeholder: "Or pick a topic, a name or a #hashtag", text: $searchInput)
+                NBTextField(placeholder: "Or pick a topic, a name, or a #hashtag", text: $searchInput)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onSubmit { applySearch() }
@@ -856,6 +856,7 @@ struct StreamView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.nbWhite)
             }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))   // the fill's square corners stood outside the border
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(selected ? Color.nbAccent : Color.nbBlack, lineWidth: selected ? 4 : 2))
             .nbShadow(size: selected ? 3 : 0)
         }
@@ -1022,7 +1023,7 @@ struct StreamView: View {
             Button("Stream") { applySearch() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Pick a word, a name or a #hashtag. You'll get the newest posts about it.")
+            Text("Pick a word, a name, or a #hashtag. You'll get the newest posts about it.")
         }
         .fullScreenCover(item: $linkPresentation) { pres in
             ArticleReaderSheet(card: pres.card, post: pres.post)
