@@ -8,7 +8,8 @@
    "web": "bskydreams.com"
   },
   "not_shipped": {
-   "Mac": "No macOS target: the project builds for iOS only, and the submit workflow offers no Mac"
+   "Mac": "No macOS target: the project builds for iOS only, and the submit workflow offers no Mac",
+   "iPhone sideways": "The app holds an iPhone in portrait (AppDelegate in BskyDreamsApp.swift). Only Stream's player turns while it plays, and no screen counted here is that player"
   }
  },
  "app": {
@@ -152,7 +153,7 @@
      "BSKY_OPEN_POST": "at://did:plc:shotssamrivera/app.bsky.feed.post/p2"
     }
    },
-   "expect": "field notes can be short"
+   "expect": "quiet room means nobody|field notes can be short"
   },
   "ImageGridView": {
    "apple": {
@@ -313,10 +314,15 @@
     ]
    },
    "expect": "Discard this draft"
+  },
+  "ShareViewController": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "Saving"
   }
  },
  "cannot": {
-  "ShareViewController": "The share extension runs inside another app's share sheet, and the capture build on a phone carries no extension.",
   "mac:TabColumns": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:DetailView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:LoginView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",

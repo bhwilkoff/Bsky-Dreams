@@ -17,6 +17,10 @@ struct RootView: View {
                 #endif
             } else {
                 LoginView()
+                #if DEBUG && SHOTS
+                    // Signed out too, or the sign-in screen is never turned sideways.
+                    .shotsGallery()
+                #endif
             }
         }
         .onChange(of: auth.session?.did, initial: true) { old, new in accountChanged(from: old, to: new) }

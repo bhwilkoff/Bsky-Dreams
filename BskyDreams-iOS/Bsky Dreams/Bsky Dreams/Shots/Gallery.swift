@@ -89,9 +89,24 @@ struct Gallery: ViewModifier {
             GroupSheetView(convo: convo("group"), myDid: me, onConvoUpdated: { _ in }, onLeft: {})
         case "AddPeopleView":
             AddPeopleView(myDid: me, existingDids: [ShotsServer.anaDid]) { _ in }
+        case "ShareViewController":
+            ShareExtensionScreen().ignoresSafeArea()
         default:
             Text("NO SUCH SCREEN: \(name)").font(.largeTitle).padding()
         }
+    }
+
+    /// The share extension's one screen. It runs inside another app's share sheet, so the
+    /// capture build also compiles it into the app (Debug only). With no shared item it stays
+    /// at "Saving"; the layer is stopped so the spinner holds still for the picture.
+    private struct ShareExtensionScreen: UIViewControllerRepresentable {
+        func makeUIViewController(context: Context) -> ShareViewController {
+            let controller = ShareViewController()
+            controller.view.layer.speed = 0
+            return controller
+        }
+
+        func updateUIViewController(_ controller: ShareViewController, context: Context) {}
     }
 
     private struct Screen: Identifiable { let name: String; var id: String { name } }
