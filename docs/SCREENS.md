@@ -28,6 +28,18 @@ For: read and answer private messages
 | The conversations | someone a friend wrote to | read what they were sent | most visits | |
 | New | someone with a person in mind | write to someone they have not written to before | rarely | |
 
+## A conversation
+
+Files: BskyDreams-iOS/Bsky Dreams/Views/DMs/DMsView.swift
+Views: ChatView
+From: Messages > an item
+For: read what one person sent and answer them
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The messages | someone in a conversation | read what was said, and when | most visits | |
+| The reply field | someone with an answer | write back | many visits | |
+
 ## Gallery
 
 Files: index.html, js/app.js, css/styles.css
