@@ -848,7 +848,7 @@ struct StreamView: View {
                     Text(t.blurb)
                         .font(.inter(11))
                         .foregroundStyle(Color.nbTextSecondary)
-                        .lineLimit(2)
+                        .lineLimit(2, reservesSpace: true)   // a one-line caption made its card shorter than its neighbors
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(Color.nbBlack)
