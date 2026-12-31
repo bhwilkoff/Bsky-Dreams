@@ -858,8 +858,12 @@ struct ConstellationNodeView: View {
                         .font(.inter(9))
                         .foregroundStyle(Color.nbBlack.opacity(0.8))
                         .lineLimit(1)
+                        // Its own ground, so a line passes behind the name and not through it.
+                        .padding(.horizontal, 2)
+                        .background(Color.nbBackground)
                         .frame(width: 64)
-                        .offset(y: 15)
+                        // Hung by its top edge, so larger text grows away from the circle.
+                        .alignmentGuide(.bottom) { $0[.top] - 2 }
                 }
             }
     }

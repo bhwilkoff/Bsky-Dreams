@@ -731,6 +731,7 @@ struct StreamView: View {
                         .foregroundStyle(canSet ? Color.nbOnAccent : Color.nbTextTertiary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
+                        .frame(minHeight: 44)
                         .background(canSet ? Color.nbAccent : Color.nbWhite)
                         .nbBorder()
                 }

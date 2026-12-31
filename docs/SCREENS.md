@@ -33,7 +33,7 @@ For: read and answer private messages
 Files: BskyDreams-iOS/Bsky Dreams/Views/DMs/DMsView.swift
 Views: ChatView
 From: Messages > an item
-For: read what one person sent and answer them
+For: read what was sent in a conversation and answer it
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
@@ -179,7 +179,7 @@ For: let posts play across the screen by themselves
 | Discover, Following, and Saved | someone choosing for tonight | change whose posts they see | many visits | |
 | Pick a topic | someone with a subject in mind | watch only what is said about it | some visits | |
 | Look | someone putting it on a big screen | make it suit the room | some visits | |
-| Page and content, and Options | someone who watched for a while | slow it down, or hide a part | rarely | |
+| Pace & Content, and Options | someone who watched for a while | slow it down, or hide a part | rarely | |
 
 ## Constellation
 
