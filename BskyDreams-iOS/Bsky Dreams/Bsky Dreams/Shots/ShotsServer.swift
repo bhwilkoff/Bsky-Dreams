@@ -99,7 +99,7 @@ nonisolated enum ShotsServer {
                          embed: ["$type": "app.bsky.embed.external#view", "external": articleCard])
         return [
             post(1, "p0", 1, "My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom",
-                 facets: [["index": ["byteStart": 97, "byteEnd": 107],
+                 facets: [["index": ["byteStart": 95, "byteEnd": 105],
                            "features": [["$type": "app.bsky.richtext.facet#tag", "tag": "classroom"]]]]),
             post(2, "p1", 3, "Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch.",
                  embed: ["$type": "app.bsky.embed.images#view", "images": [

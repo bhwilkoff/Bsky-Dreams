@@ -128,6 +128,9 @@ struct MainAppView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization(tabCustomization)
+        // The shell carries the chosen accent, or every plain row and the selected tab
+        // fall back to the system's blue beside it (§3.3).
+        .tint(Color.nbAccentLegible)
         .onChange(of: showsSidebarPlaces, initial: true) { _, shown in
             store.sidebarPlacesShown = shown
             // Narrowed to compact (Duo closed, Split View): a selected sidebar place hands
@@ -562,7 +565,7 @@ struct ChannelsView: View {
                              title: "No channels yet",
                              message: "Save a search or a timeline with its bookmark button and it lives here, one tap away.")
             } else {
-                List { ChannelsSection() }
+                List { ChannelsSection(title: "") }
                     .scrollContentBackground(.hidden)
             }
         }
@@ -573,14 +576,15 @@ struct ChannelsView: View {
 
 /// The saved search / timeline channels: tap to open, context menu to rename or delete.
 struct ChannelsSection: View {
+    var title = "Channels"   // empty on the Channels page, whose bar already says it
     @Environment(AppStore.self) private var store
     @Environment(\.modelContext) private var modelContext
-    @Query private var savedSearches: [SavedSearch]
+    @Query(sort: \SavedSearch.createdAt) private var savedSearches: [SavedSearch]   // as Search and Timeline list them
     @State private var editingChannel: SavedSearch? = nil
     @State private var channelRenameText = ""
 
     var body: some View {
-        Section("Channels") {
+        Section {
             if savedSearches.isEmpty {
                 Text("Save a search or a timeline and it will live here.")
                     .foregroundStyle(.secondary)
@@ -591,8 +595,8 @@ struct ChannelsSection: View {
                 } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(channel.name)
-                            Text(channel.query).font(.caption).foregroundStyle(.secondary)
+                            Text(channel.name).foregroundStyle(Color.nbBlack)
+                            Text(channel.query).font(.caption).foregroundStyle(Color.nbTextSecondary)
                         }
                     } icon: {
                         Image(systemName: channel.channelType == "timeline"
@@ -610,6 +614,8 @@ struct ChannelsSection: View {
                     }
                 }
             }
+        } header: {
+            if !title.isEmpty { Text(title) }
         }
         .alert("Rename Channel", isPresented: Binding(
             get: { editingChannel != nil },

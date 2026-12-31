@@ -925,9 +925,7 @@ struct MessageBubbleView: View {
 
     private func timeLabel(_ iso: String) -> String {
         guard let date = ATDate.parse(iso) else { return "" }
-        let fmt = DateFormatter()
-        fmt.dateFormat = "HH:mm"
-        return fmt.string(from: date)
+        return date.formatted(date: .omitted, time: .shortened)   // the phone's own clock, 12 or 24 hour
     }
 }
 
