@@ -1718,8 +1718,8 @@ a.post-timestamp:hover {
 }
 
 .reader-mode-btn.active {
-  background: var(--nb-black);
-  color: var(--color-bg);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 /* Mark all read button */
@@ -2035,6 +2035,7 @@ a.post-timestamp:hover {
    (position: absolute; left: -9px on .reply-group) remains fully visible */
 .reply-group-body {
   overflow-x: hidden;
+  padding: 0 4px 4px 0; /* room for the cards' offset shadow, which this clipped */
 }
 
 /* Post cards inside a reply group inherit the depth color as their left border */
@@ -3223,12 +3224,14 @@ a.post-timestamp:hover {
   flex: 1;
   min-width: 80px;
   max-width: 160px;
+  border: 2px solid var(--nb-black);
+  box-shadow: 2px 2px 0 var(--nb-black);
 }
 
 /* Icon-only tool buttons — fixed square size, consistent style */
 .profile-tool-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: flex;
   align-items: center;
@@ -4225,6 +4228,12 @@ a.post-timestamp:hover {
   right: -6px;
 }
 
+/* On the chosen row the accent badge vanished into the accent row */
+.sidebar-nav-item.active .notif-badge {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
 /* ---- Sidebar channels separator + footer (M43) ---- */
 .sidebar-channels-sep {
   height: 3px;
@@ -4254,16 +4263,13 @@ a.post-timestamp:hover {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 8px var(--space-sm);
+  padding: 10px 12px; /* the same row as Settings above it */
   border-radius: 0;
   background: none;
   border: none;
   cursor: pointer;
-  font-family: 'Syne', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+  text-align: left;
   color: var(--color-text-muted);
   width: 100%;
   transition: background 0.12s, color 0.12s;
@@ -5031,40 +5037,6 @@ a.post-timestamp:hover {
    NEUBRUTALISM + MEMPHIS — Polish & Empty States
 ================================================================ */
 
-/* Memphis: geometric accent shapes on empty states (CSS-only) */
-.feed-empty,
-.gallery-loading,
-.gallery-end-msg {
-  position: relative;
-  overflow: hidden;
-}
-
-.feed-empty::before {
-  content: '';
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%) rotate(15deg);
-  width: 40px;
-  height: 40px;
-  border: 3px solid var(--color-accent);
-  opacity: 0.18;
-  pointer-events: none;
-}
-
-.feed-empty::after {
-  content: '';
-  position: absolute;
-  bottom: 10px;
-  right: 30%;
-  width: 24px;
-  height: 24px;
-  background: var(--color-lime);
-  border-radius: 50%;
-  opacity: 0.22;
-  pointer-events: none;
-}
-
 /* View heading — Syne, bold, uppercase */
 .view-heading {
   font-family: 'Syne', sans-serif;
@@ -5589,8 +5561,8 @@ a.post-timestamp:hover {
 
 .timeline-zoom-btn {
   padding: 4px 10px;
-  border: 2px solid var(--color-border);
-  border-radius: 4px;
+  border: 2px solid var(--nb-black);
+  border-radius: 0;
   background: transparent;
   font-size: 0.75rem;
   cursor: pointer;
@@ -8287,3 +8259,17 @@ button.post-timestamp:hover { text-decoration: underline; }
 .nav-avatar-btn, .feed-seen-hint-btn { min-height: 44px; min-width: 44px; }
 [data-author-did][hidden], .feed-item[hidden] { display: none !important; }
 @media (max-width: 767px) { .timeline-search-row .timeline-search-wrap { flex: 1 1 calc(100% - 56px); } }
+
+/* The same for a finger's other controls. With a mouse they stay compact. */
+.profile-actions-row { gap: var(--space-sm); }
+@media (pointer: coarse), (max-width: 767px) {
+  .filter-chip, .advanced-toggle-btn, .adv-media-chip, .reader-mode-btn, .reader-mark-all-btn,
+  .tv-chip, .stream-pill, .dms-new-btn, .timeline-search-go, .timeline-save-btn,
+  .timeline-zoom-btn, .timeline-zoom-label {
+    min-height: 44px;
+  }
+  .timeline-zoom-btn, .timeline-save-btn { min-width: 44px; }
+  .timeline-zoom-label { display: flex; align-items: center; justify-content: center; }
+  .stream-color-swatch { width: 44px; height: 44px; }
+  .tv-chips, .stream-color-row { gap: var(--space-sm); flex-wrap: wrap; }
+}
