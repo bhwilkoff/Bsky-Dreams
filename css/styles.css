@@ -1718,8 +1718,8 @@ a.post-timestamp:hover {
 }
 
 .reader-mode-btn.active {
-  background: var(--nb-black);
-  color: var(--color-bg);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 /* Mark all read button */
@@ -2035,6 +2035,7 @@ a.post-timestamp:hover {
    (position: absolute; left: -9px on .reply-group) remains fully visible */
 .reply-group-body {
   overflow-x: hidden;
+  padding: 0 4px 4px 0; /* room for the cards' offset shadow, which this clipped */
 }
 
 /* Post cards inside a reply group inherit the depth color as their left border */
@@ -3223,6 +3224,9 @@ a.post-timestamp:hover {
   flex: 1;
   min-width: 80px;
   max-width: 160px;
+  height: 36px;
+  border: 2px solid var(--nb-black);
+  box-shadow: 2px 2px 0 var(--nb-black);
 }
 
 /* Icon-only tool buttons — fixed square size, consistent style */
@@ -4225,6 +4229,12 @@ a.post-timestamp:hover {
   right: -6px;
 }
 
+/* On the chosen row the accent badge vanished into the accent row */
+.sidebar-nav-item.active .notif-badge {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
 /* ---- Sidebar channels separator + footer (M43) ---- */
 .sidebar-channels-sep {
   height: 3px;
@@ -4254,16 +4264,13 @@ a.post-timestamp:hover {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 8px var(--space-sm);
+  padding: 10px 12px; /* the same row as Settings above it */
   border-radius: 0;
   background: none;
   border: none;
   cursor: pointer;
-  font-family: 'Syne', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+  text-align: left;
   color: var(--color-text-muted);
   width: 100%;
   transition: background 0.12s, color 0.12s;
@@ -5589,8 +5596,8 @@ a.post-timestamp:hover {
 
 .timeline-zoom-btn {
   padding: 4px 10px;
-  border: 2px solid var(--color-border);
-  border-radius: 4px;
+  border: 2px solid var(--nb-black);
+  border-radius: 0;
   background: transparent;
   font-size: 0.75rem;
   cursor: pointer;

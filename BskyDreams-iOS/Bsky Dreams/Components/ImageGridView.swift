@@ -397,8 +397,10 @@ struct LightboxView: View {
         }
     }
 
+    /// Both at the trailing end: on an iPad the window's own buttons hold the leading corner.
     private var headerBar: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 12) {
+            Spacer()
             Button {
                 Task { await saveCurrentImage() }
             } label: {
@@ -424,9 +426,6 @@ struct LightboxView: View {
             .nbGlass(in: Circle())
             .disabled(isSaving)
             .accessibilityLabel("Save image")
-            .padding(.leading, 16)
-
-            Spacer()
 
             NBGlassButton(label: "Close", systemImage: "xmark", size: 48) { dismiss() }
                 .padding(.trailing, 16)

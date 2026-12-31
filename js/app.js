@@ -9612,7 +9612,7 @@
         const y = padT + chartH - (chartH * i / 4);
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-        ctx.font = '9px Inter, sans-serif';
+        ctx.font = '11px Inter, sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText(formatCount(Math.round(maxVal * i / 4)), padL - 3, y + 3);
       }
@@ -9637,7 +9637,7 @@
         if (i % 5 === 0 && d.date) {
           const label = new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
           ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-          ctx.font = '8px Inter, sans-serif';
+          ctx.font = '11px Inter, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(label, x + barW / 2, H - 4);
         }
@@ -9648,7 +9648,7 @@
       ctx.fillStyle = accent;
       ctx.fillRect(legendX, padT, 10, 8);
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#0a0a0a';
-      ctx.font = '9px Inter, sans-serif';
+      ctx.font = '11px Inter, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('Likes', legendX + 13, padT + 8);
       ctx.fillStyle = green;
