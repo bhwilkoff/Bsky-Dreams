@@ -147,6 +147,13 @@
 			);
 			target = B790F18D2F6B94B300CDCE23 /* ShareExtension */;
 		};
+		EE0000000000000000000B01 /* Exceptions for "ShareExtension" folder in "Bsky Dreams" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ShareViewController.swift,
+			);
+			target = B755E3C32F6643DF001882AD /* Bsky Dreams */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -159,6 +166,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				B790F1992F6B94B300CDCE23 /* Exceptions for "ShareExtension" folder in "ShareExtension" target */,
+				EE0000000000000000000B01 /* Exceptions for "ShareExtension" folder in "Bsky Dreams" target */,
 			);
 			path = ShareExtension;
 			sourceTree = "<group>";
@@ -890,6 +898,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
+				EXCLUDED_SOURCE_FILE_NAMES = ShareViewController.swift;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Bsky Dreams";
