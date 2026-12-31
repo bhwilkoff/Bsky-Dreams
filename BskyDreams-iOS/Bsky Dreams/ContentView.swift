@@ -128,6 +128,9 @@ struct MainAppView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization(tabCustomization)
+        // The shell carries the chosen accent, or every plain row and the selected tab
+        // fall back to the system's blue beside it (§3.3).
+        .tint(Color.nbAccentLegible)
         .onChange(of: showsSidebarPlaces, initial: true) { _, shown in
             store.sidebarPlacesShown = shown
             // Narrowed to compact (Duo closed, Split View): a selected sidebar place hands
@@ -591,8 +594,8 @@ struct ChannelsSection: View {
                 } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(channel.name)
-                            Text(channel.query).font(.caption).foregroundStyle(.secondary)
+                            Text(channel.name).foregroundStyle(Color.nbBlack)
+                            Text(channel.query).font(.caption).foregroundStyle(Color.nbTextSecondary)
                         }
                     } icon: {
                         Image(systemName: channel.channelType == "timeline"

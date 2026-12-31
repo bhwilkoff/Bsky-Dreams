@@ -776,7 +776,7 @@ struct StreamView: View {
                 Text(detail)
                     .font(.inter(12))
                     .opacity(0.8)
-                    .lineLimit(1)
+                    .lineLimit(2, reservesSpace: true)
             }
             .foregroundStyle(selected ? Color.nbOnAccent : Color.nbBlack)
             .padding(12)
