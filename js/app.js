@@ -10101,7 +10101,7 @@
 
     const CARD_W   = 158;
     // CARD_H must match the actual CSS-rendered card height exactly.
-    // Card = border(4) + padding(8) + author-row(18) + gap(2) + text-2lines(28) + footer(12) = 72px
+    // Card = border(4) + padding(8) + author-row(18) + gap(2) + text-4lines(56) + footer(14) + 2 spare = 104px
     const CARD_H   = 104;
     const LANE_H   = CARD_H + 4;  // 108px per lane — 4px breathing room between adjacent lanes
     const GAP_AXIS = 8;            // gap between axis line and nearest card edge; clears the dot
@@ -10111,7 +10111,8 @@
 
     // Compute max lanes separately for above vs below, using actual available space
     const MAX_LANES_ABOVE = Math.max(1, Math.floor((AXIS_Y - GAP_AXIS) / LANE_H));
-    const MAX_LANES_BELOW = Math.max(1, Math.floor((wrapH - AXIS_Y - TICK_H) / LANE_H));
+    // No lane below when a short window has no room for a whole card there: it would be cut off.
+    const MAX_LANES_BELOW = Math.floor(Math.max(0, wrapH - AXIS_Y - TICK_H + 4) / LANE_H);
 
     scrollInner.style.width  = containerW + 'px';
     scrollInner.style.height = wrapH + 'px';
