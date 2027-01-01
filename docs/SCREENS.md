@@ -83,7 +83,7 @@ For: say something to the people who follow them
 ## Conversation
 
 Files: index.html, js/app.js, css/styles.css
-Views: view thread
+Views: view thread, dialog confirmDialog in app.js
 From: Home > a post
 For: read a post and what people said back
 
