@@ -5133,6 +5133,9 @@ a.post-timestamp:hover {
 }
 @media (max-width: 479px) {
   .compose-actions .btn-primary { padding-inline: 12px; }
+  /* Four 44 px buttons leave no room beside them: Post takes its own line, inside the margin. */
+  .compose-footer:not(.compose-footer--quote) { flex-wrap: wrap; }
+  .compose-footer:not(.compose-footer--quote) > .compose-actions { margin-left: auto; }
 }
 
 /* PTR indicator: coral color */

@@ -83,7 +83,7 @@ For: say something to the people who follow them
 ## Conversation
 
 Files: index.html, js/app.js, css/styles.css
-Views: view thread
+Views: view thread, dialog confirmDialog in app.js
 From: Home > a post
 For: read a post and what people said back
 
@@ -219,6 +219,13 @@ Views: TabColumns
 From: Home
 For: see what the people they follow are saying
 
+## Home
+
+Files: index.html, js/app.js, css/styles.css
+Views: view feed
+From: the app, signed in
+For: see what people they follow are saying
+
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The posts | someone catching up | read what is new | most visits | |
@@ -235,3 +242,32 @@ For: follow one conversation from the start
 | --- | --- | --- | --- | --- |
 | The post and its replies | someone who wants the whole exchange | read who said what to whom | most visits | |
 | Reply | someone with something to add | answer in place | some visits | |
+
+| Following, Conversations, and Trending | the same | choose which posts come | many visits | |
+| Filters | someone tired of a subject | hide it | rarely | |
+| Show anyway | someone who has read everything | see it again | rarely | |
+
+## Settings
+
+Files: index.html, js/app.js, css/styles.css
+Views: the Settings panel
+From: Account and sign out > Settings
+For: set the app up the way they like it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Close | the same | go back | most visits | |
+| Color and dark mode | someone making it their own | change the look | rarely | |
+| Feed choices | someone whose home feed is not what they want | change what comes | rarely | |
+
+## TV
+
+Files: index.html, js/app.js, css/styles.css
+Views: view tv
+From: TV
+For: sit back and watch videos
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Start | someone who wants to be shown something | watch without choosing | most visits | |
+| The topics, and Hide adult content | someone in a mood, or with others in the room | choose what plays | many visits | |
