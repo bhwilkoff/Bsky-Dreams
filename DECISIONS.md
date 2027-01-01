@@ -1536,3 +1536,17 @@ if a web feed doesn't. The rules live twice, in `js/app.js` and `FeedLessons`, a
 `tools/lesson-cases.json` holds both; change the cases first. A learned word that describes who someone
 is goes into `identity` in both copies of `lesson-words.json`. Where a view's own adult switch and the
 person's Bluesky label settings differ, the stricter one wins.
+
+---
+
+## [SHARED] A picture is sized in pixels and goes up through one door
+
+**Rule:** no picture goes to Bluesky over 950,000 bytes. On iOS `uploadBlob` sizes every image itself;
+on the web a new upload calls `resizeImageFile` first. A link card's picture counts.
+
+**Why:** the owner's post was refused at 2,353,166 bytes (December 31, 2026). `UIGraphicsImageRenderer`
+without a format draws at screen scale, so the "2048" cap made 4096 to 6144 pixel pictures, and the last
+fallback could be over the limit. Link card pictures were never sized.
+
+**How to apply:** size stored or sent images with ImageIO. If a UIKit renderer must be used for one, set
+`format.scale`. `tools/test_ios_sync.py` sends a 12 MP picture through `PictureFit`.

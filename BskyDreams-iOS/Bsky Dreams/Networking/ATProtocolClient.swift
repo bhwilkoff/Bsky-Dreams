@@ -113,11 +113,18 @@ final class ATProtocolClient {
         _ = try await perform(req) as EmptyResponse
     }
 
+    /// Every picture goes up through here, so it is sized here and none can be over the limit.
     func uploadBlob(data: Data, mimeType: String) async throws -> BlobResponse {
+        var body = data
+        if mimeType.hasPrefix("image/") {
+            guard let picture = await Task.detached(priority: .userInitiated, operation: { PictureFit.forUpload(data) }).value
+            else { throw APIError.pictureTooBig }
+            body = picture
+        }
         var req = URLRequest(url: baseURL.appendingPathComponent("com.atproto.repo.uploadBlob"))
         req.httpMethod = "POST"
         req.setValue(mimeType, forHTTPHeaderField: "Content-Type")
-        req.httpBody = data
+        req.httpBody = body
         req = try await authorizedRequest(req)
         return try await perform(req)
     }
@@ -504,14 +511,17 @@ enum APIError: LocalizedError {
     case invalidResponse
     case serverError(Int, String)
     case decodingFailed
+    case pictureTooBig
     /// HTTP 200 but the response body didn't match our model. The operation SUCCEEDED;
     /// only the echo couldn't be parsed. Carries the missing-key path for diagnosis.
     case responseUnreadable(String)
 
     var errorDescription: String? {
         switch self {
-        case .invalidResponse: "Invalid server response"
-        case .serverError(let code, let msg): "Server error \(code): \(msg)"
+        case .invalidResponse: "Bluesky sent back something unexpected."
+        // Status 0 is this app's own wording, or the video service's.
+        case .serverError(let code, let msg): code == 0 ? msg : PlainWords.refusal(code, msg)
+        case .pictureTooBig: PlainWords.pictureTooBig
         case .decodingFailed: "Bluesky sent back something unexpected."
         case .responseUnreadable(let detail): "Response not readable (\(detail))"
         }

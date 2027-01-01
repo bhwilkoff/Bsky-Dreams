@@ -6892,12 +6892,26 @@
     }
   }
 
+  /** Why a post didn't send, in words: what happened and what to do. */
+  function plainPostError(err) {
+    const msg = err?.message || '';
+    if (/blob too big/i.test(msg) || err?.status === 413) return 'A picture or video is too big. Take it off or pick another, then post again.';
+    if (err?.status === 401 || err?.error === 'ExpiredToken') return 'You\u2019re signed out. Sign in again, then retry.';
+    if (err?.status === 429) return 'Bluesky wants a short break. Wait a few minutes, then try again.';
+    if (err?.status >= 500) return 'Bluesky is having trouble. Try again in a few minutes.';
+    if (/failed to fetch|load failed|networkerror/i.test(msg)) return 'Couldn\u2019t reach Bluesky. Check your connection, then try again.';
+    if (!msg || /app\.bsky|com\.atproto|\$\.|^(API|Upload) error/.test(msg)) return 'Bluesky didn\u2019t accept that. Change it, then try again.';
+    return msg;
+  }
+
   /** Upload an embed's _thumbUrl as a blob so native Bluesky renders a card. Non-fatal. */
   async function uploadEmbedThumb(embed) {
     if (!embed?._thumbUrl) return;
     try {
       const thumbBlob = await (await fetch(embed._thumbUrl, { signal: AbortSignal.timeout(15000) })).blob();
-      embed.thumb = await API.uploadBlob(new File([thumbBlob], 'thumb.jpg', { type: thumbBlob.type || 'image/jpeg' }));
+      // A link's picture has the smallest limit of all, and sites serve huge ones.
+      const thumbFile = new File([thumbBlob], 'thumb.jpg', { type: thumbBlob.type || 'image/jpeg' });
+      embed.thumb = await API.uploadBlob(await resizeImageFile(thumbFile));
     } catch { /* post without a thumbnail */ }
   }
 
@@ -7118,7 +7132,7 @@
         setTimeout(() => { quoteSuccessBanner.hidden = true; }, 3000);
       }
     } catch (err) {
-      showError(quoteModalError, err.message || 'Failed to post quote.');
+      showError(quoteModalError, plainPostError(err));
       quoteModalSubmit.disabled    = false;
       quoteModalSubmit.textContent = 'Quote Post';
     }
@@ -8586,7 +8600,7 @@
           renderThread(data.thread, currentThread?.authorHandle || '');
         }
       } catch (err) {
-        errorEl.textContent   = err.message || 'Failed to post reply.';
+        errorEl.textContent   = plainPostError(err);
         errorEl.hidden        = false;
         submitBtn.textContent = 'Reply';
         syncReplySubmit();
@@ -9373,7 +9387,7 @@
         postLink.addEventListener('click', () => clearTimeout(timer), { once: true });
       }
     } catch (err) {
-      showError(composeError, err.message || 'Failed to post.');
+      showError(composeError, plainPostError(err));
     } finally {
       btn.textContent = 'Post';
       composeImgBtn.disabled = composeImages.length >= 4;
