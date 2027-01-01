@@ -29,7 +29,7 @@ For: go to another part of the app
 
 ## Messages
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view dms
 From: Messages
 For: read and answer private messages
@@ -53,7 +53,7 @@ For: look through the pictures from people they follow
 
 ## Reader
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view reader
 From: Reader
 For: read the articles people they follow linked to
@@ -175,7 +175,7 @@ For: see when things were posted, along a line of time
 
 ## Search
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view search
 From: Search
 For: find posts and people
@@ -200,7 +200,7 @@ For: sit back and watch videos one after another
 
 ## Stream
 
-Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Stream/StreamView.swift
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Stream/StreamView.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view stream, StreamView
 From: Stream
 For: sit back and let posts go by, one at a time
@@ -213,7 +213,7 @@ For: sit back and let posts go by, one at a time
 
 ## Constellation
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view constellation
 From: Constellation
 For: see who talks with whom around one person
@@ -301,3 +301,14 @@ For: sit back and watch videos
 | --- | --- | --- | --- | --- |
 | Start | someone who wants to be shown something | watch without choosing | most visits | |
 | The topics, and Hide adult content | someone in a mood, or with others in the room | choose what plays | many visits | |
+
+## Channels
+
+Files: BskyDreams-iOS/Bsky Dreams/ContentView.swift
+Views: ChannelsView, DetailView
+From: Sidebar > Channels
+For: go back to a saved search or timeline
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The saved channels | someone who saved a search or a timeline | open it again | some visits | |
