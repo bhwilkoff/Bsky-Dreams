@@ -88,6 +88,7 @@ extension View {
         return self
             .navigationTitle(nbTitleCase(title))
             .navigationBarTitleDisplayMode(.inline)
+            .nbPaper()   // §13.5: sheets too, which stood on plain white
             .modifier(NBRootCloseItem(enabled: isBack))
             .toolbar {
                 if !isMarker {

@@ -505,6 +505,7 @@ struct NBUndoBanner: View {
         .background(Color.nbWhite)
         .nbBorder()
         .nbShadow()
+        .frame(maxWidth: 480)   // one line and two buttons: a wide window put Undo far from what it undoes
         .padding(.horizontal, 12)
         .task {
             AccessibilityNotification.Announcement("\(message). Undo is available.").post()
@@ -537,9 +538,13 @@ struct NBErrorBanner: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             if let retry {
-                Button("Retry", action: retry)
-                    .font(.syne(12))
-                    .foregroundStyle(Color.nbAccentLegible)
+                Button(action: retry) {
+                    Text("Retry")
+                        .font(.syne(12))
+                        .foregroundStyle(Color.nbAccentLegible)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
                     .accessibilityLabel("Retry")
             }
             if let onDismiss {
@@ -549,15 +554,32 @@ struct NBErrorBanner: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Color.nbTextSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Dismiss")
             }
         }
         .padding(12)
         .background(Color(hex: "#FF5C35").opacity(0.12))
+        // It floats over posts and photos: an opaque ground under the tint keeps it readable.
+        .background(Color.nbWhite)
         .nbBorder(Color(hex: "#FF5C35"), width: 2)
         .padding(.horizontal, 12)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The banner for a post that failed after its sheet closed. Its own type, so the
+/// screenshot tools count it as a screen.
+struct FailedPostPanel: View {
+    let reason: String
+    let retry: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        NBErrorBanner(message: "Your post didn't send. \(reason)", retry: retry, onDismiss: onDismiss)
+            .frame(maxWidth: 504)   // as the undo banner: a wide window put Retry far from its words
     }
 }
 

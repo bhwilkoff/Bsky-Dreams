@@ -546,7 +546,8 @@ struct ChatView: View {
 
     private var inputBar: some View {
         HStack(spacing: 8) {
-            TextField("Message...", text: $messageText, axis: .vertical)
+            TextField("Message...", text: $messageText,
+                      prompt: Text("Message...").foregroundStyle(Color.nbTextSecondary), axis: .vertical)
                 .font(.inter(15))
                 .lineLimit(5)
                 .focused($isInputFocused)
@@ -925,9 +926,7 @@ struct MessageBubbleView: View {
 
     private func timeLabel(_ iso: String) -> String {
         guard let date = ATDate.parse(iso) else { return "" }
-        let fmt = DateFormatter()
-        fmt.dateFormat = "HH:mm"
-        return fmt.string(from: date)
+        return date.formatted(date: .omitted, time: .shortened)   // the phone's own clock, 12 or 24 hour
     }
 }
 
@@ -1084,7 +1083,8 @@ struct NewConversationView: View {
                 .tracking(1)
                 .foregroundStyle(Color.nbBlack)
             HStack(spacing: 8) {
-                TextField("Paste a link or a code…", text: $joinLinkText)
+                TextField("Paste a link or a code…", text: $joinLinkText,
+                          prompt: Text("Paste a link or a code…").foregroundStyle(Color.nbTextSecondary))
                     .font(.inter(15))
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -1250,16 +1250,9 @@ struct RequestsInboxView: View {
                 Button {
                     Task { await decline(convo) }
                 } label: {
-                    Text("Decline")
-                        .font(.syne(13, weight: .bold))
-                        .tracking(0.5)
-                        .foregroundStyle(Color.nbBlack)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Color.nbWhite)
-                        .nbBorder()
+                    Text("Decline").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NeubrutalistButtonStyle(color: .nbWhite))   // Accept's shape and type, quieter
                 .disabled(processingId == convo.id)
             }
         }
@@ -1382,16 +1375,9 @@ struct GroupSheetView: View {
 
                     Section {
                         Button { showLeaveConfirm = true } label: {
-                            Text("Leave Group")
-                                .font(.syne(13, weight: .bold))
-                                .tracking(0.5)
-                                .foregroundStyle(.red)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(Color.nbWhite)
-                                .nbBorder()
+                            Text("Leave Group").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(NeubrutalistButtonStyle(color: .red))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     }
@@ -1596,7 +1582,7 @@ struct AddPeopleView: View {
                         NBTextField(
                             placeholder: "Search by handle...",
                             text: $searchQuery,
-                            label: "Add People"
+                            label: "Find People"
                         )
                         .onChange(of: searchQuery) { _, q in
                             errorMessage = nil
