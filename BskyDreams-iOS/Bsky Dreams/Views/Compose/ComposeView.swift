@@ -227,7 +227,7 @@ struct ComposeView: View {
     private var characterCounter: some View {
         ZStack {
             Circle()
-                .stroke(Color.nbBorder, lineWidth: 2)
+                .stroke(Color.nbTextTertiary.opacity(0.35), lineWidth: 2)   // nbBorder vanishes on the bar's glass
                 .frame(width: 28, height: 28)
             Circle()
                 .trim(from: 0, to: CGFloat(text.count) / CGFloat(maxLength))
@@ -356,7 +356,7 @@ struct ComposeView: View {
 
     private var linkInputField: some View {
         HStack {
-            TextField("https://...", text: $linkURL)
+            TextField("Link", text: $linkURL, prompt: Text("https://...").foregroundStyle(Color.nbTextSecondary))
                 .font(.inter(14))
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
@@ -744,7 +744,7 @@ struct GifPickerView: View {
                 HStack {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(Color.nbTextTertiary)
-                    TextField("Search KLIPY", text: $query)
+                    TextField("Search KLIPY", text: $query, prompt: Text("Search KLIPY").foregroundStyle(Color.nbTextSecondary))
                         .font(.inter(14))
                         .submitLabel(.search)
                         .onSubmit { Task { await searchGifs() } }
@@ -799,10 +799,11 @@ struct GifPickerView: View {
             .navigationTitle("GIF")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
+            .nbPaper()
         }
         .task { await loadTrending() }
         .onChange(of: query) { _, newVal in if newVal.isEmpty { gifs = [] } }

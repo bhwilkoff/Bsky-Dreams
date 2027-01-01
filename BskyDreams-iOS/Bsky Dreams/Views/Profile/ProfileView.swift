@@ -258,27 +258,22 @@ struct ProfileView: View {
                 }
                 .padding(.top, 10)
 
-                // Tool buttons row — icon-only squares, evenly distributed
+                // Tool buttons row: four equal columns, so words of different lengths stay evenly spaced
                 HStack(spacing: 8) {
-                    Spacer()
                     toolButton("chart.bar", "ANALYTICS", a11y: "View analytics") {
                         store.push(AnalyticsDestination(actor: profile.handle), column: navColumn)
                     }
-                    Spacer()
                     toolButton("network", "NETWORK", a11y: "View network constellation") {
                         store.push(ConstellationDestination(actor: profile.handle), column: navColumn)
                     }
-                    Spacer()
                     toolButton("calendar.day.timeline.leading", "TIMELINE", a11y: "View timeline") {
                         store.select(.timeline)
                         store.pendingTimelineQuery = "@\(profile.handle)"
                     }
-                    Spacer()
                     // Their posts, one at a time, full screen (§11).
                     toolButton("play.rectangle", "STREAM", a11y: "Stream @\(profile.handle)'s posts") {
                         StreamSession.shared.play(.author(did: profile.did, handle: profile.handle))
                     }
-                    Spacer()
                 }
                 .padding(.top, 10)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)   // fixed tiles + captions = chrome
@@ -317,6 +312,8 @@ struct ProfileView: View {
                     .tracking(0.5)
                     .foregroundStyle(Color.nbTextSecondary)
             }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(a11y)

@@ -77,7 +77,7 @@ struct LoginView: View {
                         } label: {
                             Text("Create an App Password for Stronger Security")
                                 .font(.inter(12))
-                                .foregroundStyle(Color.primary)
+                                .foregroundStyle(Color.nbLinkColor)   // §3.3: links are the accent
                                 .underline()
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -118,6 +118,7 @@ struct LoginView: View {
                 }
                 .nbBorder()
                 .nbShadow(size: 6)
+                .frame(maxWidth: 440)   // two short fields; a wide window is not a reason to stretch them
                 .padding(.horizontal, 24)
 
                 Spacer()

@@ -158,7 +158,7 @@ struct AnalyticsView: View {
         return HStack(spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "at").foregroundStyle(Color.nbTextTertiary)
-                TextField("Anyone's handle", text: $searchActor)
+                TextField("Anyone's handle", text: $searchActor, prompt: Text("Anyone's handle").foregroundStyle(Color.nbTextSecondary))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.go)
@@ -412,7 +412,7 @@ struct AnalyticsView: View {
                                 Label(nbCompactCount(post.likeCount ?? 0),   systemImage: "heart.fill")
                                     .foregroundStyle(Color.nbAccentLegible)
                                 Label(nbCompactCount(post.repostCount ?? 0), systemImage: "arrow.2.squarepath")
-                                    .foregroundStyle(Color.nbLime)
+                                    .foregroundStyle(Color.nbRepost)   // lime is a fill: 1.5:1 as words (§3.3)
                                 Label(nbCompactCount(post.replyCount ?? 0),  systemImage: "bubble.left.fill")
                                     .foregroundStyle(Color.nbLinkColor)
                             }
