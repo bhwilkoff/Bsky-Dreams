@@ -134,7 +134,7 @@ struct ThreadView: View {
             Color.clear.frame(width: split.1)
             // Right page: the replies.
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     // Magazine header (§13): kicker, then the count that matters.
                     VStack(alignment: .leading, spacing: 8) {
                         NBKicker(text: "What people are saying")
@@ -196,7 +196,7 @@ struct ThreadView: View {
     private func singleColumn(_ threadPost: ThreadPost) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 4) {
+                LazyVStack(spacing: 14) {   // about 14 pt between cards (§13.4)
                     Color.clear.frame(height: 0).id("thread-top")
 
                     // Ancestors shown above root (oldest first)
@@ -275,7 +275,7 @@ struct ThreadView: View {
         guard let replyPost = reply.post else { return AnyView(EmptyView()) }
         let post = replyPost.post
         let hasMoreReplies = !(replyPost.replies?.isEmpty ?? true)
-        return AnyView(VStack(spacing: 4) {
+        return AnyView(VStack(spacing: 14) {
             PostCardView(
                 post: post,
                 depth: min(depth, 7),

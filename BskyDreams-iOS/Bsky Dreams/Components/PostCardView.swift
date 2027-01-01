@@ -925,6 +925,7 @@ struct ReportSheet: View {
                     form
                 }
             }
+            .nbPaper()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -960,6 +961,7 @@ struct ReportSheet: View {
                               onDismiss: { self.errorMessage = nil })
             }
         }
+        .scrollContentBackground(.hidden)   // the paper shows behind the rows (§13.5)
     }
 
     private func submit() {

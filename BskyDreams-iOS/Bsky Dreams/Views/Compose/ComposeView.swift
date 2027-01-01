@@ -1167,6 +1167,7 @@ struct AltTextSheet: View {
                 Spacer()
             }
             .padding(16)
+            .nbPaper()
             .navigationTitle("Add Alt Text")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
