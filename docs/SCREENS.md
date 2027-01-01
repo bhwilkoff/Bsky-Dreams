@@ -267,7 +267,7 @@ For: see what people they follow are saying
 
 ## A post and its replies
 
-Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift
+Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift, BskyDreams-iOS/Bsky Dreams/Views/Thread/ThreadView.swift
 Views: ThreadView
 From: an item
 For: follow one conversation from the start
