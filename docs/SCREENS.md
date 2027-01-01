@@ -217,20 +217,20 @@ For: see what people they follow are saying
 
 Files: index.html, js/app.js, css/styles.css
 Views: the Settings panel
-From: the avatar menu or the sidebar
+From: Account and sign out > Settings
 For: set the app up the way they like it
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
+| Close | the same | go back | most visits | |
 | Color and dark mode | someone making it their own | change the look | rarely | |
 | Feed choices | someone whose home feed is not what they want | change what comes | rarely | |
-| Close | the same | go back | most visits | |
 
 ## TV
 
 Files: index.html, js/app.js, css/styles.css
 Views: view tv
-From: TV in the sidebar (the Video screen)
+From: TV
 For: sit back and watch videos
 
 | Element | Who | Came to | How often | Owner |
