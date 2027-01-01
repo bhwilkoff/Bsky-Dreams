@@ -22,4 +22,5 @@ jobs:
       - uses: actions/checkout@v7
       - run: for f in js/app.js js/api.js js/auth.js js/theme-boot.js; do node --check "$f"; done
       - run: node --test tools/test_web.mjs
+      - run: node --test tools/test_web_touch.mjs
       - run: python3 tools/test_agent_rules.py

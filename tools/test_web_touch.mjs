@@ -1,6 +1,3 @@
-// MEASURES: at 375 px with a finger, whether every button, box, and choice is at least 44 px tall, drawn by a real Chrome.
-// IF RED: 2, someone on a phone has to aim twice, and the named control gets its height back.
-// SEEN RED: with the 44 px rule for Refresh and "Hide adult content" taken out of css/styles.css.
 // Run: node --test tools/test_web_touch.mjs (needs Chrome or Chromium; CHROME names another one).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -24,6 +21,9 @@ const SMALL = `[...document.querySelectorAll('button, select, textarea, input:no
 const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium']
   .find((path) => path && existsSync(path));
 
+// MEASURES (design): at 375 px with a finger, every button, box, and choice is tall enough to press, drawn by a real Chrome.
+// IF RED (2): fix before merging; someone on a phone has to aim twice, and the named control gets its height back.
+// SEEN RED: css/styles.css: `.adult-toggle-label, .tv-adult-label, .feed-refresh-btn, .btn,` -> `.btn,`
 test('every control on a phone is at least 44 px tall', { timeout: 120000 }, async () => {
   assert.ok(chrome, 'no Chrome found; set CHROME to one');
   const server = createServer((req, res) => {
@@ -35,7 +35,7 @@ test('every control on a phone is at least 44 px tall', { timeout: 120000 }, asy
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const profile = mkdtempSync(join(tmpdir(), 'touch-'));
   const browser = spawn(chrome, ['--headless=new', '--no-first-run', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', 'about:blank'], { stdio: 'ignore' });
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
   let socket;
   try {
     const portFile = join(profile, 'DevToolsActivePort');

@@ -168,15 +168,15 @@ test('ink on every offered accent is readable', () => {
   }
 });
 
-// MEASURES: whether the engagement chart puts a whole, readable date under its bars.
-// IF RED: 2, a date is missing, cut off, or printed over the next one.
-// SEEN RED: with every fifth bar dated, with the clamp at the edge removed, and with a date under all 25 bars.
+// MEASURES (design): the engagement chart puts a whole date, at least 11 px tall, under its bars.
+// IF RED (2): fix before merging; a date is missing, cut off, too small, or printed over the next one.
+// SEEN RED: js/app.js: `ctx.font = '11px Inter, sans-serif';` -> `ctx.font = '6px Inter, sans-serif';`
 test('the engagement chart dates its bars, and no date is cut or overlaps', () => {
   // A letter in Inter at 11 px is at most 7 px wide, about "Dec 31" at 42.
   const chart = (count, likeCount, width) => {
     const words = [];
     const ctx = new Proxy({ measureText: (word) => ({ width: word.length * 7 }) }, {
-      get: (own, key) => own[key] ?? ((...args) => { if (key === 'fillText') words.push({ word: args[0], x: args[1], align: own.textAlign }); }),
+      get: (own, key) => own[key] ?? ((...args) => { if (key === 'fillText') words.push({ word: args[0], x: args[1], align: own.textAlign, size: parseInt(own.font, 10) }); }),
       set: (own, key, value) => { own[key] = value; return true; },
     });
     const { drawEngagementChart } = load(['formatCount', 'drawEngagementChart'], {
@@ -184,7 +184,8 @@ test('the engagement chart dates its bars, and no date is cut or overlaps', () =
       window: {}, document: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }),
     });
     drawEngagementChart(Array.from({ length: count }, () => ({ likeCount, repostCount: 0, indexedAt: '2026-05-24T18:00:00Z' })));
-    for (const { word, x, align } of words) {
+    for (const { word, x, align, size } of words) {
+      assert.ok(size >= 11, `"${word}" is drawn at ${size} px`);
       const wide = word.length * 7;
       const left = align === 'right' ? x - wide : align === 'center' ? x - wide / 2 : x;
       assert.ok(left >= 0 && left + wide <= width, `"${word}" runs from ${left} to ${left + wide} on a chart ${width} wide`);
