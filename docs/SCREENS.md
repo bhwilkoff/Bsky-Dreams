@@ -78,6 +78,7 @@ For: say something to the people who follow them
 | The words, and Post | someone with something to say | put it out there | most visits | |
 | Picture, GIF, video | someone with something to show | add what they are talking about | many visits | |
 | The count | someone writing at length | know how much room is left | some visits | |
+| The speech bubble (who can reply and quote) | someone posting something they do not want a crowd on | limit who can answer | rarely | |
 
 ## Conversation
 
@@ -145,7 +146,7 @@ For: see when things were posted, along a line of time
 | --- | --- | --- | --- | --- |
 | The cards on the line | someone following an event | see what was said and when | most visits | |
 | The name or words, and Go | someone with an account or subject in mind | lay out what they said over time | most visits | |
-| The dates, minus, and plus | someone after a certain day | look at another stretch of time | many visits | |
+| From and To, minus, and plus | someone after a certain day | look at another stretch of time | many visits | |
 
 ## Search
 

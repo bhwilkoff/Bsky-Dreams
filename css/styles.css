@@ -245,6 +245,10 @@ button {
 
 /* Footer with iOS App Store link */
 .auth-footer {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  text-align: center;
   border-top: 2px solid var(--nb-black);
   padding: var(--space-sm) var(--space-lg);
   background: var(--color-surface-alt);
@@ -2695,8 +2699,8 @@ a.post-timestamp:hover {
   position: absolute;
   top: var(--space-md);
   right: var(--space-md);
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.15);
   border: none;
@@ -2722,8 +2726,8 @@ a.post-timestamp:hover {
   position: absolute;
   top: var(--space-md);
   left: var(--space-md);
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.15);
   border: none;
@@ -3128,10 +3132,11 @@ a.post-timestamp:hover {
 /* ================================================================
    PROFILE VIEW
 ================================================================ */
+/* No rule under the header: the first post card draws its own top edge. */
 .profile-header {
   padding: var(--space-md);
   background: var(--color-surface);
-  border-bottom: 3px solid var(--nb-black);
+  margin-bottom: var(--space-sm);
 }
 
 .profile-display-name {
@@ -4548,6 +4553,7 @@ a.post-timestamp:hover {
 .feed-seen-hint-btn {
   background: none;
   border: none;
+  box-shadow: none;
   padding: 0;
   margin-left: 4px;
   font-size: inherit;
@@ -5335,6 +5341,9 @@ a.post-timestamp:hover {
   gap: 3px;
 }
 
+/* An empty day is still a square a person can see. */
+.heatmap-cell[data-level="0"] { box-shadow: inset 0 0 0 1px var(--color-text-light); }
+
 .analytics-heatmap-cell {
   display: inline-block;
   width: 12px;
@@ -5921,7 +5930,7 @@ a.post-timestamp:hover {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   padding: var(--space-sm) var(--space-sm);
   border-bottom: 2px solid var(--nb-black);
   background: var(--color-bg);
@@ -6004,14 +6013,19 @@ a.post-timestamp:hover {
 .timeline-range-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-sm);
   flex: 1;
   min-width: 0;
 }
-.timeline-range-sep {
-  font-size: 0.75rem;
-  color: var(--color-text-light);
-  flex-shrink: 0;
+.timeline-range-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 .timeline-datetime-input {
   flex: 1;
@@ -6069,8 +6083,9 @@ a.post-timestamp:hover {
   background: var(--color-bg);
   border: 2px solid var(--nb-black);
   box-shadow: 2px 2px 0 var(--nb-black);
-  /* Total height must equal JS CARD_H = 72px:
-     border(4) + padding-v(8) + author(18) + gap(2) + text-2lines(28) + footer(12) = 72 */
+  /* Must equal JS CARD_H = 76px, or the card covers its dot on the line:
+     border(4) + padding-v(8) + author(18+2) + text-2lines(28) + footer(2+12) + 2 spare */
+  height: 76px;
   padding: 4px 6px;
   cursor: pointer;
   transition: transform 0.08s, box-shadow 0.08s;
@@ -7380,6 +7395,11 @@ a.post-timestamp:hover {
 
 .c-node-label--visible {
   fill: var(--color-text-muted);
+  /* A page-colored edge under each name, so lines pass behind it. */
+  stroke: var(--color-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .c-node--dim .c-node-label {
@@ -7944,7 +7964,7 @@ html[data-theme="dark"] .theme-toggle-btn {
 .stream-start-btn {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
   font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700;
-  letter-spacing: 1px; padding: 16px;
+  letter-spacing: 1px; padding: 16px; margin-bottom: 16px;
 }
 
 /* Player */
@@ -8231,8 +8251,9 @@ button.post-timestamp:hover { text-decoration: underline; }
   .timeline-search-row { flex-wrap: wrap; }
   .timeline-search-row .timeline-search-wrap { flex: 1 1 100%; }
   .timeline-range-wrap { flex: 1 1 100%; flex-direction: column; align-items: stretch; }
-  .timeline-range-sep { display: none; }
-  .timeline-datetime-input { flex: none; width: 100%; min-height: 44px; font-size: 0.9rem; }
+  .timeline-range-field { justify-content: space-between; }
+  .timeline-datetime-input { flex: 1; min-width: 0; min-height: 44px; font-size: 0.9rem; }
+  .timeline-range-field { font-size: 0.875rem; }
 }
 
 .constellation-header { padding: var(--space-md) var(--space-md) 0; }
@@ -8265,12 +8286,23 @@ button.post-timestamp:hover { text-decoration: underline; }
 @media (pointer: coarse), (max-width: 767px) {
   .filter-chip, .advanced-toggle-btn, .adv-media-chip, .reader-mode-btn, .reader-mark-all-btn,
   .tv-chip, .stream-pill, .dms-new-btn, .timeline-search-go, .timeline-save-btn,
-  .timeline-zoom-btn, .timeline-zoom-label, .save-channel-btn, .cnf-close, .cnf-btn {
+  .timeline-zoom-btn, .timeline-zoom-label, .save-channel-btn, .cnf-close, .cnf-btn,
+  .adult-toggle-label, .tv-adult-label, .feed-refresh-btn, .btn, .search-input, .field-input,
+  .analytics-actor-input, .constellation-search-input, .analytics-sort-btn {
     min-height: 44px;
   }
+  /* The switch and the fold circle keep their drawn size; the target around them is taller. */
+  .stream-switch { height: 44px; }
+  .stream-switch-slider { inset: 11px 0; }
+  .reply-collapse-btn { width: 24px; height: 44px; top: -8px; left: -13px; border: none; border-radius: 0; background: none; isolation: isolate; }
+  .reply-collapse-btn::before {
+    content: ''; position: absolute; z-index: -1; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--color-surface); border: 1.5px solid var(--thread-line-color, var(--color-border)); box-sizing: border-box;
+  }
+  .reply-collapse-btn:hover { background: none; }
   .timeline-zoom-btn, .timeline-save-btn, .cnf-close { min-width: 44px; }
   .timeline-zoom-label { display: flex; align-items: center; justify-content: center; }
   .stream-color-swatch { width: 44px; height: 44px; }
   .stream-color-row { display: grid; grid-template-columns: repeat(4, 44px); gap: var(--space-sm); }
-  .tv-chips, .search-filters, .timeline-search-row, .cnf-btns { gap: var(--space-sm); }
+  .tv-chips, .search-filters, .timeline-search-row, .cnf-btns, .feed-tabs, .compose-toolbar { gap: var(--space-sm); }
 }

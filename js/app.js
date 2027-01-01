@@ -1255,7 +1255,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-ghost feed-seen-hint-btn';
-    btn.textContent = `${count} post${count === 1 ? '' : 's'} already seen across all interfaces — show anyway`;
+    btn.textContent = `${count} post${count === 1 ? '' : 's'} already seen on your devices. Show anyway`;
     btn.addEventListener('click', () => {
       feedSeenBypass = true;
       hint.remove();
@@ -10076,9 +10076,9 @@
     const CARD_W   = 158;
     // CARD_H must match the actual CSS-rendered card height exactly.
     // Card = border(4) + padding(8) + author-row(18) + gap(2) + text-2lines(28) + footer(12) = 72px
-    const CARD_H   = 72;
-    const LANE_H   = CARD_H + 4;  // 76px per lane — 4px breathing room between adjacent lanes
-    const GAP_AXIS = 6;            // gap between axis line and nearest card edge
+    const CARD_H   = 76;
+    const LANE_H   = CARD_H + 4;  // 80px per lane — 4px breathing room between adjacent lanes
+    const GAP_AXIS = 8;            // gap between axis line and nearest card edge; clears the dot
     // Tick labels sit at AXIS_Y+18; allow 26px below axis before cards start
     const TICK_H   = 26;
     const AXIS_Y   = Math.round(wrapH / 2);
