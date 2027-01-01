@@ -68,8 +68,8 @@
             required
           >
           <p class="field-hint auth-password-hint">
-            Use an <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener">App Password</a>
-            — not your main password.
+            Use an <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener">App Password</a>,
+            not your main password.
           </p>
         </div>
         <div id="auth-error" class="error-banner" hidden role="alert"></div>
@@ -80,9 +80,9 @@
 
       <div class="auth-footer">
         <a href="https://apps.apple.com/us/app/bsky-dreams/id6760909675" target="_blank" rel="noopener" class="auth-repo-link">
-          Get the iOS app — share sheets, push notifications &amp; more ↗
+          Get the iOS app, with share sheets and notifications ↗
         </a>
-        <p class="auth-disclaimer">An independent app — not affiliated with or endorsed by Bluesky Social, PBC.</p>
+        <p class="auth-disclaimer">An independent app, not affiliated with or endorsed by Bluesky Social, PBC.</p>
       </div>
     </div>
   </div>
@@ -487,7 +487,7 @@
               <!-- M41: Post settings toggle -->
               <button type="button" class="compose-attach-btn" id="compose-settings-btn"
                       aria-label="Who can reply and quote">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.4 8.4 0 0 1 12.5 3a8.4 8.4 0 0 1 8.5 8.5z"/></svg>
               </button>
               <input type="file" id="compose-img-input" class="sr-only"
                      accept="image/jpeg,image/png,image/gif,image/webp"
@@ -673,6 +673,11 @@
           </form>
         </div>
 
+        <button type="button" class="btn btn-primary stream-start-btn" id="stream-start-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          START STREAMING
+        </button>
+
         <!-- Settings -->
         <div class="stream-section">
           <label class="stream-section-label">STREAM SETTINGS</label>
@@ -735,10 +740,6 @@
           </div>
         </div>
 
-        <button type="button" class="btn btn-primary stream-start-btn" id="stream-start-btn">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          START STREAMING
-        </button>
       </div>
 
       <!-- Player -->
@@ -967,9 +968,12 @@
               <button id="timeline-zoom-in-btn" class="btn timeline-zoom-btn" aria-label="Zoom in">+</button>
             </div>
             <div class="timeline-range-wrap">
-              <input type="datetime-local" id="timeline-start-input" class="field-input timeline-datetime-input" title="Start (From)">
-              <span class="timeline-range-sep">→</span>
-              <input type="datetime-local" id="timeline-end-input" class="field-input timeline-datetime-input" title="End (To)">
+              <label class="timeline-range-field">From
+                <input type="datetime-local" id="timeline-start-input" class="field-input timeline-datetime-input">
+              </label>
+              <label class="timeline-range-field">To
+                <input type="datetime-local" id="timeline-end-input" class="field-input timeline-datetime-input">
+              </label>
             </div>
           </div>
         </div>
@@ -1185,7 +1189,7 @@
       <section class="settings-section">
         <h3 class="settings-section-title">iOS App</h3>
         <p class="settings-description">
-          Bsky Dreams is available on the App Store with a richer set of features: native share sheet integration, push notifications, pinch-to-zoom in Gallery, and more.
+          Bsky Dreams is available on the App Store with a richer set of features: native share sheet integration, notifications, pinch-to-zoom in Gallery, and more.
         </p>
         <div class="settings-actions-row">
           <a href="https://apps.apple.com/us/app/bsky-dreams/id6760909675" target="_blank" rel="noopener" class="btn btn-primary settings-shortcut-btn">

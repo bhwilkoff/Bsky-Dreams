@@ -167,3 +167,36 @@ test('ink on every offered accent is readable', () => {
     assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, `${accent}: ${((hi + 0.05) / (lo + 0.05)).toFixed(2)}`);
   }
 });
+
+// MEASURES (design): the engagement chart puts a whole date, at least 11 px tall, under its bars.
+// IF RED (2): fix before merging; a date is missing, cut off, too small, or printed over the next one.
+// SEEN RED: js/app.js: `if (i % dateEvery === 0 && d.date) {` -> `if (i % 5 === 0 && d.date) {`
+test('the engagement chart dates its bars, and no date is cut or overlaps', () => {
+  // A letter in Inter at 11 px is at most 7 px wide, about "Dec 31" at 42.
+  const chart = (count, likeCount, width) => {
+    const words = [];
+    const ctx = new Proxy({ measureText: (word) => ({ width: word.length * 7 }) }, {
+      get: (own, key) => own[key] ?? ((...args) => { if (key === 'fillText') words.push({ word: args[0], x: args[1], align: own.textAlign, size: parseInt(own.font, 10) }); }),
+      set: (own, key, value) => { own[key] = value; return true; },
+    });
+    const { drawEngagementChart } = load(['formatCount', 'drawEngagementChart'], {
+      engCanvas: { getContext: () => ctx, offsetWidth: width, offsetHeight: 160 },
+      window: {}, document: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    });
+    drawEngagementChart(Array.from({ length: count }, () => ({ likeCount, repostCount: 0, indexedAt: '2026-05-24T18:00:00Z' })));
+    for (const { word, x, align, size } of words) {
+      assert.ok(size >= 11, `"${word}" is drawn at ${size} px`);
+      const wide = word.length * 7;
+      const left = align === 'right' ? x - wide : align === 'center' ? x - wide / 2 : x;
+      assert.ok(left >= 0 && left + wide <= width, `"${word}" runs from ${left} to ${left + wide} on a chart ${width} wide`);
+    }
+    const dates = words.filter(({ align }) => align === 'center');
+    dates.slice(1).forEach(({ word, x }, i) => {
+      assert.ok(x - dates[i].x >= word.length * 7, `date ${i + 2} starts before date ${i + 1} ends`);
+    });
+    return dates.length;
+  };
+  assert.equal(chart(2, 47, 343), 2);
+  assert.ok(chart(25, 47, 343) >= 5);
+  chart(25, 120500, 343);
+});

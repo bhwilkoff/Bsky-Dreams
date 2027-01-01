@@ -1,0 +1,86 @@
+// Run: node --test tools/test_web_touch.mjs (needs Chrome or Chromium; CHROME names another one).
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const VIEWS = ['feed', 'search&q=waxwings', 'compose', 'notifications', 'timeline', 'tv', 'reader', 'stream', 'dms', 'analytics', 'profile&actor=anawhitfield.example', 'gallery', 'post&uri=at%3A%2F%2Fdid%3Aplc%3Ashotssamrivera%2Fapp.bsky.feed.post%2Fp2', 'constellation'];
+// A control is what a finger aims at. A checkbox or radio button is aimed at through its label.
+const SMALL = `[...document.querySelectorAll('button, select, textarea, input:not([type=hidden]):not([type=file]), summary, label:has(> input[type=checkbox])')]
+  .filter((el) => !(el.matches('input[type=checkbox], input[type=radio], input[type=range], input[type=color]') ))
+  .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 1)
+  .filter((el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.height < 43.5; })
+  .map((el) => (el.id ? '#' + el.id : el.tagName.toLowerCase() + '.' + [...el.classList].join('.')) + ' ' + Math.round(el.getBoundingClientRect().height))`;
+
+const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium']
+  .find((path) => path && existsSync(path));
+
+// MEASURES (design): at 375 px with a finger, every button, box, and choice is tall enough to press, drawn by a real Chrome.
+// IF RED (2): fix before merging; someone on a phone has to aim twice, and the named control gets its height back.
+// SEEN RED: css/styles.css: `.adult-toggle-label, .tv-adult-label, .feed-refresh-btn, .btn,` -> `.btn,`
+test('every control on a phone is at least 44 px tall', { timeout: 120000 }, async () => {
+  assert.ok(chrome, 'no Chrome found; set CHROME to one');
+  const server = createServer((req, res) => {
+    const path = normalize(new URL(req.url, 'http://x').pathname);
+    const file = join(root, path.endsWith('/') ? `${path}index.html` : path);
+    if (!file.startsWith(root) || !existsSync(file)) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const profile = mkdtempSync(join(tmpdir(), 'touch-'));
+  const browser = spawn(chrome, ['--headless=new', '--no-first-run', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+  let socket;
+  try {
+    const portFile = join(profile, 'DevToolsActivePort');
+    for (let i = 0; !existsSync(portFile) && i < 200; i += 1) await new Promise((r) => setTimeout(r, 100));
+    const port = readFileSync(portFile, 'utf8').split('\n')[0];
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(10000) })).json();
+    socket = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
+    await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail; });
+    let id = 0;
+    const waiting = new Map();
+    socket.onmessage = ({ data }) => { const m = JSON.parse(data); waiting.get(m.id)?.(m); };
+    const send = (method, params = {}) => new Promise((done, fail) => {
+      id += 1;
+      const timer = setTimeout(() => fail(new Error(`${method} did not answer`)), 15000);
+      waiting.set(id, (m) => { clearTimeout(timer); m.error ? fail(new Error(m.error.message)) : done(m.result); });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+    const value = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+    await send('Page.enable');
+    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const found = [];
+    // Signed out first: the stand-in below signs in.
+    await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(await value(`document.getElementById('auth-screen')?.hidden`), false, 'sign in did not open');
+    found.push(...(await value(SMALL)).map((control) => `sign in: ${control}`));
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(join(root, 'tools/shots_web.js'), 'utf8') });
+    for (const view of VIEWS) {
+      await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/?view=${view}` });
+      await new Promise((r) => setTimeout(r, 1500));
+      const name = view.split('&')[0];
+      assert.equal(await value(`document.getElementById('view-${name === 'post' ? 'thread' : name}')?.hidden`), false, `${name} did not open`);
+      found.push(...(await value(SMALL)).map((control) => `${name}: ${control}`));
+    }
+    await value(`document.getElementById('sidebar-settings-btn').click()`);
+    await new Promise((r) => setTimeout(r, 800));
+    assert.equal(await value(`document.getElementById('settings-theme-toggle').checkVisibility()`), true, 'Settings did not open');
+    found.push(...(await value(SMALL)).map((control) => `settings: ${control}`));
+    assert.deepEqual(found, []);
+  } finally {
+    socket?.close();
+    browser.kill();
+    await new Promise((done) => (browser.exitCode === null ? browser.once('exit', done) : done()));
+    server.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+  }
+});

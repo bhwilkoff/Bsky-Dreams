@@ -55,8 +55,8 @@ For: read the articles people they follow linked to
 
 ## Analytics
 
-Files: index.html, js/app.js, css/styles.css
-Views: view analytics
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Analytics/AnalyticsView.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
+Views: view analytics, AnalyticsView
 From: Analytics
 For: see how posts were received
 
@@ -68,8 +68,8 @@ For: see how posts were received
 
 ## Write a post
 
-Files: index.html, js/app.js, css/styles.css
-Views: view compose
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Compose/ComposeView.swift
+Views: view compose, ComposeView, AltTextSheet, GifPickerView
 From: Post
 For: say something to the people who follow them
 
@@ -78,6 +78,62 @@ For: say something to the people who follow them
 | The words, and Post | someone with something to say | put it out there | most visits | |
 | Picture, GIF, video | someone with something to show | add what they are talking about | many visits | |
 | The count | someone writing at length | know how much room is left | some visits | |
+| The speech bubble (who can reply and quote) | someone posting something they do not want a crowd on | limit who can answer | rarely | |
+
+## Conversation
+
+Files: index.html, js/app.js, css/styles.css
+Views: view thread, dialog confirmDialog in app.js
+From: Home > a post
+For: read a post and what people said back
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The post | someone who tapped it | read it whole | most visits | |
+| The replies, grouped by who answered whom | the same | follow what was said | most visits | |
+| Like, repost, and reply | someone with an answer | join in | many visits | |
+| The line and its minus | someone in a long conversation | fold away a part they have read | some visits | |
+
+## Profile
+
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Profile/ProfileView.swift, BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
+Views: view profile, ProfileView, NBUndoBanner
+From: Home > a person's name
+For: find out who somebody is and what they post
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Name, picture, words, and counts | someone who met a new name | decide whether to follow them | most visits | |
+| Their posts | the same | get a feel for what they say | most visits | |
+| Follow | someone who likes what they read | see their posts from now on | many visits | |
+| Timeline and Constellation, and on iPhone Analytics and Stream | someone who already knows them | see their posts and their circle another way | some visits | |
+| More | someone who has had enough of them | mute, block, or report | rarely | |
+| Undo | someone who muted or blocked the wrong person | put it back | rarely | |
+
+## Pictures in a post
+
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/ImageGridView.swift
+Views: LightboxView, ImageGridView
+From: Home > a picture
+For: see a picture at its full size
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The picture | someone who wants a closer look | zoom in and move around | most visits | |
+| Close | the same | go back to the post | most visits | |
+| Save | someone who likes it | keep a copy | some visits | |
+
+## Sign in
+
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Auth/LoginView.swift
+Views: LoginView
+From: the app, signed out
+For: get to their own Bluesky account
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Handle and App Password, and Sign In | someone new to the app, or on a new phone | see their own timeline | most visits | |
+| Create an App Password | someone who has only their main password | make the one this asks for | some visits | |
 
 ## Timeline
 
@@ -90,7 +146,7 @@ For: see when things were posted, along a line of time
 | --- | --- | --- | --- | --- |
 | The cards on the line | someone following an event | see what was said and when | most visits | |
 | The name or words, and Go | someone with an account or subject in mind | lay out what they said over time | most visits | |
-| The dates, minus, and plus | someone after a certain day | look at another stretch of time | many visits | |
+| From and To, minus, and plus | someone after a certain day | look at another stretch of time | many visits | |
 
 ## Search
 
@@ -116,3 +172,68 @@ For: sit back and watch videos one after another
 | Start | someone who wants to be shown something | watch without choosing | most visits | |
 | The topics | someone in a mood | watch videos of one kind | many visits | |
 | Hide adult content | someone with others in the room | keep some videos off the screen | rarely | |
+
+## Stream
+
+Files: index.html, js/app.js, css/styles.css
+Views: view stream
+From: Stream
+For: sit back and let posts go by, one at a time
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Start | someone with a few minutes | watch posts without scrolling | most visits | |
+| Feed source, and a topic | the same | choose what goes by | many visits | |
+| Seconds, kinds of post, and color | someone it runs too fast or too plain for | set it once | rarely | |
+
+## Constellation
+
+Files: index.html, js/app.js, css/styles.css
+Views: view constellation
+From: Constellation
+For: see who talks with whom around one person
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The map | someone curious about a circle of people | see who is close to whom | most visits | |
+| A person's card | the same | learn who one of them is, and open their profile | many visits | |
+| Explore connections | someone following a thread of people | draw the map around that person | some visits | |
+
+## Home
+
+Files: index.html, js/app.js, css/styles.css
+Views: view feed
+From: the app, signed in
+For: see what people they follow are saying
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The posts | someone catching up | read what is new | most visits | |
+| Following, Conversations, and Trending | the same | choose which posts come | many visits | |
+| Filters | someone tired of a subject | hide it | rarely | |
+| Show anyway | someone who has read everything | see it again | rarely | |
+
+## Settings
+
+Files: index.html, js/app.js, css/styles.css
+Views: the Settings panel
+From: Account and sign out > Settings
+For: set the app up the way they like it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Close | the same | go back | most visits | |
+| Color and dark mode | someone making it their own | change the look | rarely | |
+| Feed choices | someone whose home feed is not what they want | change what comes | rarely | |
+
+## TV
+
+Files: index.html, js/app.js, css/styles.css
+Views: view tv
+From: TV
+For: sit back and watch videos
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Start | someone who wants to be shown something | watch without choosing | most visits | |
+| The topics, and Hide adult content | someone in a mood, or with others in the room | choose what plays | many visits | |

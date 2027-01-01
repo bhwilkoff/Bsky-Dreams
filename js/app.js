@@ -1255,7 +1255,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-ghost feed-seen-hint-btn';
-    btn.textContent = `${count} post${count === 1 ? '' : 's'} already seen across all interfaces — show anyway`;
+    btn.textContent = `${count} post${count === 1 ? '' : 's'} already seen on your devices. Show anyway`;
     btn.addEventListener('click', () => {
       feedSeenBypass = true;
       hint.remove();
@@ -9608,12 +9608,15 @@
       })).reverse(); // oldest first → left to right
 
       const maxVal = Math.max(...data.map((d) => d.likes + d.reposts), 1);
-      const padL = 32, padR = 8, padT = 8, padB = 28;
+      ctx.font = '11px Inter, sans-serif';
+      const padL = Math.max(32, Math.ceil(ctx.measureText(formatCount(maxVal)).width) + 6);
+      const padR = 8, padT = 8, padB = 28;
       const chartW = W - padL - padR;
       const chartH = H - padT - padB;
       const barGroup = chartW / data.length;
       const barW     = Math.max(barGroup * 0.38, 2);
       const gap      = Math.max(barGroup * 0.05, 1);
+      const dateEvery = Math.ceil(48 / barGroup); // "Dec 31" is about 40px wide
 
       // Background
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim() || '#fff';
@@ -9626,7 +9629,7 @@
         const y = padT + chartH - (chartH * i / 4);
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-        ctx.font = '9px Inter, sans-serif';
+        ctx.font = '11px Inter, sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText(formatCount(Math.round(maxVal * i / 4)), padL - 3, y + 3);
       }
@@ -9647,13 +9650,14 @@
         ctx.fillStyle = accent;
         ctx.fillRect(x, padT + chartH - totalH, barW, likeH);
 
-        // X label (every 5th)
-        if (i % 5 === 0 && d.date) {
+        // A date under every bar it fits under, and otherwise under as many as fit.
+        if (i % dateEvery === 0 && d.date) {
           const label = new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
           ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-          ctx.font = '8px Inter, sans-serif';
+          ctx.font = '11px Inter, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(label, x + barW / 2, H - 4);
+          const half = ctx.measureText(label).width / 2;
+          ctx.fillText(label, Math.min(x + barW / 2, W - half), H - 4); // the last one stays whole
         }
       });
 
@@ -9662,7 +9666,7 @@
       ctx.fillStyle = accent;
       ctx.fillRect(legendX, padT, 10, 8);
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#0a0a0a';
-      ctx.font = '9px Inter, sans-serif';
+      ctx.font = '11px Inter, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('Likes', legendX + 13, padT + 8);
       ctx.fillStyle = green;
@@ -10086,9 +10090,9 @@
     const CARD_W   = 158;
     // CARD_H must match the actual CSS-rendered card height exactly.
     // Card = border(4) + padding(8) + author-row(18) + gap(2) + text-2lines(28) + footer(12) = 72px
-    const CARD_H   = 72;
-    const LANE_H   = CARD_H + 4;  // 76px per lane — 4px breathing room between adjacent lanes
-    const GAP_AXIS = 6;            // gap between axis line and nearest card edge
+    const CARD_H   = 76;
+    const LANE_H   = CARD_H + 4;  // 80px per lane — 4px breathing room between adjacent lanes
+    const GAP_AXIS = 8;            // gap between axis line and nearest card edge; clears the dot
     // Tick labels sit at AXIS_Y+18; allow 26px below axis before cards start
     const TICK_H   = 26;
     const AXIS_Y   = Math.round(wrapH / 2);
