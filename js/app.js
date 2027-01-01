@@ -9612,7 +9612,7 @@
       const k = size / 11;
       ctx.font = `${size}px Inter, sans-serif`;
       const padL = Math.max(32, Math.ceil(ctx.measureText(formatCount(maxVal)).width) + 6);
-      const padR = 8, padT = 8, padB = 28;
+      const padR = 8, padT = 24, padB = 28; // the legend has its own line above the bars
       const chartW = W - padL - padR;
       const chartH = H - padT - padB;
       const barGroup = chartW / data.length;
@@ -9666,15 +9666,15 @@
       // Legend
       const legendX = W - padR - 120 * k;
       ctx.fillStyle = accent;
-      ctx.fillRect(legendX, padT, 10, 8);
+      ctx.fillRect(legendX, 4, 10, 8);
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#0a0a0a';
       ctx.font = `${size}px Inter, sans-serif`;
       ctx.textAlign = 'left';
-      ctx.fillText('Likes', legendX + 13 * k, padT + 8);
+      ctx.fillText('Likes', legendX + 13 * k, 12);
       ctx.fillStyle = green;
-      ctx.fillRect(legendX + 50 * k, padT, 10, 8);
+      ctx.fillRect(legendX + 50 * k, 4, 10, 8);
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#0a0a0a';
-      ctx.fillText('Reposts', legendX + 63 * k, padT + 8);
+      ctx.fillText('Reposts', legendX + 63 * k, 12);
     }
 
     /* -- GitHub-style heatmap -- */

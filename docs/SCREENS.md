@@ -61,8 +61,9 @@ For: read the articles people they follow linked to
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The articles | someone with time to read | find something longer than a post | most visits | |
-| Direct, Readable, Archive | someone stopped by a cluttered page | read it in a cleaner copy | some visits | |
+| Direct, Readable, Archive | someone stopped by a cluttered page | get past the ads and pop-ups | some visits | |
 | Mark all read | someone who has seen enough | clear what they have already looked over | some visits | |
+| Try Again | someone whose feeds had no articles | look once more | rarely | |
 
 ## Analytics
 
@@ -74,7 +75,7 @@ For: see how posts were received
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | Engagement per post | someone who posts often | see which posts people answered | most visits | |
-| Post frequency | the same | see how often they have been posting | some visits | |
+| Post frequency | the same | see how regularly they have been writing | some visits | |
 | Any handle, and Analyze | someone curious about another account | see the same for someone else | some visits | |
 | My profile | someone who looked up another account | go back to their own numbers | some visits | |
 
