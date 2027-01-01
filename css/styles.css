@@ -6018,7 +6018,8 @@ a.post-timestamp:hover {
   min-width: 0;
 }
 .timeline-range-field {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2.8rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-sm);
   flex: 1;
@@ -8251,7 +8252,6 @@ button.post-timestamp:hover { text-decoration: underline; }
   .timeline-search-row { flex-wrap: wrap; }
   .timeline-search-row .timeline-search-wrap { flex: 1 1 100%; }
   .timeline-range-wrap { flex: 1 1 100%; flex-direction: column; align-items: stretch; }
-  .timeline-range-field { justify-content: space-between; }
   .timeline-datetime-input { flex: 1; min-width: 0; min-height: 44px; font-size: 0.9rem; }
   .timeline-range-field { font-size: 0.875rem; }
 }
@@ -8292,7 +8292,10 @@ button.post-timestamp:hover { text-decoration: underline; }
     min-height: 44px;
   }
   /* The switch and the fold circle keep their drawn size; the target around them is taller. */
-  .stream-switch { height: 44px; }
+  .stream-switch { height: 44px; width: 44px; }
+  .accent-swatch, #settings-modal-close { width: 44px; height: 44px; }
+  .theme-toggle-btn, .settings-select, .compose-settings-select, .auth-repo-link { min-height: 44px; }
+  .auth-repo-link { display: inline-flex; align-items: center; }
   .stream-switch-slider { inset: 11px 0; }
   .reply-collapse-btn { width: 24px; height: 44px; top: -8px; left: -13px; border: none; border-radius: 0; background: none; isolation: isolate; }
   .reply-collapse-btn::before {

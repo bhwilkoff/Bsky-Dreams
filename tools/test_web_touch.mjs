@@ -71,6 +71,10 @@ test('every control on a phone is at least 44 px tall', { timeout: 120000 }, asy
       assert.equal(await value(`document.getElementById('view-${name === 'post' ? 'thread' : name}')?.hidden`), false, `${name} did not open`);
       found.push(...(await value(SMALL)).map((control) => `${name}: ${control}`));
     }
+    await value(`document.getElementById('sidebar-settings-btn').click()`);
+    await new Promise((r) => setTimeout(r, 800));
+    assert.equal(await value(`document.getElementById('settings-theme-toggle').checkVisibility()`), true, 'Settings did not open');
+    found.push(...(await value(SMALL)).map((control) => `settings: ${control}`));
     assert.deepEqual(found, []);
   } finally {
     socket?.close();
