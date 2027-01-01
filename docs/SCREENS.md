@@ -29,7 +29,7 @@ For: go to another part of the app
 
 ## Messages
 
-Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift, BskyDreams-iOS/Bsky Dreams/Views/DMs/DMsView.swift
 Views: view dms, AddPeopleView
 From: Messages
 For: read and answer private messages
@@ -38,6 +38,18 @@ For: read and answer private messages
 | --- | --- | --- | --- | --- |
 | The conversations | someone a friend wrote to | read what they were sent | most visits | |
 | New | someone with a person in mind | write to someone they have not written to before | rarely | |
+
+## A conversation
+
+Files: BskyDreams-iOS/Bsky Dreams/Views/DMs/DMsView.swift
+Views: ChatView
+From: Messages > an item
+For: read what was sent in a conversation and answer it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The messages | someone in a conversation | read what was said, and when | most visits | |
+| The reply field | someone with an answer | write back | many visits | |
 
 ## Gallery
 
@@ -61,7 +73,7 @@ For: read the articles people they follow linked to
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The articles | someone with time to read | find something longer than a post | most visits | |
-| Direct, Readable, Archive | someone stopped by a cluttered page | get past the ads and pop-ups | some visits | |
+| Direct (iPhone: Original), Readable, Archive | someone stopped by a cluttered page | get past the ads and pop-ups | some visits | |
 | Mark all read | someone who has seen enough | clear what they have already looked over | some visits | |
 | Try Again | someone whose feeds had no articles | look once more | rarely | |
 
@@ -76,8 +88,8 @@ For: see how posts were received
 | --- | --- | --- | --- | --- |
 | Engagement per post | someone who posts often | see which posts people answered | most visits | |
 | Post frequency | the same | see how regularly they have been writing | some visits | |
-| Any handle, and Analyze | someone curious about another account | see the same for someone else | some visits | |
-| My profile | someone who looked up another account | go back to their own numbers | some visits | |
+| Any handle, and Analyze (iPhone: Anyone's handle, and Look) | someone curious about another account | see the same for someone else | some visits | |
+| My profile (iPhone: Mine) | someone who looked up another account | go back to their own numbers | some visits | |
 
 ## Write a post
 
@@ -119,7 +131,7 @@ For: find out who somebody is and what they post
 | Name, picture, words, and counts | someone who met a new name | decide whether to follow them | most visits | |
 | Their posts | the same | get a feel for what they say | most visits | |
 | Follow | someone who likes what they read | see their posts from now on | many visits | |
-| Timeline and Constellation, and on iPhone Analytics and Stream | someone who already knows them | see their posts and their circle another way | some visits | |
+| Timeline and Constellation (Network on iPhone), and on iPhone Analytics and Stream | someone who already knows them | see their posts and their circle another way | some visits | |
 | More | someone who has had enough of them | mute, block, or report | rarely | |
 | Undo | someone who muted or blocked the wrong person | put it back | rarely | |
 
@@ -207,14 +219,15 @@ For: sit back and let posts go by, one at a time
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
-| Start | someone with a few minutes | watch posts without scrolling | most visits | |
-| Feed source, and a topic | the same | choose what goes by | many visits | |
-| Seconds, kinds of post, and color | someone it runs too fast or too plain for | set it once | rarely | |
+| Start, or Start Streaming on iPhone | someone with a few minutes | watch posts without scrolling | most visits | |
+| Feed source (on iPhone Discover, Following, and Saved), and a topic | the same | choose what goes by | many visits | |
+| Look, on iPhone | someone putting it on a big screen | make it suit the room | some visits | |
+| Seconds, kinds of post, color, and on iPhone Options | someone it runs too fast or too plain for | set it once | rarely | |
 
 ## Constellation
 
-Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
-Views: view constellation
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift, BskyDreams-iOS/Bsky Dreams/Views/Constellation/ConstellationView.swift
+Views: view constellation, ConstellationView, SelectedNodePanel
 From: Constellation
 For: see who talks with whom around one person
 
@@ -223,6 +236,7 @@ For: see who talks with whom around one person
 | The map | someone curious about a circle of people | see who is close to whom | most visits | |
 | A person's card | the same | learn who one of them is, and open their profile | many visits | |
 | Explore connections | someone following a thread of people | draw the map around that person | some visits | |
+| The search field, on iPhone | someone with a person in mind | center the map on them | some visits | |
 
 ## A post that didn't send
 
@@ -269,7 +283,7 @@ For: see what people they follow are saying
 
 Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift, BskyDreams-iOS/Bsky Dreams/Views/Thread/ThreadView.swift
 Views: ThreadView
-From: an item
+From: Home > a post
 For: follow one conversation from the start
 
 | Element | Who | Came to | How often | Owner |
@@ -312,3 +326,15 @@ For: go back to a saved search or timeline
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The saved channels | someone who saved a search or a timeline | open it again | some visits | |
+
+## Share a post
+
+Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift
+Views: ShareOptionsView
+From: Home > More > Share
+For: send a post to somebody
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Share Bluesky Link | someone with a friend in mind | send it to someone who uses Bluesky | most visits | |
+| Share Bsky Dreams Link | the same | send it to someone who may not have an account | some visits | |

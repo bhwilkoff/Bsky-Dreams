@@ -721,7 +721,7 @@ struct StreamView: View {
             }
             .fixedSize(horizontal: false, vertical: true)   // one height for all three
             HStack(alignment: .bottom, spacing: 8) {
-                NBTextField(placeholder: "Or pick a topic, a name or a #hashtag", text: $searchInput)
+                NBTextField(placeholder: "Or pick a topic, a name, or a #hashtag", text: $searchInput)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onSubmit { applySearch() }
@@ -732,6 +732,7 @@ struct StreamView: View {
                         .foregroundStyle(canSet ? Color.nbOnAccent : Color.nbTextTertiary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
+                        .frame(minHeight: 44)
                         .background(canSet ? Color.nbAccent : Color.nbWhite)
                         .nbBorder()
                 }
@@ -777,6 +778,7 @@ struct StreamView: View {
                 Text(detail)
                     .font(.inter(12))
                     .opacity(0.8)
+                    .lineLimit(2, reservesSpace: true)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(selected ? Color.nbOnAccent : Color.nbBlack)
@@ -849,7 +851,7 @@ struct StreamView: View {
                     Text(t.blurb)
                         .font(.inter(11))
                         .foregroundStyle(Color.nbTextSecondary)
-                        .lineLimit(2)
+                        .lineLimit(2, reservesSpace: true)   // a one-line caption made its card shorter than its neighbors
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(Color.nbBlack)
@@ -857,6 +859,7 @@ struct StreamView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.nbWhite)
             }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))   // the fill's square corners stood outside the border
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(selected ? Color.nbAccent : Color.nbBlack, lineWidth: selected ? 4 : 2))
             .nbShadow(size: selected ? 3 : 0)
         }
@@ -1023,7 +1026,7 @@ struct StreamView: View {
             Button("Stream") { applySearch() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Pick a word, a name or a #hashtag. You'll get the newest posts about it.")
+            Text("Pick a word, a name, or a #hashtag. You'll get the newest posts about it.")
         }
         .fullScreenCover(item: $linkPresentation) { pres in
             ArticleReaderSheet(card: pres.card, post: pres.post)

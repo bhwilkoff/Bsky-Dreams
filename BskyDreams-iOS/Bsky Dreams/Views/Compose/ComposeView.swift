@@ -1159,7 +1159,7 @@ struct AltTextSheet: View {
                 }
 
                 NBTextField(
-                    placeholder: "Describe the picture for folks who can't see it…",
+                    placeholder: "Describe the picture…",
                     text: $image.altText,
                     label: "Alt Text"
                 )

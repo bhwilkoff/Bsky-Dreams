@@ -10102,8 +10102,8 @@
     const CARD_W   = 158;
     // CARD_H must match the actual CSS-rendered card height exactly.
     // Card = border(4) + padding(8) + author-row(18) + gap(2) + text-2lines(28) + footer(12) = 72px
-    const CARD_H   = 76;
-    const LANE_H   = CARD_H + 4;  // 80px per lane — 4px breathing room between adjacent lanes
+    const CARD_H   = 104;
+    const LANE_H   = CARD_H + 4;  // 108px per lane — 4px breathing room between adjacent lanes
     const GAP_AXIS = 8;            // gap between axis line and nearest card edge; clears the dot
     // Tick labels sit at AXIS_Y+18; allow 26px below axis before cards start
     const TICK_H   = 26;
@@ -10237,7 +10237,7 @@
       // Card
       const author = post.author || {};
       const record = post.record || {};
-      const text   = (record.text || '').slice(0, 70) + ((record.text||'').length > 70 ? '…' : '');
+      const text   = (record.text || '').slice(0, 140) + ((record.text||'').length > 140 ? '…' : '');
       const eng    = (post.likeCount||0) + (post.repostCount||0) + (post.replyCount||0);
 
       const card = document.createElement('div');

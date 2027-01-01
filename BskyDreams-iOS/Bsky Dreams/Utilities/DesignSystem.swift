@@ -579,6 +579,7 @@ struct FailedPostPanel: View {
 
     var body: some View {
         NBErrorBanner(message: "Your post didn't send. \(reason)", retry: retry, onDismiss: onDismiss)
+            .frame(maxWidth: 504)   // as the undo banner: a wide window put Retry far from its words
     }
 }
 

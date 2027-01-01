@@ -819,13 +819,6 @@ struct ShareOptionsView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Text("Share Post")
-                    .font(.syne(18, weight: .bold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
-
-                Divider()
-
                 VStack(spacing: 0) {
                     shareOption(
                         title: "Share Bluesky Link",
@@ -847,9 +840,10 @@ struct ShareOptionsView: View {
 
                 Spacer()
             }
+            .navigationTitle("Share Post")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
