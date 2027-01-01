@@ -181,6 +181,7 @@
   let profileCursor      = null; // pagination cursor for profile feed
   let notifCursor        = null; // pagination cursor for notifications
   let notifLoaded        = false;
+  let notifCountAsk      = 0;    // raised to drop an unread count that is still on its way
   let composeImages      = [];   // array of { file, previewUrl, altInput } for pending uploads
   let searchCursor       = null; // M48: pagination cursor for search results
   let lastSearchQuery    = '';   // M48: last query so "load more" knows what to append
@@ -1551,6 +1552,7 @@
     } else if (document.visibilityState === 'visible') {
       // Re-merge cloud seen posts on every tab focus (catches cross-device syncs)
       loadSeenFromCloud();
+      refreshNotifCount();
     }
   });
 
@@ -3243,6 +3245,7 @@
     // Render channels sidebar and kick off background tasks
     renderChannelsSidebar();
     checkChannelUnreads();    // async background unread check
+    refreshNotifCount();
     loadPrefsFromCloud();     // M20: merge cloud prefs (channels, filters, uiPrefs) with localStorage
     loadSeenFromCloud();      // M20+: merge cloud seen-posts (7-day window) with localStorage
     loadFeedFilters();        // M39: restore persisted filter settings (localStorage fallback)
@@ -3530,9 +3533,10 @@
   navSearchBtn.addEventListener('click', () => showView('search'));
   navComposeBtn.addEventListener('click', () => showView('compose'));
   navNotifBtn.addEventListener('click', () => {
+    const hasNew = !notifBadge.hidden;
     showView('notifications');
     clearNotifBadge();
-    if (!notifLoaded) loadNotifications();
+    if (hasNew || !notifLoaded) loadNotifications();
   });
   navTvBtn.addEventListener('click', () => showView('tv'));
   navStreamBtn.addEventListener('click', () => showView('stream'));
@@ -5289,16 +5293,9 @@
         renderNotifications(notifs, notifList, append);
       }
 
-      // Update unread badge — count unread on first load
+      // The list is on screen, so it is read.
       if (!append) {
-        const unread = notifs.filter((n) => !n.isRead).length;
-        if (unread > 0) {
-          notifBadge.textContent = unread > 99 ? '99+' : String(unread);
-          notifBadge.hidden = false;
-        } else {
-          notifBadge.hidden = true;
-        }
-        // Mark as seen
+        clearNotifBadge();
         API.updateSeen().catch(() => {});
       }
 
@@ -5318,7 +5315,20 @@
 
   /** Clear the notification badge (called after viewing notifications). */
   function clearNotifBadge() {
+    notifCountAsk += 1; // a count still on its way is older than this
     notifBadge.hidden = true;
+  }
+
+  /** Ask Bluesky how many notifications are unread and show that beside the bell. */
+  async function refreshNotifCount() {
+    if (!AUTH.isLoggedIn()) return;
+    const ask = ++notifCountAsk;
+    try {
+      const { count } = await API.getUnreadCount();
+      if (ask !== notifCountAsk) return;
+      notifBadge.textContent = count > 99 ? '99+' : String(count);
+      notifBadge.hidden = !(count > 0);
+    } catch { /* the last known count stays */ }
   }
 
   /**

@@ -109,7 +109,7 @@ const BOX = (selector) => `(() => { const el = document.querySelector('${selecto
 test('the unread count, the message list, and Mark all read sit where they should', { timeout: 60000 }, () => inChrome(async ({ value, open, size, signIn }) => {
     await size(1440, 900, false);
     await signIn();
-    await open('?view=notifications');
+    await open('');
     const bell = await value(BOX('#nav-notif-btn svg'));
     const count = await value(BOX('#notif-badge'));
     assert.ok(bell && count, 'no bell or no count drawn');
@@ -122,6 +122,36 @@ test('the unread count, the message list, and Mark all read sit where they shoul
     assert.equal(await value(BOX('#reader-mark-all-btn')), null, 'Mark all read is offered with nothing to mark');
     await value(`document.getElementById('reader-feed').innerHTML = '<div class="reader-card">An article</div>'`);
     assert.ok(await value(BOX('#reader-mark-all-btn')), 'Mark all read is missing when there is an article');
+}));
+
+// MEASURES (function): the count beside Notifications is there at sign in, is asked for again on coming back to the page,
+// and is gone once Notifications has been read.
+// IF RED (2): fix before merging; someone waiting for an answer is told of nothing new, or of what they just read.
+// SEEN RED: js/app.js without refreshNotifCount(): no count at sign in.
+// EXPECTS: docs/SCREENS.md "The unread count beside Notifications": "see whether anything is new"
+test('the unread count follows what has not been read', { timeout: 60000 }, () => inChrome(async ({ value, open, size, signIn }) => {
+    await size(1440, 900, false);
+    await signIn();
+    const COUNT = `(() => { const b = document.getElementById('notif-badge'); return b.checkVisibility() ? b.textContent : ''; })()`;
+    const pause = () => new Promise((r) => setTimeout(r, 800));
+    await open('');
+    assert.equal(await value(COUNT), '1', 'no count at sign in');
+    await value(`(() => { const stand = window.fetch; window.fetch = (input, init) => String(input.url || input).includes('getUnreadCount')
+      ? Promise.resolve(new Response('{"count":3}', { headers: { 'content-type': 'application/json' } })) : stand(input, init);
+      document.dispatchEvent(new Event('visibilitychange')); })()`);
+    await pause();
+    assert.equal(await value(COUNT), '3', 'the count was not asked for again on coming back');
+    await value(`document.getElementById('nav-notif-btn').click()`);
+    await pause();
+    assert.equal(await value(COUNT), '', 'a count is still shown for what was just read');
+    // Something new arrives after the list was read: pressing Notifications reads the list again.
+    await value(`document.getElementById('nav-search-btn').click(); document.dispatchEvent(new Event('visibilitychange'))`);
+    await pause();
+    await value(`document.getElementById('notif-list').textContent = 'old list'; document.getElementById('nav-notif-btn').click()`);
+    await pause();
+    assert.equal(await value(`document.querySelectorAll('#notif-list .notif-item').length`), 3, 'the new ones were not loaded');
+    await open('?view=notifications');
+    assert.equal(await value(COUNT), '', 'opened on Notifications, a count is still shown');
 }));
 
 // What does not fit the screen: a sideways scroll, a button past an edge, or words wider than their button.
