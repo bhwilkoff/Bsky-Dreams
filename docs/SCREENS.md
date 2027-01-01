@@ -16,6 +16,17 @@ For: see who answered, followed, or liked
 | The list | someone back after a few hours | see who said something to them | most visits | |
 | Refresh | someone waiting for an answer | see if anything new came in | some visits | |
 
+## The sidebar
+
+Files: index.html, css/styles.css
+From: any screen (on a phone, the menu)
+For: go to another part of the app
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The names and their symbols | anyone | move to another screen | most visits | |
+| The unread count beside Notifications | someone waiting for an answer | see whether anything is new | most visits | |
+
 ## Messages
 
 Files: index.html, js/app.js, css/styles.css
@@ -63,6 +74,7 @@ For: see how posts were received
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | Engagement per post | someone who posts often | see which posts people answered | most visits | |
+| Post frequency | the same | see how often they have been posting | some visits | |
 | Any handle, and Analyze | someone curious about another account | see the same for someone else | some visits | |
 | My profile | someone who looked up another account | go back to their own numbers | some visits | |
 
