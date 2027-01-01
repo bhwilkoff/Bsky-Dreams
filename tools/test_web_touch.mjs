@@ -120,4 +120,6 @@ test('the unread count, the message list, and Mark all read sit where they shoul
     await open('?view=reader');
     assert.ok(await value(BOX('#reader-empty p')), 'Reader did not come up empty');
     assert.equal(await value(BOX('#reader-mark-all-btn')), null, 'Mark all read is offered with nothing to mark');
+    await value(`document.getElementById('reader-feed').innerHTML = '<div class="reader-card">An article</div>'`);
+    assert.ok(await value(BOX('#reader-mark-all-btn')), 'Mark all read is missing when there is an article');
 }));

@@ -5217,10 +5217,13 @@ a.post-timestamp:hover {
   border-radius: 0;
 }
 
-/* In capitals, like Analyze beside it. */
+/* My profile and Analyze match: both in capitals (docs/iOS-DESIGN.md 4.1). */
 .analytics-own-btn {
   white-space: nowrap;
   font-size: 0.8125rem;
+}
+
+.analytics-actor-bar .btn {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
