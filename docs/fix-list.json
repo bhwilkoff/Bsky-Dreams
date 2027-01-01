@@ -254,5 +254,13 @@
   "look": "035df44f64a43af1",
   "seen": "2026-12-30",
   "pr": 167
+ },
+ {
+  "screen": "view compose",
+  "device": "web, 1440 wide",
+  "what": "The number 300 sits almost against the right edge of the speech bubble button, with less than a letter's width between them (the count \"300\", left side, against the speech bubble button)",
+  "look": "6323e04e1e1e8813",
+  "seen": "2026-12-31",
+  "pr": 176
  }
 ]

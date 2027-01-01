@@ -256,7 +256,7 @@ For: set the app up the way they like it
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
-| Close | the same | go back | most visits | |
+| Close | someone done changing things | go back | most visits | |
 | Color and dark mode | someone making it their own | change the look | rarely | |
 | Feed choices | someone whose home feed is not what they want | change what comes | rarely | |
 
