@@ -227,7 +227,7 @@ For: see who talks with whom around one person
 ## A post that didn't send
 
 Files: BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift, BskyDreams-iOS/Bsky Dreams/ContentView.swift
-Views: FailedPostBanner
+Views: FailedPostPanel
 From: Post > Post
 For: learn their post is not up, and get it back
 

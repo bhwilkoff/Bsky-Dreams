@@ -148,7 +148,7 @@ struct MainAppView: View {
         }
         .overlay(alignment: .bottom) {
             if let failed = store.failedPost {
-                FailedPostBanner(reason: failed.reason,
+                FailedPostPanel(reason: failed.reason,
                                  retry: { store.retryFailedPost() },
                                  onDismiss: { store.failedPost = nil })
                     .padding(.bottom, 64)   // clear of the tab bar

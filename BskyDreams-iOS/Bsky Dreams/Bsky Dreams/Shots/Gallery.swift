@@ -35,7 +35,7 @@ struct Gallery: ViewModifier {
             store.openChat(ShotsServer.decode(Conversation.self, ShotsServer.convo("group")))
         case "NBUndoBanner":
             store.undoNotice = AppStore.UndoNotice(message: "Muted @leeokafor.example", undo: {})
-        case "FailedPostBanner":
+        case "FailedPostPanel":
             store.failedPost = AppStore.FailedPost(
                 text: "Seeds are alive. Discuss.", images: [], video: nil, quote: nil,
                 reason: "The Internet connection appears to be offline.")

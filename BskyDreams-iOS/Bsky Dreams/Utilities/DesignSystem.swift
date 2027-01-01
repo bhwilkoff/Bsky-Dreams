@@ -572,7 +572,7 @@ struct NBErrorBanner: View {
 
 /// The banner for a post that failed after its sheet closed. Its own type, so the
 /// screenshot tools count it as a screen.
-struct FailedPostBanner: View {
+struct FailedPostPanel: View {
     let reason: String
     let retry: () -> Void
     let onDismiss: () -> Void
