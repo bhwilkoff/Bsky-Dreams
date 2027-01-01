@@ -170,7 +170,7 @@ test('ink on every offered accent is readable', () => {
 
 // MEASURES (design): the engagement chart puts a whole date, at least 11 px tall, under its bars.
 // IF RED (2): fix before merging; a date is missing, cut off, too small, or printed over the next one.
-// SEEN RED: js/app.js: `ctx.font = '11px Inter, sans-serif';` -> `ctx.font = '6px Inter, sans-serif';`
+// SEEN RED: js/app.js: `if (i % dateEvery === 0 && d.date) {` -> `if (i % 5 === 0 && d.date) {`
 test('the engagement chart dates its bars, and no date is cut or overlaps', () => {
   // A letter in Inter at 11 px is at most 7 px wide, about "Dec 31" at 42.
   const chart = (count, likeCount, width) => {
