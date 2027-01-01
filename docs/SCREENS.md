@@ -18,7 +18,7 @@ For: see who answered, followed, or liked
 
 ## The sidebar
 
-Files: index.html, css/styles.css
+Files: index.html, css/styles.css, js/app.js, js/api.js
 From: open
 For: go to another part of the app
 
