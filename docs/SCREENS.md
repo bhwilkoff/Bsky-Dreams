@@ -243,6 +243,11 @@ Views: TabColumns
 From: Home
 For: see what the people they follow are saying
 
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The posts | someone catching up | read what is new | most visits | |
+| Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
+
 ## Home
 
 Files: index.html, js/app.js, css/styles.css
@@ -254,6 +259,9 @@ For: see what people they follow are saying
 | --- | --- | --- | --- | --- |
 | The posts | someone catching up | read what is new | most visits | |
 | Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
+| Following, Conversations, and Trending | the same | choose which posts come | many visits | |
+| Filters | someone tired of a subject | hide it | rarely | |
+| Show anyway | someone who has read everything | see it again | rarely | |
 
 ## A post and its replies
 
@@ -266,10 +274,6 @@ For: follow one conversation from the start
 | --- | --- | --- | --- | --- |
 | The post and its replies | someone who wants the whole exchange | read who said what to whom | most visits | |
 | Reply | someone with something to add | answer in place | some visits | |
-
-| Following, Conversations, and Trending | the same | choose which posts come | many visits | |
-| Filters | someone tired of a subject | hide it | rarely | |
-| Show anyway | someone who has read everything | see it again | rarely | |
 
 ## Settings
 
