@@ -262,5 +262,21 @@
   "look": "6323e04e1e1e8813",
   "seen": "2026-12-31",
   "pr": 176
+ },
+ {
+  "screen": "view timeline",
+  "device": "web, 1440 wide",
+  "what": "The post's words are cut off mid-word with \"...\" though there is a great deal of empty room around the card (Post card on the timeline, end of the words \"Three survivors. They hav\u2026\")",
+  "look": "b54cfe7f11a9b2c1",
+  "seen": "2026-12-31",
+  "pr": 179
+ },
+ {
+  "screen": "view timeline",
+  "device": "web, 375 wide",
+  "what": "The post's words are cut off mid-word with \"...\" though there is plenty of empty room above the card (Post card on the timeline, end of the words \"Three survivors. They hav\u2026\")",
+  "look": "b54cfe7f11a9b2c1",
+  "seen": "2026-12-31",
+  "pr": 179
  }
 ]
