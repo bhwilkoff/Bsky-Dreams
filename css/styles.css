@@ -1190,6 +1190,7 @@ a.post-timestamp:hover {
 }
 
 .char-count {
+  margin-left: var(--space-xs);
   font-size: 0.8125rem;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
@@ -1745,6 +1746,18 @@ a.post-timestamp:hover {
   transition: transform 0.1s, box-shadow 0.1s;
   white-space: nowrap;
   margin-left: auto;
+}
+
+/* Nothing to mark, no button. */
+#view-reader:not(:has(.reader-card)) .reader-mark-all-btn { display: none; }
+
+/* On a phone the button sits beside the heading, so it never drops to a row of its own. */
+@media (max-width: 479px) {
+  #view-reader .reader-header { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  #view-reader .reader-controls { display: contents; }
+  #view-reader .reader-header .view-heading { grid-area: 1 / 1; margin-bottom: 0; }
+  #view-reader .reader-mark-all-btn { grid-area: 1 / 2; }
+  #view-reader .reader-mode-group { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
 }
 
 .reader-mark-all-btn:hover {
@@ -3357,7 +3370,7 @@ a.post-timestamp:hover {
 ================================================================ */
 .notif-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-sm);
   background: var(--color-surface);
   border: 2px solid var(--nb-black);
@@ -3447,6 +3460,15 @@ a.post-timestamp:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Refresh is a quiet control beside the heading, not a box that outweighs it. */
+#notif-refresh-btn {
+  border-color: transparent;
+  box-shadow: none;
+  background: none;
+  padding-inline: var(--space-xs);
+  font-size: 0.875rem;
 }
 
 /* ================================================================
@@ -3672,12 +3694,18 @@ a.post-timestamp:hover {
   margin-bottom: var(--space-md);
 }
 
+/* Twelve topics in even rows. */
 .tv-chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-xs);
-  justify-content: center;
-  margin-bottom: var(--space-lg);
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto var(--space-lg);
+}
+
+@media (min-width: 768px) {
+  .tv-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .tv-chip {
@@ -3685,7 +3713,7 @@ a.post-timestamp:hover {
   border: 2px solid var(--nb-black);
   border-radius: 0;
   box-shadow: 2px 2px 0 var(--nb-black);
-  padding: 6px 16px;
+  padding: 6px 4px;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -4221,16 +4249,20 @@ a.post-timestamp:hover {
 }
 
 .sidebar-notif-wrap {
-  position: relative;
   display: inline-flex;
   align-items: center;
 }
 
-/* Notification badge inside sidebar nav */
+/* The count sits at the end of its row, clear of the bell. */
+#nav-notif-btn { position: relative; }
+
 .sidebar-notif-wrap .notif-badge {
-  position: absolute;
-  top: -4px;
-  right: -6px;
+  top: calc(50% - 10px);
+  right: var(--space-sm);
+  min-width: 20px;
+  height: 20px;
+  font-size: 0.75rem;
+  line-height: 17px;
 }
 
 /* On the chosen row the accent badge vanished into the accent row */
@@ -5062,6 +5094,19 @@ a.post-timestamp:hover {
 }
 .view-header-row .view-heading,
 .dms-list-header .view-heading { margin-bottom: 0; }
+/* On the narrowest phones the heading gives way, so New stays whole. */
+.dms-list-header .view-heading { min-width: 0; font-size: min(1.4rem, 5.6vw); }
+.dms-list-header .dms-new-btn { flex-shrink: 0; }
+
+/* The longest heading gives way, so Refresh stays whole. */
+#view-notifications .view-heading { min-width: 0; font-size: min(1.4rem, 5.2vw); }
+
+/* On the narrowest phones, Refresh is its symbol alone, Mark all read has its own row, and topics sit two across. */
+@media (max-width: 359px) {
+  #notif-refresh-btn { min-width: 44px; justify-content: center; font-size: 0; }
+  #view-reader .reader-header .reader-mark-all-btn { grid-area: 3 / 1 / 4 / 3; justify-self: start; }
+  .tv-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* Thread header heading */
 .thread-heading {
@@ -5185,10 +5230,18 @@ a.post-timestamp:hover {
   border-radius: 0;
 }
 
+/* My profile and Analyze match: both in capitals (docs/iOS-DESIGN.md 4.1). */
 .analytics-own-btn {
   white-space: nowrap;
   font-size: 0.8125rem;
 }
+
+.analytics-actor-bar .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#view-analytics .view-heading { margin-bottom: 0; }
 
 /* Profile summary strip */
 .analytics-profile-strip {
@@ -5361,6 +5414,14 @@ a.post-timestamp:hover {
 .heatmap-cell[data-level="2"] { background: #7bc96f; }
 .heatmap-cell[data-level="3"] { background: #239a3b; }
 .heatmap-cell[data-level="4"] { background: #196127; }
+
+/* With room to spare, the twelve weeks are big enough to read. */
+@media (min-width: 768px) {
+  .analytics-heatmap { max-width: 640px; }
+  .heatmap-grid, .heatmap-col { flex: 1; }
+  .heatmap-col .analytics-heatmap-cell { width: auto; height: 20px; }
+  .heatmap-dow-labels span { height: 20px; line-height: 20px; font-size: 0.75rem; }
+}
 
 .analytics-heatmap-legend {
   display: flex;
@@ -6065,6 +6126,8 @@ a.post-timestamp:hover {
   align-items: center;
   justify-content: center;
   padding: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 .timeline-empty {
   padding: var(--space-lg);
@@ -6650,6 +6713,11 @@ a.post-timestamp:hover {
   .dms-panel {
     padding-left: var(--sidebar-width);
   }
+}
+
+/* The list reads in the same centered column as Notifications, so a time stays near its message. */
+@media (min-width: 768px) {
+  .dms-panel.dms-list-panel > * { box-sizing: border-box; width: 100%; max-width: var(--max-content-width); margin-inline: auto; }
 }
 
 .dms-list-header {
@@ -8202,6 +8270,7 @@ html[data-theme="dark"] .theme-toggle-btn {
 }
 
 .view-state { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); padding: var(--space-lg); text-align: center; }
+.view-state p { text-wrap: balance; }
 .view-state-action { min-height: 44px; }
 .tv-state { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; color: #fff; pointer-events: none; }
 .tv-state[hidden] { display: none; }
