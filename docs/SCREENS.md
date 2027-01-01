@@ -16,6 +16,17 @@ For: see who answered, followed, or liked
 | The list | someone back after a few hours | see who said something to them | most visits | |
 | Refresh | someone waiting for an answer | see if anything new came in | some visits | |
 
+## The sidebar
+
+Files: index.html, css/styles.css, js/app.js, js/api.js
+From: open
+For: go to another part of the app
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The names and their symbols | anyone | move to another screen | most visits | |
+| The unread count beside Notifications | someone waiting for an answer | see whether anything is new | most visits | |
+
 ## Messages
 
 Files: index.html, js/app.js, css/styles.css
@@ -50,8 +61,9 @@ For: read the articles people they follow linked to
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The articles | someone with time to read | find something longer than a post | most visits | |
-| Direct, Readable, Archive | someone stopped by a cluttered page | read it in a cleaner copy | some visits | |
+| Direct, Readable, Archive | someone stopped by a cluttered page | get past the ads and pop-ups | some visits | |
 | Mark all read | someone who has seen enough | clear what they have already looked over | some visits | |
+| Try Again | someone whose feeds had no articles | look once more | rarely | |
 
 ## Analytics
 
@@ -63,6 +75,7 @@ For: see how posts were received
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | Engagement per post | someone who posts often | see which posts people answered | most visits | |
+| Post frequency | the same | see how regularly they have been writing | some visits | |
 | Any handle, and Analyze | someone curious about another account | see the same for someone else | some visits | |
 | My profile | someone who looked up another account | go back to their own numbers | some visits | |
 
@@ -134,6 +147,17 @@ For: get to their own Bluesky account
 | --- | --- | --- | --- | --- |
 | Handle and App Password, and Sign In | someone new to the app, or on a new phone | see their own timeline | most visits | |
 | Create an App Password | someone who has only their main password | make the one this asks for | some visits | |
+
+## Discard dialog
+
+Files: index.html, js/app.js, css/styles.css
+Views: dialog confirmDialog in app.js
+From: Post > Close
+For: keep or throw away what they wrote
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Discard and Keep Writing | someone closing a post with words in it | not lose them by accident | some visits | |
 
 ## Timeline
 

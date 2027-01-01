@@ -489,6 +489,11 @@ const API = (() => {
     return authGet('app.bsky.notification.listNotifications', { limit, cursor });
   }
 
+  /** How many notifications have not been seen (app.bsky.notification.getUnreadCount). */
+  async function getUnreadCount() {
+    return authGet('app.bsky.notification.getUnreadCount');
+  }
+
   /**
    * Mark all notifications as seen up to the given timestamp.
    * @param {string} seenAt - ISO 8601 timestamp (default: now)
@@ -804,6 +809,7 @@ const API = (() => {
     getActorProfile,
     getAuthorFeed,
     listNotifications,
+    getUnreadCount,
     updateSeen,
     resolvePostUrl,
     createReport,
