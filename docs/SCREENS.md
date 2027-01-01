@@ -198,3 +198,42 @@ For: see who talks with whom around one person
 | The map | someone curious about a circle of people | see who is close to whom | most visits | |
 | A person's card | the same | learn who one of them is, and open their profile | many visits | |
 | Explore connections | someone following a thread of people | draw the map around that person | some visits | |
+
+## Home
+
+Files: index.html, js/app.js, css/styles.css
+Views: view feed
+From: the app, signed in
+For: see what people they follow are saying
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The posts | someone catching up | read what is new | most visits | |
+| Following, Conversations, and Trending | the same | choose which posts come | many visits | |
+| Filters | someone tired of a subject | hide it | rarely | |
+| Show anyway | someone who has read everything | see it again | rarely | |
+
+## Settings
+
+Files: index.html, js/app.js, css/styles.css
+Views: the Settings panel
+From: the avatar menu or the sidebar
+For: set the app up the way they like it
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Color and dark mode | someone making it their own | change the look | rarely | |
+| Feed choices | someone whose home feed is not what they want | change what comes | rarely | |
+| Close | the same | go back | most visits | |
+
+## TV
+
+Files: index.html, js/app.js, css/styles.css
+Views: view tv
+From: TV in the sidebar (the Video screen)
+For: sit back and watch videos
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| Start | someone who wants to be shown something | watch without choosing | most visits | |
+| The topics, and Hide adult content | someone in a mood, or with others in the room | choose what plays | many visits | |
