@@ -33,7 +33,7 @@ async function inChrome(use) {
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const profile = mkdtempSync(join(tmpdir(), 'touch-'));
   const browser = spawn(chrome, ['--headless=new', '--no-first-run', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE fonts.googleapis.com, EXCLUDE fonts.gstatic.com', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
   let socket;
   try {
     const portFile = join(profile, 'DevToolsActivePort');
@@ -51,7 +51,7 @@ async function inChrome(use) {
       waiting.set(id, (m) => { clearTimeout(timer); m.error ? fail(new Error(m.error.message)) : done(m.result); });
       socket.send(JSON.stringify({ id, method, params }));
     });
-    const value = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+    const value = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
     await send('Page.enable');
     const open = async (path) => {
       await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${path}` });
@@ -122,4 +122,33 @@ test('the unread count, the message list, and Mark all read sit where they shoul
     assert.equal(await value(BOX('#reader-mark-all-btn')), null, 'Mark all read is offered with nothing to mark');
     await value(`document.getElementById('reader-feed').innerHTML = '<div class="reader-card">An article</div>'`);
     assert.ok(await value(BOX('#reader-mark-all-btn')), 'Mark all read is missing when there is an article');
+}));
+
+// What does not fit the screen: a sideways scroll, a button past an edge, or words wider than their button.
+const SPILLS = `(() => { const view = document.querySelector('.view:not([hidden])');
+  const wide = Math.max(document.documentElement.scrollWidth, view.scrollWidth);
+  return [...(wide > innerWidth ? ['the page is ' + wide + ' wide'] : []),
+    ...[...view.querySelectorAll('button')].filter((el) => el.checkVisibility())
+      .filter((el) => { const r = el.getBoundingClientRect(); const words = document.createRange(); words.selectNodeContents(el);
+        const w = words.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5 || w.left < r.left - 0.5 || w.right > r.right + 0.5; })
+      .map((el) => el.textContent.trim() + ' does not fit')]; })()`;
+
+// MEASURES (design): on the narrowest phones, with the app's own heading font, Notifications, Reader, and TV fit across.
+// IF RED (2): fix before merging; a button is cut off, spills, or the page slides sideways.
+// SEEN RED: css/styles.css: `#view-notifications .view-heading { min-width: 0;` -> `.nothing { min-width: 0;`
+test('Notifications, Reader, and TV fit a narrow phone with the web font', { timeout: 90000 }, () => inChrome(async ({ value, open, size, signIn }) => {
+    await size(375, 812, true);
+    await signIn();
+    const found = [];
+    for (const width of [320, 375]) {
+      await size(width, 812, true);
+      for (const view of ['notifications', 'reader', 'tv']) {
+        await open(`?view=${view}`);
+        assert.equal(await value(`document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.includes('Syne') && f.status === 'loaded'))`), true, 'the web font did not load');
+        // Reader's button shows only beside articles.
+        if (view === 'reader') await value(`document.getElementById('reader-feed').innerHTML = '<div class="reader-card">An article</div>'`);
+        found.push(...(await value(SPILLS)).map((what) => `${view} at ${width}: ${what}`));
+      }
+    }
+    assert.deepEqual(found, []);
 }));

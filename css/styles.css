@@ -5095,6 +5095,16 @@ a.post-timestamp:hover {
 .view-header-row .view-heading,
 .dms-list-header .view-heading { margin-bottom: 0; }
 
+/* The longest heading gives way, so Refresh stays whole. */
+#view-notifications .view-heading { min-width: 0; font-size: min(1.4rem, 5.2vw); }
+
+/* On the narrowest phones, Refresh is its symbol alone, Mark all read has its own row, and topics sit two across. */
+@media (max-width: 359px) {
+  #notif-refresh-btn { min-width: 44px; justify-content: center; font-size: 0; }
+  #view-reader .reader-header .reader-mark-all-btn { grid-area: 3 / 1 / 4 / 3; justify-self: start; }
+  .tv-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Thread header heading */
 .thread-heading {
   font-family: 'Syne', sans-serif;
