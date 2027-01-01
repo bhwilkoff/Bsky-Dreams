@@ -21,10 +21,8 @@ const SMALL = `[...document.querySelectorAll('button, select, textarea, input:no
 const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium']
   .find((path) => path && existsSync(path));
 
-// MEASURES (design): at 375 px with a finger, every button, box, and choice is tall enough to press, drawn by a real Chrome.
-// IF RED (2): fix before merging; someone on a phone has to aim twice, and the named control gets its height back.
-// SEEN RED: css/styles.css: `.adult-toggle-label, .tv-adult-label, .feed-refresh-btn, .btn,` -> `.btn,`
-test('every control on a phone is at least 44 px tall', { timeout: 120000 }, async () => {
+// Serves the checkout, opens a headless Chrome on it, and hands a way to drive the page to use().
+async function inChrome(use) {
   assert.ok(chrome, 'no Chrome found; set CHROME to one');
   const server = createServer((req, res) => {
     const path = normalize(new URL(req.url, 'http://x').pathname);
@@ -55,18 +53,38 @@ test('every control on a phone is at least 44 px tall', { timeout: 120000 }, asy
     });
     const value = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
     await send('Page.enable');
-    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
-    await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const open = async (path) => {
+      await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${path}` });
+      await new Promise((r) => setTimeout(r, 1500));
+    };
+    const size = async (width, height, finger) => {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: finger ? 2 : 1, mobile: finger });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: finger });
+    };
+    const signIn = () => send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(join(root, 'tools/shots_web.js'), 'utf8') });
+    await use({ send, value, open, size, signIn });
+  } finally {
+    socket?.close();
+    browser.kill();
+    await new Promise((done) => (browser.exitCode === null ? browser.once('exit', done) : done()));
+    server.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+// MEASURES (design): at 375 px with a finger, every button, box, and choice is tall enough to press, drawn by a real Chrome.
+// IF RED (2): fix before merging; someone on a phone has to aim twice, and the named control gets its height back.
+// SEEN RED: css/styles.css: `.adult-toggle-label, .tv-adult-label, .feed-refresh-btn, .btn,` -> `.btn,`
+test('every control on a phone is at least 44 px tall', { timeout: 120000 }, () => inChrome(async ({ send, value, open, size, signIn }) => {
+    await size(375, 812, true);
     const found = [];
     // Signed out first: the stand-in below signs in.
-    await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
-    await new Promise((r) => setTimeout(r, 1500));
+    await open('');
     assert.equal(await value(`document.getElementById('auth-screen')?.hidden`), false, 'sign in did not open');
     found.push(...(await value(SMALL)).map((control) => `sign in: ${control}`));
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(join(root, 'tools/shots_web.js'), 'utf8') });
+    await signIn();
     for (const view of VIEWS) {
-      await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/?view=${view}` });
-      await new Promise((r) => setTimeout(r, 1500));
+      await open(`?view=${view}`);
       const name = view.split('&')[0];
       assert.equal(await value(`document.getElementById('view-${name === 'post' ? 'thread' : name}')?.hidden`), false, `${name} did not open`);
       found.push(...(await value(SMALL)).map((control) => `${name}: ${control}`));
@@ -76,11 +94,30 @@ test('every control on a phone is at least 44 px tall', { timeout: 120000 }, asy
     assert.equal(await value(`document.getElementById('settings-theme-toggle').checkVisibility()`), true, 'Settings did not open');
     found.push(...(await value(SMALL)).map((control) => `settings: ${control}`));
     assert.deepEqual(found, []);
-  } finally {
-    socket?.close();
-    browser.kill();
-    await new Promise((done) => (browser.exitCode === null ? browser.once('exit', done) : done()));
-    server.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
-  }
-});
+}));
+
+// Where things sit, as drawn: a box's sides, or null when it is not on screen.
+const BOX = (selector) => `(() => { const el = document.querySelector('${selector}');
+  if (!el || !el.checkVisibility()) return null; const r = el.getBoundingClientRect();
+  return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; })()`;
+
+// MEASURES (design): the unread count stays off the bell, the message list keeps to the reading column, and Reader
+// offers no "Mark all read" when it has nothing to mark.
+// IF RED (2): fix before merging; a symbol is covered, a time drifts from its message, or a button does nothing.
+// SEEN RED: css/styles.css: `.dms-panel.dms-list-panel > * { box-sizing` -> `.nothing > * { box-sizing`
+// EXPECTS: docs/SCREENS.md "The unread count beside Notifications": "see whether anything is new"
+test('the unread count, the message list, and Mark all read sit where they should', { timeout: 60000 }, () => inChrome(async ({ value, open, size, signIn }) => {
+    await size(1440, 900, false);
+    await signIn();
+    await open('?view=notifications');
+    const bell = await value(BOX('#nav-notif-btn svg'));
+    const count = await value(BOX('#notif-badge'));
+    assert.ok(bell && count, 'no bell or no count drawn');
+    assert.ok(count.left >= bell.right || count.right <= bell.left, `the count covers the bell: ${JSON.stringify({ bell, count })}`);
+    await open('?view=dms');
+    const list = await value(BOX('#dms-list'));
+    assert.ok(list && list.width > 300 && list.width <= 640, `the message list is ${list?.width} px wide`);
+    await open('?view=reader');
+    assert.ok(await value(BOX('#reader-empty p')), 'Reader did not come up empty');
+    assert.equal(await value(BOX('#reader-mark-all-btn')), null, 'Mark all read is offered with nothing to mark');
+}));

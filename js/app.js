@@ -9608,7 +9608,9 @@
       })).reverse(); // oldest first → left to right
 
       const maxVal = Math.max(...data.map((d) => d.likes + d.reposts), 1);
-      ctx.font = '11px Inter, sans-serif';
+      const size = W >= 700 ? 13 : 11; // a wide chart gets larger words
+      const k = size / 11;
+      ctx.font = `${size}px Inter, sans-serif`;
       const padL = Math.max(32, Math.ceil(ctx.measureText(formatCount(maxVal)).width) + 6);
       const padR = 8, padT = 8, padB = 28;
       const chartW = W - padL - padR;
@@ -9616,7 +9618,7 @@
       const barGroup = chartW / data.length;
       const barW     = Math.max(barGroup * 0.38, 2);
       const gap      = Math.max(barGroup * 0.05, 1);
-      const dateEvery = Math.ceil(48 / barGroup); // "Dec 31" is about 40px wide
+      const dateEvery = Math.ceil(48 * k / barGroup); // "Dec 31" is about 40px wide
 
       // Background
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim() || '#fff';
@@ -9629,7 +9631,7 @@
         const y = padT + chartH - (chartH * i / 4);
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-        ctx.font = '11px Inter, sans-serif';
+        ctx.font = `${size}px Inter, sans-serif`;
         ctx.textAlign = 'right';
         ctx.fillText(formatCount(Math.round(maxVal * i / 4)), padL - 3, y + 3);
       }
@@ -9654,7 +9656,7 @@
         if (i % dateEvery === 0 && d.date) {
           const label = new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
           ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim() || '#555';
-          ctx.font = '11px Inter, sans-serif';
+          ctx.font = `${size}px Inter, sans-serif`;
           ctx.textAlign = 'center';
           const half = ctx.measureText(label).width / 2;
           ctx.fillText(label, Math.min(x + barW / 2, W - half), H - 4); // the last one stays whole
@@ -9662,17 +9664,17 @@
       });
 
       // Legend
-      const legendX = W - padR - 120;
+      const legendX = W - padR - 120 * k;
       ctx.fillStyle = accent;
       ctx.fillRect(legendX, padT, 10, 8);
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#0a0a0a';
-      ctx.font = '11px Inter, sans-serif';
+      ctx.font = `${size}px Inter, sans-serif`;
       ctx.textAlign = 'left';
-      ctx.fillText('Likes', legendX + 13, padT + 8);
+      ctx.fillText('Likes', legendX + 13 * k, padT + 8);
       ctx.fillStyle = green;
-      ctx.fillRect(legendX + 50, padT, 10, 8);
+      ctx.fillRect(legendX + 50 * k, padT, 10, 8);
       ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim() || '#0a0a0a';
-      ctx.fillText('Reposts', legendX + 63, padT + 8);
+      ctx.fillText('Reposts', legendX + 63 * k, padT + 8);
     }
 
     /* -- GitHub-style heatmap -- */
