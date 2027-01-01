@@ -201,3 +201,9 @@ test('the engagement chart dates its bars, and no date is cut or overlaps', () =
   assert.ok(chart(25, 47, 343) >= 5);
   chart(25, 120500, 343);
 });
+
+test('a timeline card is as tall as the script places it, so it never covers its dot', () => {
+  const placed = app.match(/const CARD_H\s*=\s*(\d+);/)[1];
+  const drawn = read('css/styles.css').match(/\.timeline-post-card \{[^}]*?\n\s*height:\s*(\d+)px;/)[1];
+  assert.equal(drawn, placed);
+});

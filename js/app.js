@@ -10111,7 +10111,8 @@
 
     // Compute max lanes separately for above vs below, using actual available space
     const MAX_LANES_ABOVE = Math.max(1, Math.floor((AXIS_Y - GAP_AXIS) / LANE_H));
-    const MAX_LANES_BELOW = Math.max(1, Math.floor((wrapH - AXIS_Y - TICK_H) / LANE_H));
+    // No lane below when a short window has no room for a whole card there: it would be cut off.
+    const MAX_LANES_BELOW = Math.floor(Math.max(0, wrapH - AXIS_Y - TICK_H + 4) / LANE_H);
 
     scrollInner.style.width  = containerW + 'px';
     scrollInner.style.height = wrapH + 'px';
