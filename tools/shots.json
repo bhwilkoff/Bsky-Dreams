@@ -225,6 +225,12 @@
    },
    "expect": "Muted @leeokafor"
   },
+  "FailedPostBanner": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "(?i)post didn.t send"
+  },
   "AltTextSheet": {
    "apple": {
     "gallery": true
@@ -337,6 +343,7 @@
   "mac:ComposeView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:ChatView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:NBUndoBanner": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:FailedPostBanner": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:AltTextSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:GifPickerView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:ArticleReaderSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",

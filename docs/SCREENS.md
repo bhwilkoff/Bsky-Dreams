@@ -135,6 +135,7 @@ For: see a picture at its full size
 | The picture | someone who wants a closer look | zoom in and move around | most visits | |
 | Close | the same | go back to the post | most visits | |
 | Save | someone who likes it | keep a copy | some visits | |
+| The description | someone who cannot make the picture out | read what it shows, over a light picture or a dark one | some visits | |
 
 ## Sign in
 
@@ -199,8 +200,8 @@ For: sit back and watch videos one after another
 
 ## Stream
 
-Files: index.html, js/app.js, css/styles.css
-Views: view stream
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Stream/StreamView.swift
+Views: view stream, StreamView
 From: Stream
 For: sit back and let posts go by, one at a time
 
@@ -225,8 +226,8 @@ For: see who talks with whom around one person
 
 ## A post that didn't send
 
-Files: BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift
-Views: ComposeView
+Files: BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift, BskyDreams-iOS/Bsky Dreams/ContentView.swift
+Views: FailedPostBanner
 From: Post > Post
 For: learn their post is not up, and get it back
 
@@ -239,7 +240,7 @@ For: learn their post is not up, and get it back
 ## Home feed
 
 Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift
-Views: TabColumns
+Views: TabColumns, ReportSheet
 From: Home
 For: see what the people they follow are saying
 
@@ -247,6 +248,7 @@ For: see what the people they follow are saying
 | --- | --- | --- | --- | --- |
 | The posts | someone catching up | read what is new | most visits | |
 | Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
+| Report a post, its reason, and Send | someone who sees a post that breaks the rules | tell the people who run moderation | rarely | |
 
 ## Home
 

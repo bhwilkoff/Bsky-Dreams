@@ -148,9 +148,9 @@ struct MainAppView: View {
         }
         .overlay(alignment: .bottom) {
             if let failed = store.failedPost {
-                NBErrorBanner(message: "Your post didn't send. \(failed.reason)",
-                              retry: { store.retryFailedPost() },
-                              onDismiss: { store.failedPost = nil })
+                FailedPostBanner(reason: failed.reason,
+                                 retry: { store.retryFailedPost() },
+                                 onDismiss: { store.failedPost = nil })
                     .padding(.bottom, 64)   // clear of the tab bar
             } else if let message = store.actionError {
                 NBErrorBanner(message: message, onDismiss: { store.actionError = nil })

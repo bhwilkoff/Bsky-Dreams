@@ -570,6 +570,18 @@ struct NBErrorBanner: View {
     }
 }
 
+/// The banner for a post that failed after its sheet closed. Its own type, so the
+/// screenshot tools count it as a screen.
+struct FailedPostBanner: View {
+    let reason: String
+    let retry: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        NBErrorBanner(message: "Your post didn't send. \(reason)", retry: retry, onDismiss: onDismiss)
+    }
+}
+
 /// Offline pill: subtle, persistent indicator that the network is unavailable.
 /// Degrade, don't block — cached content stays browsable.
 struct NBOfflineBanner: View {

@@ -937,7 +937,8 @@ struct ReportSheet: View {
                         if sending {
                             ProgressView().accessibilityLabel("Sending report")
                         } else {
-                            Button("Submit Report") { submit() }.disabled(reason == nil)
+                            Button("Send") { submit() }.disabled(reason == nil)
+                                .accessibilityLabel("Send report")
                         }
                     }
                 }
