@@ -30,7 +30,7 @@ For: go to another part of the app
 ## Messages
 
 Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
-Views: view dms
+Views: view dms, AddPeopleView
 From: Messages
 For: read and answer private messages
 
