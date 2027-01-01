@@ -163,16 +163,16 @@ const SPILLS = `(() => { const view = document.querySelector('.view:not([hidden]
         const w = words.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5 || w.left < r.left - 0.5 || w.right > r.right + 0.5; })
       .map((el) => el.textContent.trim() + ' does not fit')]; })()`;
 
-// MEASURES (design): on the narrowest phones, with the app's own heading font, Notifications, Reader, and TV fit across.
+// MEASURES (design): on the narrowest phones, with the app's own heading font, Notifications, Reader, TV, and Messages fit across.
 // IF RED (2): fix before merging; a button is cut off, spills, or the page slides sideways.
 // SEEN RED: css/styles.css: `#view-notifications .view-heading { min-width: 0;` -> `.nothing { min-width: 0;`
-test('Notifications, Reader, and TV fit a narrow phone with the web font', { timeout: 90000 }, () => inChrome(async ({ value, open, size, signIn }) => {
+test('Notifications, Reader, TV, and Messages fit a narrow phone with the web font', { timeout: 90000 }, () => inChrome(async ({ value, open, size, signIn }) => {
     await size(375, 812, true);
     await signIn();
     const found = [];
     for (const width of [320, 375]) {
       await size(width, 812, true);
-      for (const view of ['notifications', 'reader', 'tv']) {
+      for (const view of ['notifications', 'reader', 'tv', 'dms']) {
         await open(`?view=${view}`);
         assert.equal(await value(`document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.includes('Syne') && f.status === 'loaded'))`), true, 'the web font did not load');
         // Reader's button shows only beside articles.

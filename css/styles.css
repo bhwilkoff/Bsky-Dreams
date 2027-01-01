@@ -5094,6 +5094,9 @@ a.post-timestamp:hover {
 }
 .view-header-row .view-heading,
 .dms-list-header .view-heading { margin-bottom: 0; }
+/* On the narrowest phones the heading gives way, so New stays whole. */
+.dms-list-header .view-heading { min-width: 0; font-size: min(1.4rem, 5.6vw); }
+.dms-list-header .dms-new-btn { flex-shrink: 0; }
 
 /* The longest heading gives way, so Refresh stays whole. */
 #view-notifications .view-heading { min-width: 0; font-size: min(1.4rem, 5.2vw); }
