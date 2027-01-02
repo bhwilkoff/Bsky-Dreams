@@ -249,7 +249,7 @@ print("ios sync: all checks passed")
 def home_has_no_masthead() -> bool:
     home = (APP / "Views" / "Feed" / "FeedView.swift").read_text()
     home = home.split("struct FeedView: View {", 1)[1].split("// MARK: - Saved", 1)[0]
-    return not re.search(r"NBMasthead\(|NBKicker\(|\.font\(\.(syne|largeTitle|title)", home)
+    return not re.search(r"NBMasthead\(|NBKicker\(|\.syne\(|\.font\((Font)?\.(largeTitle|title)", home)
 
 
 def main() -> int:
