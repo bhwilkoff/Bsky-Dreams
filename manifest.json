@@ -1,0 +1,2217 @@
+{
+ "absent": {
+  "reason": "",
+  "time": 1798839040.0688205
+ },
+ "pairs": {
+  "AddPeopleView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AddPeopleView-06c3d1/duo-closed.webp",
+   "hash": "4007a00340065006000600070001000100010001000100010001000100010001",
+   "key": "d5bb836a3bd71707.28266b53.0fba66df.1",
+   "sha": "a4e015b800b9c0ded9a57f770c93be9dd126f83b7ae85d08639a50634136fec2",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "AddPeopleView",
+   "time": 1798768371.539871,
+   "words": "Add People 1:52 ADD PEOPLE Search by handle..."
+  },
+  "AddPeopleView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AddPeopleView-06c3d1/duo-open.webp",
+   "hash": "832f830780479006800680068006000600068007800780078007800680068006",
+   "key": "d5bb836a3bd71707.28266b53.0fba66df.1",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "AddPeopleView",
+   "time": 1798769057.53148,
+   "words": "2:04 Add People MESSAGES ADD PEOPLE Your chc Search by handle... One-on-one and Requests 1 message I Ana Whitfi The waxwin Saturday 3 members Meet at the"
+  },
+  "AddPeopleView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AddPeopleView-06c3d1/iphone.webp",
+   "hash": "603c8e8584808020000000000000000000000000000000000000000000000000",
+   "key": "d5bb836a3bd71707.28266b53.0fba66df.1",
+   "sha": "8a51c31e1f98d3f8607e64da5faa4cf3827031852eb582555d12e95e1171ebb3",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "AddPeopleView",
+   "time": 1798767025.741467,
+   "words": "1:30 Add People ADD PEOPLE Search by handle..."
+  },
+  "AltTextSheet|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AltTextSheet-317743/duo-closed.webp",
+   "hash": "00331013c826c132d421dfc1cfe1c001c0014221000100010001000100010001",
+   "key": "dd7375558d83e0e8.8d03b7e4.0fba66df.1",
+   "sha": "0abc5373ac9bd95de47d55185f53b054a2169109e9eb0e565a6c9b9858a8942b",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "AltTextSheet",
+   "time": 1798768224.32021,
+   "words": "Add Alt Text Save 1:50 ALT TEXT Describe the picture for folks who can't see i..."
+  },
+  "AltTextSheet|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AltTextSheet-317743/duo-open.webp",
+   "hash": "832f831f8c478d468d468dc68dc60c468cc68016900780070007800680068006",
+   "key": "dd7375558d83e0e8.8d03b7e4.0fba66df.1",
+   "sha": "59c1d8ab4276b04921f2d119cf49f21a506957121a095cdc3ebdecfa3c37b448",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "AltTextSheet",
+   "time": 1798769156.63205,
+   "words": "2:05 Add Alt Text Save Following HOME. CON Where t Posts folks are ac corner of Blueslq Ana Whitfii @anawhitfie My students argi whether a seed i; ALT TEXT #classroom Describe the picture for folks who can't see it... L77 Jo Marsh @jomarsh.e; )u Lr Counted eleven ( serviceberry this the branch."
+  },
+  "AltTextSheet|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AltTextSheet-317743/iphone.webp",
+   "hash": "603c0c0cd404c01ccf8ccff4c004c00089090000000000000000000000000000",
+   "key": "dd7375558d83e0e8.8d03b7e4.0fba66df.1",
+   "sha": "fc76959936e67f25b458b09c615483abe9e40e4e59ba4a21b88e8213fdc48e93",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "AltTextSheet",
+   "time": 1798766900.786637,
+   "words": "1:28 Add Alt Text Save ALT TEXT Describe the picture for folks who can't see it.."
+  },
+  "AnalyticsView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AnalyticsView-b2a4b3/duo-closed.webp",
+   "hash": "8001c66ee996c996980ec636c63065188019849e849e805eb0eee30e620e604a",
+   "key": "9866dddedfc69fed.9495636a.0fba66df.1",
+   "sha": "0a670e3705270cdc621f06e46c740347d30967390a463d65a3d4596ceefc368b",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "AnalyticsView",
+   "time": 1798769036.139559,
+   "words": "Analytics 2:03 Mine Look @ samrivera.example Sam Rivera @samrivera.example 188 96 214 FOLLOWERS FOLLOWING POSTS ENGAGEMENT. LAST 25 POSTS 75 50 25 Dec 31 Likes \u2022 Reposts Avg 54.0 V 4.0 POST FREQUENCY. 12 WEEKS"
+  },
+  "AnalyticsView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AnalyticsView-b2a4b3/duo-open.webp",
+   "hash": "61ef67efc8ef89eb03e8b7e0b7e0a3e007e007e307e303a30df183e8c3e04bf0",
+   "key": "9866dddedfc69fed.9495636a.0fba66df.1",
+   "sha": "abcd3aca9855151ab5968f82ab0200ff4bb7a5e95387afabd52fd24156673a2e",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "AnalyticsView",
+   "time": 1798768059.527318,
+   "words": "1:47 Analytics Mine Look @ samrivera.example Sam Rivera @samrivera.example 188 96 214 FOLLOWERS FOLLOWING POSTS ENGAGEMENT. LAST 25 POSTS 75 50 THE CONVERSATION 25 Pick a post. Dec 31 Its conversation opens right here, so you Likes tl Reposts Avg 54.0 V 4.0 can read the replies without losing your place. Or use Right Side to put another POST FREQUENCY. 12 WEEKS view here instead."
+  },
+  "AnalyticsView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/AnalyticsView-b2a4b3/iphone.webp",
+   "hash": "609c870ce472d473c605438c32c380039123902b91997181302132514d254925",
+   "key": "9866dddedfc69fed.9495636a.0fba66df.1",
+   "sha": "fab2ada4d6e55f78fe15c4262e144a96c347f401e5356163cdc81f697dd8c7e4",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "AnalyticsView",
+   "time": 1798766792.066488,
+   "words": "1:26 Analytics Mine Look @ samrivera.example Sam Rivera @samrivera.example 188 96 214 FOLLOWERS FOLLOWING POSTS ENGAGEMENT. LAST 25 POSTS 75 50 25 Dec 31 Likes \u2022 Reposts Avg 54.0 V 4.0 POST FREQUENCY. 12 WEEKS Less More Notif ications Reader Search Home More"
+  },
+  "ArticleReaderSheet|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ArticleReaderSheet-aa2331/duo-closed.webp",
+   "hash": "120392074e660386ce47d007461616a1e6a1c8a19241a68195a1ca418009d321",
+   "key": "2bba558451caf752.8b18fa8d.0fba66df.1",
+   "sha": "4231b6f32cf4c8c782078eb9ec8426db310a1e41dcad7c6988ba18611207adfc",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ArticleReaderSheet",
+   "time": 1798768294.2018418,
+   "words": "shots.invalid 1:51 Readable Archive Original SHOTS.INVALID What a creek remembers For two years a middle school class has walked to the same bend in the creek every Friday and read a painted stake. The numbers are small and easy to distrust one at a time. Together they show a water line that falls two inches each June and recovers by the first snow. Nobody asked the students to care"
+  },
+  "ArticleReaderSheet|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ArticleReaderSheet-aa2331/duo-open.webp",
+   "hash": "832f830f8b6792c78726930699561c9695169496124791871587912696c69106",
+   "key": "2bba558451caf752.8b18fa8d.0fba66df.1",
+   "sha": "087da823bcd28a4d249d73e2d927830bed53eb6fa1de753317d83f43a2fe27fa",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ArticleReaderSheet",
+   "time": 1798768863.798539,
+   "words": "2:00 shots.invalid Archive Readable Original Following HOME. CON SHOTS.INVALID Where t What a creek remembers Posts folks are ac corner of Blueslq Ana Whitfii @anawhitfie For two years a middle school class has walked to the same bend in the creek every Friday and read a painted stake. My students argi whether a seed i; The numbers are small and easy to distrust one at a time. Together #classroom they show a water line that falls two inches each June and recovers by L77 the first snow. Jo Marsh Nobody asked the students to care about hydrology. They were asked @jomarsh.e; )u to write down one number and one thing they noticed, and the Lr Counted eleven ( noticing did the rest. serviceberry this the branch. Last spring one of them asked why the stake itself had moved. That question took three weeks to answer and was the best part of the year."
+  },
+  "ArticleReaderSheet|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ArticleReaderSheet-aa2331/iphone.webp",
+   "hash": "623c8cc6e718c738cc22c8001354d248b54992c194888994a9988921b350a920",
+   "key": "2bba558451caf752.8b18fa8d.0fba66df.1",
+   "sha": "3bb9461369b65767070f6c898294fcbb4a1978ccaebf44cbb202a64af1a18d15",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ArticleReaderSheet",
+   "time": 1798767052.432833,
+   "words": "1:30 shots.invalid Readable Archive Original SHOTS.INVALID What a creek remembers For two years a middle school class has walked to the same bend in the creek every Friday and read a painted stake. The numbers are small and easy to distrust one at a time. Together they show a water line that falls two inches each June and recovers by the first snow. Nobody asked the students to care about hydrology. They were asked to write down one number and one thing they noticed, and the noticing did the rest. Last spring one of them asked why the stake itself had moved. That question took three weeks to answer and was the"
+  },
+  "ChatView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ChatView-f28713/duo-closed.webp",
+   "hash": "8481a48603060006000600060006040d3e33fa32e00e0006ce06021680524012",
+   "key": "39bb524c7e7ef48d.02b8a6ab.0fba66df.1",
+   "sha": "257b1c8c026acc56f5ed1303461cac7b7f38d4dd40e186064eaed287b0e0fb5d",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ChatView",
+   "time": 1798769110.294705,
+   "words": "Saturday bird walk 2:04 ca Yesterday Count me in. Can students come? 21:04 Ana Whitfield I will bring coffee and the good field guide. 22:04 Jo Marsh Meet at the north gate at seven. 23:04 Message..."
+  },
+  "ChatView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ChatView-f28713/duo-open.webp",
+   "hash": "0583158b8233c803b0038483461302231064c4e4c683031303a30323000e0007",
+   "key": "39bb524c7e7ef48d.02b8a6ab.0fba66df.1",
+   "sha": "407bdc759e81c4c196e63a5437d7773cbe8adfeedff572863c0560e6fb4b0b1c",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ChatView",
+   "time": 1798767919.702862,
+   "words": "1:44 Saturday bird walk MESSAGES Your chats One-on-one and group chats with folks on Bluesky. Requests 1 message request Ana Whitfield 2h ago Yesterday The waxwings are back. Bring the binoculars. Count me in. Can students come? 20:44 3h ago Saturday bird walk Ana Whitfield 3 members Meet at the north gate at seven. I will bring coffee and the good field guide. 21:44 Jo Marsh Meet at the north gate at seven. 22:44 Message..."
+  },
+  "ChatView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ChatView-f28713/iphone.webp",
+   "hash": "651c9aa688020000000000000000004003000daa6486a041e741a246cd26c924",
+   "key": "39bb524c7e7ef48d.02b8a6ab.0fba66df.1",
+   "sha": "8d0bffcf5f81e183dc7b10446bec19abee9628e2412b2d04220a8892596fc033",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ChatView",
+   "time": 1798769182.976495,
+   "try": {
+    "count": 1,
+    "key": "cc5bba06a1e53a9c.02b8a6ab.6246f001.1",
+    "reason": "it did not open: the app was not running when its picture was taken (it closed or crashed)",
+    "time": 1798820397.662843
+   },
+   "words": "2:06 Saturday bird walk Yesterday Count me in. Can students come? 21:06 Ana Whitfield I will bring coffee and the good field guide. 22:06 Jo Marsh Meet at the north gate at seven. 23:06 Message... Notif ications Reader Search Home More"
+  },
+  "ComposeView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ComposeView-8c568a/duo-closed.webp",
+   "hash": "4853585354064406000100010001000101094b29028f094b0b1b00ca201b6019",
+   "key": "6b0b344da3934850.9feb7df8.0fba66df.1",
+   "sha": "b9a88169259af86ce81fcf1bea9c92d7de07bfed4e16d5dab37d19ad0ef9b0be",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ComposeView",
+   "time": 1798768358.046944,
+   "words": "Cancel New Post Post 1:52 Seeds are alive. Discuss. What The 123"
+  },
+  "ComposeView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ComposeView-8c568a/duo-open.webp",
+   "hash": "833f831f980680068006800680060006988698860547228f1916099720931017",
+   "key": "6b0b344da3934850.9feb7df8.0fba66df.1",
+   "sha": "41d5bbff0f89fdb91aa86713fa2c2520c5d0452cd53da7d3fabb52b02e6933cc",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ComposeView",
+   "time": 1798768971.911648,
+   "words": "2:02 Cancel New Post Post Following Seeds are alive. Discuss. HOME. CON Where t Posts folks are ac corner of Blueslq )u Lr Ana Whitfii @anawhitfie My students argi whether a seed i; GIF Everyone can reply #classroom 123"
+  },
+  "ComposeView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ComposeView-8c568a/iphone.webp",
+   "hash": "606c4696c6069400000000000000000000008000c0000201008ac24ce648830e",
+   "key": "6b0b344da3934850.9feb7df8.0fba66df.1",
+   "sha": "a21e91764e059a6a0bf252d85376cbcb1de5654f064171879368a40eedd3c171",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ComposeView",
+   "time": 1798766977.268165,
+   "words": "1:29 Cancel New Post Post Seeds are alive. Discuss. Speed up your typing by sliding your finger across the letters to compose a word. Continue"
+  },
+  "ConstellationView|Duo closed": {
+   "bench": {
+    "count": 1,
+    "key": "e10c8adf38480629.fd5d4a30.6246f001.1",
+    "reason": "too much of the picture would be covered",
+    "time": 1798859148.1237319
+   },
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ConstellationView-6737fe/duo-closed.webp",
+   "hash": "a000a006cc06900680060006010006800601332632060e46004e01d201f2000e",
+   "key": "b68ffcd716897815.fd5d4a30.0fba66df.1",
+   "sha": "aba3df61aa55d6b2876a4a74b4d5e6a1f0dbcf64c03271274353c7c61335db6b",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ConstellationView",
+   "time": 1798769138.228726,
+   "words": "Constellation 2:05 @samrivera.example 4 PEOPLE. 3 MUTUALS rsh @jom @anawhitf... rivera @leeokafor Reset View"
+  },
+  "ConstellationView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ConstellationView-6737fe/duo-open.webp",
+   "hash": "80038003c0038000000000000000024002400e430e4302430203001c001c0003",
+   "key": "b68ffcd716897815.fd5d4a30.0fba66df.1",
+   "sha": "dca666322299c53fb13b35db36d435c3e28ed009aeac37dba87b7a10d126c406",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ConstellationView",
+   "time": 1798767951.873643,
+   "words": "1:45 Constellation @samrivera.example 4 PEOPLE. 3 MUTUALS arsh @jo @leeokafor rivera @sa @anawhitf... Reset View"
+  },
+  "ConstellationView|iPhone": {
+   "bench": {
+    "count": 1,
+    "key": "e10c8adf38480629.fd5d4a30.6246f001.1",
+    "reason": "the covers hide the screen's own words",
+    "time": 1798856041.381971
+   },
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ConstellationView-6737fe/iphone.webp",
+   "hash": "601c8d0ce601d40000000000004003201990198003200301003032724d244925",
+   "key": "b68ffcd716897815.fd5d4a30.0fba66df.1",
+   "sha": "939c1067579776475dc14d7218fefda65629db3aa4cb867401a14b552bf5b8b1",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ConstellationView",
+   "time": 1798766779.8772538,
+   "words": "1:26 Constellation @samrivera.example 4 PEOPLE. 3 MUTUALS afor @leeo @anawhitf... rivera @sa @jomarsh Reset View Notif ications Reader Search Home More"
+  },
+  "DetailView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/DetailView-c73a0a/duo-closed.webp",
+   "hash": "a001a006c006a80e240e300e200e200c00010006000600060006000600060006",
+   "key": "2f65595fcb517904.ac1bf6e8.0fba66df.1",
+   "sha": "cdaf860c100b06164e111dada9eb01abe54db697d52deb4acab6e49bb83eaf91",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "DetailView",
+   "time": 1798769066.075704,
+   "words": "Channels 2:04 Channels Creek levels creek (<) Classroom talk #classroom Waxwings waxwings"
+  },
+  "DetailView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/DetailView-c73a0a/duo-open.webp",
+   "hash": "80038003900380078003c003c003000300000003000300030003000300030003",
+   "key": "2f65595fcb517904.ac1bf6e8.0fba66df.1",
+   "sha": "49c15daf192cfe9f40b14e3a58aa09f219333424cc7e8f00f8e06ff887458c0e",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "DetailView",
+   "time": 1798767849.1349819,
+   "words": "1:43 Channels Channels Waxwings waxwings Classroom talk #classroom Creek levels creek"
+  },
+  "DetailView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/DetailView-c73a0a/iphone.webp",
+   "hash": "605c869cc0017001d4017201320300000000000000000000000032524d254924",
+   "key": "2f65595fcb517904.ac1bf6e8.0fba66df.1",
+   "sha": "df8ac1a6e8c030b86701370481a14ca897fbc71cc2020ce4123d5181af54b838",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "DetailView",
+   "time": 1798767236.7155619,
+   "words": "1:33 Channels Channels Waxwings waxwings Creek levels creek Classroom talk #classroom Notif ications Reader Search Home More"
+  },
+  "FailedPostPanel|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "4e7c475f9b95047b1a75ef96d26cc84a713e4bec",
+   "covered": {
+    "area": 0.0,
+    "boxes": [
+     [
+      1118,
+      0,
+      280,
+      717,
+      "strip"
+     ]
+    ],
+    "lines": 0.0,
+    "sha": "3a0a7246080bf8a9aae69a94b92c98c5c00ad3b49038aa0a3afd2f14976aeda2"
+   },
+   "file": "p/FailedPostPanel-38f4a2/duo-closed.webp",
+   "hash": "09800980319c26e852f413596709672d113c5ba952496c4949291b6909993299",
+   "key": "9017ca5289295540.fe3b9e7b.89bedc11.1",
+   "screened": 2,
+   "sha": "3a0a7246080bf8a9aae69a94b92c98c5c00ad3b49038aa0a3afd2f14976aeda2",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "iPhone Duo, bench",
+   "surface": "FailedPostPanel",
+   "time": 1798862845.649375,
+   "words": "Trending Following Conversations - HOME \u2022 CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom 50 2 3h ago Jo Marsh Your post didn't send. The Internet connection appears to be offline. Retry berries along the branch."
+  },
+  "FailedPostPanel|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "checked": 1798850678.241405,
+   "commit": "f1b55dd55cb3eef1c6f92a8b6d7e4957a7a37534",
+   "covered": {
+    "area": 0.029,
+    "boxes": [
+     [
+      2425,
+      0,
+      428,
+      598,
+      "strip"
+     ],
+     [
+      45,
+      435,
+      697,
+      38,
+      "banner"
+     ],
+     [
+      228,
+      908,
+      419,
+      42,
+      "contact"
+     ],
+     [
+      161,
+      1555,
+      1253,
+      42,
+      "name"
+     ],
+     [
+      2674,
+      1832,
+      71,
+      25,
+      "unread"
+     ]
+    ],
+    "lines": 0.148,
+    "sha": "dae970427308f97d8daabe18572ecdf61f76d21f2ca9fc034bc6f7d8fc9ac839"
+   },
+   "file": "p/FailedPostPanel-38f4a2/duo-open.webp",
+   "hash": "5a0c5b0e5b0c1a044c0066007300f3002700673032786a586184523443304330",
+   "key": "15f3c1cd97df56c6.fe3b9e7b.6246f001.1",
+   "screened": 2,
+   "sha": "dae970427308f97d8daabe18572ecdf61f76d21f2ca9fc034bc6f7d8fc9ac839",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "iPhone Duo, bench",
+   "surface": "FailedPostPanel",
+   "time": 1798840049.3978171,
+   "words": "Following Trending Conversations Where the talk is Posts folks are actually discussing, from your corner of Bluesky. \u2022 1h ago Ana Whitfield My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom - THE CONVERSATION 2 W7 \u2022 50 Pick a post. 3h ago Jo Marsh Retry serviceberry this morning. Iney pass berries along the branch. view here instead."
+  },
+  "FailedPostPanel|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "62f9ee46021e9ea1835b8cc805a6cabf27f3536d",
+   "covered": {
+    "area": 0.029,
+    "boxes": [
+     [
+      0,
+      0,
+      1170,
+      177,
+      "strip"
+     ],
+     [
+      44,
+      492,
+      696,
+      34,
+      "banner"
+     ],
+     [
+      228,
+      967,
+      416,
+      37,
+      "contact"
+     ],
+     [
+      228,
+      1582,
+      343,
+      41,
+      "contact"
+     ]
+    ],
+    "lines": 0.094,
+    "sha": "2d204c86048d08d5914fbf5c915ae3b407e4b41fbb4b997ccf9f70188c450263"
+   },
+   "file": "p/FailedPostPanel-38f4a2/iphone.webp",
+   "hash": "0306c326e2b884c6a2c0982f8c95e89134039007d2c1e841c832e213cd24c9ac",
+   "key": "15f3c1cd97df56c6.fe3b9e7b.6246f001.1",
+   "screened": 2,
+   "sha": "2d204c86048d08d5914fbf5c915ae3b407e4b41fbb4b997ccf9f70188c450263",
+   "shape": "iPhone",
+   "size": [
+    1170,
+    2532
+   ],
+   "source": "iPhone 12, bench",
+   "surface": "FailedPostPanel",
+   "time": 1798856042.80634,
+   "words": "Following Trending Conversations Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom 1 > 0 50 ... 2 3h ago Jo Marsh Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. Your post didn't send. The Internet connection appears to be offline. Retry Reader Home Search Notifications More AIT"
+  },
+  "GifPickerView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/GifPickerView-be21f9/duo-closed.webp",
+   "hash": "007380331006cc62cc41cc41cc41cc41a461ac710c5100110001000100010001",
+   "key": "22269fa844a652bb.8f13c97a.0fba66df.1",
+   "sha": "e65e386e2d42ce1a2194c68b6c155b0e01f081e9c6ea82eb6e61db48fa66169c",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "GifPickerView",
+   "time": 1798732189.7469199,
+   "words": "GIF Cancel 3:49 Search KLIPY KLIPY LIPY KLIPIY kLIPY l(LlPY LIPY K4LIPY LIPY LIPY POWERED BY LIPY"
+  },
+  "GifPickerView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/GifPickerView-be21f9/duo-open.webp",
+   "hash": "813f811f80069207b286b22632623262a8622a3a8b1f800f0007800680068006",
+   "key": "22269fa844a652bb.8f13c97a.0fba66df.1",
+   "sha": "5b7936fa3ea02016f48dc2603c405e37f995127bba5a0d8741060c218482a3dc",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "GifPickerView",
+   "time": 1798769182.3976839,
+   "words": "2:06 GIF Cancel Following Search KLIPY HOME. CON Where t Posts folks are ac l(LlPY KLIPY l(ILIPY corner of Blueslq Ana Whitfii @anawhitfie l(LlPY KLIPY KLIPY My students argi whether a seed i; #classroom KLIPY KLIPY L77 POWEREDBY LIPY Jo Marsh @jomarsh.e; )u Lr Counted eleven ( serviceberry this the branch."
+  },
+  "GifPickerView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/GifPickerView-be21f9/iphone.webp",
+   "hash": "608c231c010cc610c610c610c610b610961e000e000000000000000000000000",
+   "key": "22269fa844a652bb.8f13c97a.0fba66df.1",
+   "sha": "ab69c4ffcd5f6f77e91225d75332c5686067e65e577afc363d6a7bf069239d0c",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "GifPickerView",
+   "time": 1798728171.1120288,
+   "words": "2:42 GIF Cancel Search KLIPY KLIPY KLIPY KLIPY kLIPY KLIPY KLIPY KILIPY KLIPY K,LlPY POWERED BY LIPY"
+  },
+  "GroupSheetView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/GroupSheetView-e4d7c3/duo-closed.webp",
+   "hash": "0407a40340062006b006840798019801b00180010001c151c2d104014c010001",
+   "key": "209029978983dcb0.3d4b6cce.0fba66df.1",
+   "sha": "86667b299a9da2d1b642a42e580636d6ce62c1a7de0e865b6adcd36594ae5393",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "GroupSheetView",
+   "time": 1798768319.649954,
+   "words": "Saturday bird walk 1:51 3 MEMBERS co Add People Sam Rivera (You) @samrivera.example Ana Whitfield @anawhitfield.example Jo Marsh @jomarsh.example INVITE LINK Create Invite Link Leave Group"
+  },
+  "GroupSheetView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/GroupSheetView-e4d7c3/duo-open.webp",
+   "hash": "869f8607800780069006800680060006000680068007800730d3b0d681068006",
+   "key": "209029978983dcb0.3d4b6cce.0fba66df.1",
+   "sha": "cfb490cc3683af1e3a973ed59adb6f13319e08834b74be0c1da64ce2d7c73a28",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "GroupSheetView",
+   "time": 1798769153.557142,
+   "words": "2:05 Saturday bird walk MESSAGES 3 MEMBERS Your chc One-on-one and co Add People Requests Sam Rivera (You) 1 message I @samrivera.example Ana Whitf ield Ana Whitfi @anawhitfield.example The waxwin Jo Marsh Saturday @jomarsh.example 3 members Meet at the INVITE LINK Create Invite Link Leave Group"
+  },
+  "GroupSheetView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/GroupSheetView-e4d7c3/iphone.webp",
+   "hash": "601c9aa59aa0a000a800a200980090009000e000c234c6140280000000000000",
+   "key": "209029978983dcb0.3d4b6cce.0fba66df.1",
+   "sha": "879d84cb8d79e091d38bf54cf05b968850e15575b048a267341e490e98ff77aa",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "GroupSheetView",
+   "time": 1798766886.831958,
+   "words": "1:28 Saturday bird walk 3 MEMBERS co Add People Sam Rivera (You) @samrivera.example Ana Whitfield @anawhitfield.example Jo Marsh @jomarsh.example INVITE LINK Create Invite Link Leave Group"
+  },
+  "ImageGridView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ImageGridView-6dda55/duo-closed.webp",
+   "hash": "9001f206a036810e5306d090d310c300f951c3029306280e983e986ea34e241a",
+   "key": "66eb2e4c9df896b7.db8f378c.0fba66df.1",
+   "sha": "ddae91b488dc26dba8f8a60ce677cd8b36f489d32b7c14924c248529e778e06e",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "ImageGridView",
+   "time": 1798733152.9200902,
+   "words": "Conversation 4:05 3h ago Jo Marsh @jomarsh.example Counted eleven cedar waxwings on the serviceberry this morning. They pass berries (<) along the branch. ALT ALT ALT Ll 1 0 51 2h ago Ana Whitfield @anawhitfield.example Mine: that a quiet room means nobody is thinking. L13 053"
+  },
+  "ImageGridView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "checked": 1798850680.330786,
+   "commit": "70fb195386278e3a31e7fee33c8daeaac2016dbf",
+   "covered": {
+    "area": 0.037,
+    "boxes": [
+     [
+      2425,
+      0,
+      428,
+      346,
+      "strip"
+     ],
+     [
+      2425,
+      332,
+      114,
+      33,
+      "banner"
+     ],
+     [
+      1517,
+      389,
+      345,
+      42,
+      "contact"
+     ],
+     [
+      45,
+      435,
+      697,
+      38,
+      "banner"
+     ],
+     [
+      228,
+      908,
+      419,
+      42,
+      "contact"
+     ],
+     [
+      91,
+      1281,
+      461,
+      42,
+      "unread"
+     ],
+     [
+      1368,
+      1501,
+      129,
+      38,
+      "unread"
+     ],
+     [
+      228,
+      1525,
+      349,
+      42,
+      "contact"
+     ],
+     [
+      1555,
+      1712,
+      419,
+      42,
+      "contact"
+     ],
+     [
+      1571,
+      1501,
+      75,
+      38,
+      "unread"
+     ]
+    ],
+    "lines": 0.243,
+    "sha": "d6f7e199c80920650d87b662cb9a8fb34424489ff11d4e25b867a62b4159bbdf"
+   },
+   "file": "p/ImageGridView-6dda55/duo-open.webp",
+   "hash": "5a645a645ae318f04c4666477017f063266366733433e236fc284ef242dc436e",
+   "key": "66eb2e4c9df896b7.db8f378c.0fba66df.1",
+   "screened": 2,
+   "sha": "d6f7e199c80920650d87b662cb9a8fb34424489ff11d4e25b867a62b4159bbdf",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "iPhone Duo, bench",
+   "surface": "ImageGridView",
+   "time": 1798826399.1477718,
+   "words": "Conversation Conversations Trending Following Jo Marsh Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield ALT My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom ALT ALT sh ago Jo Marsh 51 Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. 2h ago Ana Whitfield Mine: that a quiet room means nobody is thinking."
+  },
+  "ImageGridView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ImageGridView-6dda55/iphone.webp",
+   "hash": "609c8d0c900f90914841c092d480fe82c180c594dc05c4132653925fcd25cd2d",
+   "key": "66eb2e4c9df896b7.db8f378c.0fba66df.1",
+   "sha": "ddd1af7c8e9bda0656030eb601fab3f6eb314a90af258f70c084540b3960ef64",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ImageGridView",
+   "time": 1798728395.314361,
+   "words": "2:46 Conversation 3h ago Jo Marsh @jomarsh.example Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. ALT ALT ALT Ll 1 0 51 2h ago Ana Whitf ield @anawhitfield.example Mine: that a quiet room means nobody is thinking. L13 Q53 1h ago Jo Marsh @jomarsh.example Notif ications Reader Search Home More L14 Q54"
+  },
+  "LightboxView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/LightboxView-41ee97/duo-closed.webp",
+   "hash": "604c600d82110060011c011800143fc48ff0000300032a1314ea546903000200",
+   "key": "08a9a13278ef8e7e.bd3f101e.0fba66df.1",
+   "sha": "4be8c80b42621509505c7f9949e55add7c080d5d0bfc7a602ca6d6933a445cf5",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "LightboxView",
+   "time": 1798733170.804299,
+   "words": "4:06 A green hillside under a wide blue sky"
+  },
+  "LightboxView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/LightboxView-41ee97/duo-open.webp",
+   "hash": "c02b401b409b409b409b406340031e034fe340f3600312034c036c0341030003",
+   "key": "08a9a13278ef8e7e.bd3f101e.0fba66df.1",
+   "sha": "28f250da50d7417a03adf59bd115a74e3a7d1a85ac6d18819f3f87135bb1c6d8",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "LightboxView",
+   "time": 1798769028.20384,
+   "words": "2:03 green hillside under a wide blue sky"
+  },
+  "LightboxView|iPhone": {
+   "bench": {
+    "count": 1,
+    "key": "8be37678cbc7a047.bd3f101e.6246f001.1",
+    "reason": "the covers hide the screen's own words",
+    "time": 1798856082.4209878
+   },
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/LightboxView-41ee97/iphone.webp",
+   "hash": "9e03640962019a067a00b428004c140c1ff0c03008001ad412a44a7800900080",
+   "key": "08a9a13278ef8e7e.bd3f101e.0fba66df.1",
+   "sha": "fac01027a04a0f2170a828030e901386dfdcfa10724660673707b070070ec30b",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "LightboxView",
+   "time": 1798728425.519594,
+   "words": "2:46 A green hillside under a wide blue sky"
+  },
+  "LoginView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/LoginView-49f184/duo-closed.webp",
+   "hash": "01810c4e8c768576d2819622c0186018701844186d485c08c010000000000000",
+   "key": "391c28d97d9af573.a199d304.0fba66df.1",
+   "sha": "dad62d8055ed2d40fe1d2a46645c3cb9dcb499963a71f41dcc2b32c70a3065ad",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "LoginView",
+   "time": 1798729446.199048,
+   "words": "3:04 BSKY DFIEAMS SIGN IN HANDLE handle.bsky.social APP PASSWORD xxxx-xxxx-xxxx-xxxx Create an App Password for Stronger Security_ SIGN IN"
+  },
+  "LoginView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/LoginView-49f184/duo-open.webp",
+   "hash": "018302631a431b4aa4b0f008800880028006c0060c0686008000000000000000",
+   "key": "391c28d97d9af573.a199d304.0fba66df.1",
+   "sha": "22dd987ed8d5fc11a22dd5e0705c7effa6f547f760619ff2cb832f26f7c4c0e9",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "LoginView",
+   "time": 1798767960.81829,
+   "words": "1:45 BSKY DFIEAMS SIGN IN HANDLE handle.bsky.social APP PASSWORD xxxx-xxxx-xxxx-xxxx Create an App Password for Stronger Security_ SIGN IN"
+  },
+  "LoginView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/LoginView-49f184/iphone.webp",
+   "hash": "601c408c03008714829cdb44cb04600370077013661144058002000000000000",
+   "key": "391c28d97d9af573.a199d304.0fba66df.1",
+   "sha": "86c841a60cb90ab1d7a3bb5c01090cd0f3a30bbfce23052480bcc5f6dc98fad1",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "LoginView",
+   "time": 1798728086.689889,
+   "words": "2:41 BSKY C>FIEAMS SIGN IN HANDLE handle.bsky.social APP PASSWORD xxxx-xxxx-xxxx-xxxx Create an App Password for Stronger Security_ SIGN IN"
+  },
+  "NBUndoBanner|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/NBUndoBanner-7375a8/duo-closed.webp",
+   "hash": "06410646cce6d906a906cc8690389848e849a80e2d1e813680cea6cef016d302",
+   "key": "0bb0105f85249fde.765975e5.0fba66df.1",
+   "sha": "73e3a486dc6478596a8c938d853ade14ff6cc4fad72e31856164370942d577a2",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "NBUndoBanner",
+   "time": 1798729460.585114,
+   "words": "3:04 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 3h ago Jo Marsh @jomarsh.example Undo Muted @leeokafor.example berries along the branch."
+  },
+  "NBUndoBanner|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/NBUndoBanner-7375a8/duo-open.webp",
+   "hash": "25ef25ef8ce785e7b1e491f007f003f899f88be947e307a103fb81cb81e088f0",
+   "key": "0bb0105f85249fde.765975e5.0fba66df.1",
+   "sha": "218d937d56dbbf10481740b1bf75184527b6e086ae789f7efa7efffc00cab799",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "NBUndoBanner",
+   "time": 1798767985.927535,
+   "words": "1:46 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom THE CONVERSATION L77 050 Pick a post. 3h ago Jo Marsh @jomarsh.example Its conversation ODens right here. so vou Undo Muted @leeokafor.example Ser\uffffCeDerrY Inis morning. I ney pass Derries along view here instead. the branch."
+  },
+  "NBUndoBanner|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/NBUndoBanner-7375a8/iphone.webp",
+   "hash": "605c2326e338c484a684981e9825e8a9344b920f9251e841d080d018cd20c9a4",
+   "key": "0bb0105f85249fde.765975e5.0fba66df.1",
+   "sha": "a9e2829dca0fccb7418ba926298e684ce665178c7b0be35b630d235f67cb8bd3",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "NBUndoBanner",
+   "time": 1798728029.766367,
+   "words": "2:40 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitf ield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 3h ago Jo Marsh @jomarsh.example Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. Undo Muted @leeokafor.example AO Notif ications Reader Search Home More ALT ALT"
+  },
+  "NewConversationView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/NewConversationView-44c49f/duo-closed.webp",
+   "hash": "2007a00342065006201600334031000100010001000100010001000100010001",
+   "key": "b1563091705de91d.130d04c3.0fba66df.1",
+   "sha": "21b982ed12038f7bcb1387b9a661e5680ada48414706a29cbbf16aa2e6629c38",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "NewConversationView",
+   "time": 1798768330.903852,
+   "words": "New Message 1:52 FIND PEOPLE Search by handle... JOIN VIA INVITE LINK Paste a link or a code..."
+  },
+  "NewConversationView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/NewConversationView-44c49f/duo-open.webp",
+   "hash": "832f8307804790069006900e800e000600068007800780078007800680068006",
+   "key": "b1563091705de91d.130d04c3.0fba66df.1",
+   "sha": "56069d7d96d6ae0e6436929f03b5d10b63f02854c5d7f3e696db6622cd8615ad",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "NewConversationView",
+   "time": 1798768909.801427,
+   "words": "2:01 New Message MESSAGES FIND PEOPLE Your chc Search by handle... One-on-one and JOIN VIA INVITE LINK Requests Paste a link or a code... 1 message I Ana Whitfi The waxwin Saturday 3 members Meet at the"
+  },
+  "NewConversationView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/NewConversationView-44c49f/iphone.webp",
+   "hash": "603c8d458540c010b40684060000000000000000000000000000000000000000",
+   "key": "b1563091705de91d.130d04c3.0fba66df.1",
+   "sha": "0894e38137b55837cccf839ddf3fb519cce248fd388764f2be339872500a3d45",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "NewConversationView",
+   "time": 1798766930.354582,
+   "words": "1:28 New Message FIND PEOPLE Search by handle... JOIN VIA INVITE LINK Paste a link or a code..."
+  },
+  "ProfileView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ProfileView-a0b388/duo-closed.webp",
+   "hash": "b126b12600a23fc62fe9c062a1f082e09991c9a6c9269136985ea84ea00e283a",
+   "key": "a1bac115afb264f3.5c07406c.0fba66df.1",
+   "sha": "1af34b2d98c4f2d67b282bf5ec6118973d0da6234987cde37d3e0b3c69132fba",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ProfileView",
+   "time": 1798768230.487686,
+   "words": "@anawhitfield.example 1:50 Following Ana Whitfield @anawhitfield.example Librarian. Asks better questions than answers. 410 532 301 FOLLOWING POSTS FOLLOWERS li ooo TIMELINE ANALYTICS NETWORK STREAM 1h ago Ana Whitf ield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L17 Q50"
+  },
+  "ProfileView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ProfileView-a0b388/duo-open.webp",
+   "hash": "258325838f10837cb33c930c078c030099508b57479707030307b1d3811b8802",
+   "key": "a1bac115afb264f3.5c07406c.0fba66df.1",
+   "sha": "e8429b9dfab601725f9b887e243802671da7009db5f188e38fe75afc876c83ed",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ProfileView",
+   "time": 1798768990.5306602,
+   "words": "2:03 @anawhitfield.example Conversations Following Trending Where the talk is Following Ana Whitfield Ana Whitfield Librarian. Asks better questions than answers. My students argued for twenty minutes about 410 532 301 whether a seed is alive. I did not interrupt once. #cl ooo Jo Marsh Ana Whitfield Counted eleven cedar waxwings on the My students argued for twenty minutes about serviceberry this morning. They pass berries along whether a seed is alive. I did not interrupt once. the branch. #cla"
+  },
+  "ProfileView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ProfileView-a0b388/iphone.webp",
+   "hash": "640cb71294003ff0a05ca0dc9c618c65664c9c4c9825e8a134439057cd25cd2d",
+   "key": "a1bac115afb264f3.5c07406c.0fba66df.1",
+   "sha": "394a32bb978a4b1efdf14e4a70b3767140d67efb2ee3af8af448eb0d4f48fdd9",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ProfileView",
+   "time": 1798766916.0264041,
+   "words": "1:28 @anawhitfield.example Following Ana Whitfield @anawhitfield.example Librarian. Asks better questions than answers. 410 532 301 FOLLOWERS FOLLOWING POSTS li OOO TIMELINE ANALYTICS NETWORK STREAM 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 12h ago Ana Whitfield @anawhitfield.example AO Notif ications Reader Search Home More L75 055"
+  },
+  "ReportSheet|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ReportSheet-0d9346/duo-closed.webp",
+   "hash": "58c358974306404e490d410d400d500d400d400d400d510d500d000d40014001",
+   "key": "1362dd4e5436f9ed.0f9a9e75.0fba66df.1",
+   "sha": "460b3fcd2704aa032175d8291cf62c836ea2e8ac7923d6d26a418901ca0203ec",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "ReportSheet",
+   "time": 1798732749.616318,
+   "words": "Cancel Submit Report Report P... 3:59 Reason Spam Misleading / Misinformation Harassment Sexual Content Illegal Other Details (optional) What happened?"
+  },
+  "ReportSheet|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ReportSheet-0d9346/duo-open.webp",
+   "hash": "832f833784478206980690069006100680068006000792071007900690069006",
+   "key": "1362dd4e5436f9ed.0f9a9e75.0fba66df.1",
+   "sha": "351d590003d9d1995f9df6a63e020a89620a9f8e1c45c416f43f560ca62d204f",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ReportSheet",
+   "time": 1798767827.917043,
+   "words": "1:43 Cancel Submit Report Report Post Reason Following Spam HOME. CON Where t Misleading / Misinformation Posts folks are ac corner of Blueslq Harassment Ana Whitfii Sexual Content @anawhitfie My students argi Illegal whether a seed i; #classroom Other L77 Details (optional) Jo Marsh @jomarsh.e; What happened? )u Lr Counted eleven ( serviceberry this the branch."
+  },
+  "ReportSheet|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ReportSheet-0d9346/iphone.webp",
+   "hash": "628c4925c920c043c481d001c801c001c003c803500300010000000000000000",
+   "key": "1362dd4e5436f9ed.0f9a9e75.0fba66df.1",
+   "sha": "ac74400ffb51450aae4d502ca05b74f0fd0cb0b1fa9a7f0960a38c5c2820137c",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ReportSheet",
+   "time": 1798728849.504029,
+   "words": "2:54 Cancel Submit Report Report Po... Reason Spam Misleading / Misinformation Harassment Sexual Content Illegal Other Details (optional) What happened?"
+  },
+  "RequestsInboxView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/RequestsInboxView-b7a6df/duo-closed.webp",
+   "hash": "20076003921e905ac8c6c8870001000100010001000100010001000100010001",
+   "key": "ce1b93c2b8a5d637.82446001.0fba66df.1",
+   "sha": "84b2d8885d7a6e0145dcadfeabb79b0e61b7bc2f4597e2837b12fa7c01341beb",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "RequestsInboxView",
+   "time": 1798768343.423079,
+   "words": "Requests 1:52 Lee Okafor 20h ago Would your class like to build radios? Decline Accept"
+  },
+  "RequestsInboxView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/RequestsInboxView-b7a6df/duo-open.webp",
+   "hash": "831f8307800f800fb66696668006000600068006800780078007800680068006",
+   "key": "ce1b93c2b8a5d637.82446001.0fba66df.1",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "RequestsInboxView",
+   "time": 1798768947.962039,
+   "words": "2:02 Requests MESSAGES Lee Okafor 20h ago Your chc Would your class like to build radios? One-on-one and Decline Accept Requests 1 message I Ana Whitfi The waxwin Saturday 3 members Meet at the"
+  },
+  "RequestsInboxView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/RequestsInboxView-b7a6df/iphone.webp",
+   "hash": "607c86859b029866cc30c0000000000000000000000000000000000000000000",
+   "key": "ce1b93c2b8a5d637.82446001.0fba66df.1",
+   "sha": "17c4661966fdfa1cdc5a457fa73e2106d08e99ea519bea079bda63c6950ae88a",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "RequestsInboxView",
+   "time": 1798766949.7800372,
+   "words": "1:29 Requests Lee Okafor 20h ago Would your class like to build radios? Decline Accept"
+  },
+  "SearchView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/SearchView-a5901f/duo-closed.webp",
+   "hash": "80418306eb16db269976901ea848800828399036812ec60ee496d316c306f912",
+   "key": "6da57c2ec61d0fee.e0ab4dc2.0fba66df.1",
+   "sha": "65007e2f0bc6b4e04b743eb06df35df5886aec04d18a0081cca39363b152a662",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "SearchView",
+   "time": 1798769087.942316,
+   "words": "Search 2:04 Search waxwings Posts Latest People Top 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 3h ago Jo Marsh @jomarsh.example Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. ALT"
+  },
+  "SearchView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/SearchView-a5901f/duo-open.webp",
+   "hash": "25ef65ef98e7f8f3cdf003f8c9f89bf803f887eb03e3b1a381f189e988e090f0",
+   "key": "6da57c2ec61d0fee.e0ab4dc2.0fba66df.1",
+   "sha": "78936e4e10ae542e36237f0a5eab41a66d51d5530b5899fd6797187e6c51be35",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "SearchView",
+   "time": 1798768015.849205,
+   "words": "1:46 Search Search waxwings Posts Latest People Top 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 3h ago Jo Marsh THE CONVERSATION @jomarsh.example Pick a post. Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. Its conversation opens right here, so you can read the replies without losing your place. Or use Right Side to put another view here instead. ALT"
+  },
+  "SearchView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/SearchView-a5901f/iphone.webp",
+   "hash": "605c2e06e2e2dccc981f88a1a0a996079207c951c850c480fe80d6c0cdac492d",
+   "key": "6da57c2ec61d0fee.e0ab4dc2.0fba66df.1",
+   "sha": "6d7684e44a8ea262dc27a88bc5c83c5714a565d0ba342d6aec0e20e83c819e99",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "SearchView",
+   "time": 1798767261.2104928,
+   "words": "1:34 Search Search waxwings Posts Latest People Top 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 3h ago Jo Marsh @jomarsh.example Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. ALT Notif ications Reader Search Home More"
+  },
+  "SelectedNodePanel|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/SelectedNodePanel-2b5627/duo-closed.webp",
+   "hash": "a000a006cc06900680060006000004800301332e26d266f2b0068316d3120006",
+   "key": "0f35f3c6a2a5081d.5297d711.0fba66df.1",
+   "sha": "560bb069cb6b60f99651a53533c5e68f1d185d5a860415f5dd3cca491ff3f8d9",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "SelectedNodePanel",
+   "time": 1798769051.347489,
+   "words": "Constellation 2:04 @samrivera.example 4 PEOPLE. 3 MUTUALS rivera Reset View @jomarsh Jo Marsh @jomarsh.example 87 followers 120 following View Profile Explore"
+  },
+  "SelectedNodePanel|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/SelectedNodePanel-2b5627/duo-open.webp",
+   "hash": "80038003c0038000000000000000020002000343035de25c02030398a3980003",
+   "key": "0f35f3c6a2a5081d.5297d711.0fba66df.1",
+   "sha": "3ce30d2fcf71130f67df6417b83af5bc1dd5abf6ac458aaea4fc6cb1d5f1165e",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "SelectedNodePanel",
+   "time": 1798767960.2601652,
+   "words": "1:45 Constellation @samrivera.example 4 PEOPLE. 3 MUTUALS rivera @sa Reset View ninm2roh Jo Marsh @jomarsh.example 87 followers 120 following View Profile Explore"
+  },
+  "SelectedNodePanel|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/SelectedNodePanel-2b5627/iphone.webp",
+   "hash": "601c8d0ce601d400000000000000012009901981033063729800a192cda4c924",
+   "key": "0f35f3c6a2a5081d.5297d711.0fba66df.1",
+   "sha": "11450e02fff4f147acb72d73c9aa7bb6761854a2026380a28863f42ba2e401aa",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "SelectedNodePanel",
+   "time": 1798766807.956892,
+   "words": "1:26 Constellation @samrivera.example 4 PEOPLE. 3 MUTUALS rivera @sa @leeokafor Reset View Lee Okafor @leeokafor.example 141 followers 97 following View Profile Explore Notif ications Reader Search Home More"
+  },
+  "ShareOptionsView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ShareOptionsView-032ee1/duo-closed.webp",
+   "hash": "06010646c4e6d906a906c886000f1831200dc00f382f303f321f328f4007c303",
+   "key": "88aed41ea4858231.405d0994.0fba66df.1",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "ShareOptionsView",
+   "time": 1798732725.15274,
+   "words": "3:58 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. Cancel Share Post Share Bluesky Link bsky.app opens in Bluesky Share Bsky Dreams Link bskydreams.com . opens in the app or on the web"
+  },
+  "ShareOptionsView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ShareOptionsView-032ee1/duo-open.webp",
+   "hash": "25ef25ef8ce785e7b1f091e007e40bee91e683e719c79987180f914681e688fe",
+   "key": "88aed41ea4858231.405d0994.0fba66df.1",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ShareOptionsView",
+   "time": 1798768003.201161,
+   "words": "1:46 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. Ana Whitfie @anawhitfie Cancel My students arg whether a seed i Share Post #classroom L77 Share Bluesky Link bsky.app . opens in Bluesky Jo Marsh @jomarsh.e Share Bsky Dreams Link bskydreams.com . opens in the app or on the web Counted eleven serviceberry thi the branch."
+  },
+  "ShareOptionsView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ShareOptionsView-032ee1/iphone.webp",
+   "hash": "615c2326e338c480a68098169c25c8a9100dd083750371037181e0c16da1c9a4",
+   "key": "88aed41ea4858231.405d0994.0fba66df.1",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ShareOptionsView",
+   "time": 1798728772.777367,
+   "words": "2:52 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitf ield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt Cancel Share Post Share Bluesky Link bsky.app . opens in Bluesky Share Bsky Dreams Link bskydreams.com . opens in the app or on the web"
+  },
+  "ShareSheet|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ShareSheet-22b24c/duo-closed.webp",
+   "hash": "06010646c4e6d906a906c886230f5015544d3b1f3b8f8b27c90fd90f5107e303",
+   "key": "3237c932accac9bf.44c7f5f6.0fba66df.1",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2, still moving",
+   "surface": "ShareSheet",
+   "time": 1798732779.818657,
+   "words": "3:59 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. Bsky Dreams bskydreams.com Reminders Safari More Bsky Dreams Add to Open in Safari Copy Reading List"
+  },
+  "ShareSheet|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ShareSheet-22b24c/duo-open.webp",
+   "hash": "25ef25ef8ce785e3b1e891e80ff00370927093b143b313b301f1b6b882b080b0",
+   "key": "3237c932accac9bf.44c7f5f6.0fba66df.1",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ShareSheet",
+   "time": 1798767846.786366,
+   "words": "1:43 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield @anawhitfield.example Bsky Dreams My students argued for twenty min bskydreams.com whether a seed is alive. I did not int #classroom L77 050 st. Jo Marsh Reminders Safari More Bsky Dreams @jomarsh.example right here, so you thout losing your Counted eleven cedar waxwings on e to put another serviceberry this morning. They pa the branch. Add to Open in Safari Copy Reading List"
+  },
+  "ShareSheet|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ShareSheet-22b24c/iphone.webp",
+   "hash": "615c2326e338c480a68098169c258ab14a375cc31ca744c9ccc1ccc069a1c9a4",
+   "key": "3237c932accac9bf.44c7f5f6.0fba66df.1",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ShareSheet",
+   "time": 1798728800.920318,
+   "words": "2:53 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitf ield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt Bsky Dreams bskydreams.com \u2022\u2022\u2022 Reminders Safari More Bsky Dreams Add to Open in Safari Copy Reading List"
+  },
+  "ShareViewController|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ShareViewController-61e405/duo-closed.webp",
+   "hash": "0003000700060006000100010001030103010001000100010001000100010001",
+   "key": "54eaf474c4d17af9.85148e0f.0fba66df.1",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.2",
+   "surface": "ShareViewController",
+   "time": 1798729476.666164,
+   "words": "3:04 Saving..."
+  },
+  "ShareViewController|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ShareViewController-61e405/duo-open.webp",
+   "hash": "80cf800780068006800680068006030683068006800780070007800680068006",
+   "key": "54eaf474c4d17af9.85148e0f.0fba66df.1",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ShareViewController",
+   "time": 1798767986.974397,
+   "words": "1:46 Following HOME. CON Where t Posts folks are ac corner of Blueslq Ana Whitfii @anawhitfie My students argi Saving... whether a seed i; #classroom L77 Jo Marsh @jomarsh.e; )u Lr Counted eleven ( serviceberry this the branch."
+  },
+  "ShareViewController|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "d8bd6fee15323e67b99dd113fe185739b874969e",
+   "file": "p/ShareViewController-61e405/iphone.webp",
+   "hash": "601c000500000000000000000000030003000300000000000000000000000000",
+   "key": "54eaf474c4d17af9.85148e0f.0fba66df.1",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ShareViewController",
+   "time": 1798728030.312823,
+   "words": "2:40 Saving..."
+  },
+  "StreamView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/StreamView-98f23c/duo-closed.webp",
+   "hash": "8001880e92d292d29c32b5b2fb32ff0284739c72c18ee4cea44659968456a722",
+   "key": "88f0a63af7c8fe65.e85f056b.0fba66df.1",
+   "sha": "4d465422e18e9cafb5911b59c525f9bebb9523db324ee184fed4008d47a58a28",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "StreamView",
+   "time": 1798768304.689356,
+   "words": "Stream 1:51 Let the conversation drift by. When something (<) catches you, tap it. The stream will wait. STREAM . TURN IT SIDEWAYS FOR MORE ROOM START STREAMING WATCH 00 FOLLOWING SAVED DISCOVER Folks you foll... What's catch... Nothing save... Or pick a topic, a name or a #hashtag SET LOOK"
+  },
+  "StreamView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/StreamView-98f23c/duo-open.webp",
+   "hash": "00032007c1f9cc19ca89dd89ff81df01c2d9ce21d0c7f0c7f0ef085fc20bd131",
+   "key": "88f0a63af7c8fe65.e85f056b.0fba66df.1",
+   "sha": "9e93034578a36191a3ac85a8c33cc5dc301840122cf47fbde2febdc66a2deb88",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "StreamView",
+   "time": 1798768871.90056,
+   "words": "2:00 Stream Let the conversation drift by. When something catches you, tap it. The stream will wait. STREAM . ACROSS THE WHOLE DISPLAY START STREAMING WATCH 00 ca FOLLOWING SAVED DISCOVER Folks you follow Nothing saved yet What's catching on Or pick a topic, a name or a #hashtag SET LOOK"
+  },
+  "StreamView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/StreamView-98f23c/iphone.webp",
+   "hash": "609c86158a26883eba4cbbc2af00ca5cd272f2b1d2880c66928892c94d2149a4",
+   "key": "88f0a63af7c8fe65.e85f056b.0fba66df.1",
+   "sha": "8372f5d27fa9d355a1b3d5ccaefb1b86f5f6bf5246f3074585e48bb821957d68",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "StreamView",
+   "time": 1798767078.211222,
+   "words": "1:31 Stream Let the conversation drift by. When something catches you, tap it. The stream will wait. STREAM . TURN IT SIDEWAYS FOR MORE ROOM START STREAMING WATCH OO FOLLOWING SAVED DISCOVER Folks you follow What's catchi... Nothing saved... Or pick a topic, a name or a #hashtag SET LOOK AMBIENT BOLD PAPER Dark, and tinted The loud Bsky Light, like a Dreams colors Drinted Daqe by each Dost Notif ications Reader Search Home More"
+  },
+  "TabColumns|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/TabColumns-b4e7ff/duo-closed.webp",
+   "hash": "06410646cce6d906a906cc8690389848e849a80e2d1e8036850ec60ee016d302",
+   "key": "5f0fd17de300b4ac.424c99e7.0fba66df.1",
+   "sha": "a7866f7fdae1f52db89cb23e00647af5bf0cb64f94ff21dabf7f7eb0a66bdb87",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "TabColumns",
+   "time": 1798768305.545196,
+   "words": "1:51 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 3h ago Jo Marsh @jomarsh.example Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch."
+  },
+  "TabColumns|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "checked": 1798850682.4675908,
+   "commit": "70fb195386278e3a31e7fee33c8daeaac2016dbf",
+   "covered": {
+    "area": 0.017,
+    "boxes": [
+     [
+      2425,
+      0,
+      428,
+      345,
+      "strip"
+     ],
+     [
+      45,
+      435,
+      697,
+      38,
+      "banner"
+     ],
+     [
+      228,
+      908,
+      419,
+      42,
+      "contact"
+     ],
+     [
+      228,
+      1525,
+      349,
+      42,
+      "contact"
+     ]
+    ],
+    "lines": 0.103,
+    "sha": "76694e2b725bf084f448e5b3ef73f6de3db6f762637a094f3b56cdc01043ca58"
+   },
+   "file": "p/TabColumns-b4e7ff/duo-open.webp",
+   "hash": "5a045b0c5b0c1a0c4c0c66007300f310271067303258e258fe244e3463304330",
+   "key": "5f0fd17de300b4ac.424c99e7.0fba66df.1",
+   "screened": 2,
+   "sha": "76694e2b725bf084f448e5b3ef73f6de3db6f762637a094f3b56cdc01043ca58",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "iPhone Duo, bench",
+   "surface": "TabColumns",
+   "time": 1798826416.810812,
+   "words": "Following Trending Conversations Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitfield My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom - THE CONVERSATION 2 W7 \u2022 50 Pick a post. 3h a\u0434o Jo Marsh Its conversation opens right here, so you can read the replies without losing your place. Or use Right Side to put another view here instead. Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. \u0105"
+  },
+  "TabColumns|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/TabColumns-b4e7ff/iphone.webp",
+   "hash": "605c0326e338c484a684981e9825e8a9344b920f9251e841c080d480cd24c9a4",
+   "key": "5f0fd17de300b4ac.424c99e7.0fba66df.1",
+   "sha": "420c7f3cc94b4270150c1b9e8bd4a0d492a8d3d6d84e4eae0fdae3fc1ebcc25b",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "TabColumns",
+   "time": 1798767138.018728,
+   "words": "1:31 Conversations Following Trending HOME . CONVERSATIONS Where the talk is Posts folks are actually discussing, from your corner of Bluesky. 1h ago Ana Whitf ield @anawhitfield.example My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. #classroom L77 050 3h ago Jo Marsh @jomarsh.example Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along the branch. ALT AO Notif ications Reader Search Home More ALT ALT"
+  },
+  "ThreadView|Duo closed": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ThreadView-949a2f/duo-closed.webp",
+   "hash": "9001f206b03680ae2a4e280c29b898388a49200e343e90be840e241e90ae903a",
+   "key": "db8ac0bc7e8eba98.52785e3e.0fba66df.1",
+   "sha": "a8d3fbaea5edf29f493ac6ce27e4482c64bcee422b75c086bca12f11b95a2f9a",
+   "shape": "Duo closed",
+   "size": [
+    1398,
+    2034
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ThreadView",
+   "time": 1798769077.5292218,
+   "words": "Conversation 2:04 4h ago Sam Rivera @samrivera.example What did you change your mind about this week? I will go first: homework comments (<) are worth more than grades. L72 052 2h ago Ana Whitfield @anawhitfield.example Mine: that a quiet room means nobody is thinking. L13 053 1h ago Jo Marsh @jomarsh.example That field notes can be short. L14 054 30m ago Lee Okafor @leeokafor.example"
+  },
+  "ThreadView|Duo open": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ThreadView-949a2f/duo-open.webp",
+   "hash": "258325938d078303b31193030646030e99028b03464707070303b2478106890e",
+   "key": "db8ac0bc7e8eba98.52785e3e.0fba66df.1",
+   "sha": "202c8a46abfde086437669eaee755c8e6dfa8db3a810ac9f831a22a66fe75538",
+   "shape": "Duo open",
+   "size": [
+    2853,
+    2007
+   ],
+   "source": "GitHub, iPhone Duo simulator, iOS 27.3",
+   "surface": "ThreadView",
+   "time": 1798767881.8330328,
+   "words": "1:44 Conversation Conversations Following Trending 4h ago Sam Rivera @samrivera.example HOME . CONVERSATIONS Vhat did you change your mind about this week? I Where the talk is will go first: homework comments are worth more than grades. Posts folks are actually discussing, from your corner of Bluesky. L72 052 1h ago Ana Whitfield @anawhitfield.example 2h ago Ana Whitfield @anawhitfield.example My students argued for twenty minutes about Mine: that a quiet room means nobody whether a seed is alive. I did not interrupt once. #classroom is thinking. L73 053 L77 050 1h ago Jo Marsh 3h ago Jo Marsh @jomarsh.example @jomarsh.example That field notes can be short. Counted eleven cedar waxwings on the serviceberry this morning. They pass berries along L74 054 the branch. 30m ago Lee Okafor @leeokafor.example"
+  },
+  "ThreadView|iPhone": {
+   "build": "app.bskydreams.ios.shots",
+   "commit": "bb3c2a3e178b75a1abe3f727dfcd1b39b2236c0e",
+   "file": "p/ThreadView-949a2f/iphone.webp",
+   "hash": "609c8d8c9007806976312407dc1781131607d0078283100fd81d16d3cd25c92c",
+   "key": "db8ac0bc7e8eba98.52785e3e.0fba66df.1",
+   "sha": "0a32ef85091df78a6036e59a4f27cc510e47a0c0cac1b0a7962bcfe5952c3f7f",
+   "shape": "iPhone",
+   "size": [
+    1206,
+    2622
+   ],
+   "source": "GitHub, iPhone 17 Pro simulator, iOS 27.2",
+   "surface": "ThreadView",
+   "time": 1798767193.575389,
+   "words": "1:33 Conversation 4h ago Sam Rivera @samrivera.example Mn]at did you change your mind about this week? I will go first: homework comments are worth more than grades. L72 052 2h ago Ana Whitf ield @anawhitfield.example Mine: that a quiet room means nobody is thinking. L13 Q53 1h ago Jo Marsh @jomarsh.example That field notes can be short. L14 Q54 30m ago Lee Okafor @leeokafor.example That I needed a bigger antenna. I did not. L15 Q55 Notif ications Reader Search Home More"
+  },
+  "dialog confirmDialog in app.js|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/dialog-confirmDialog-in-app-js-b44c98/web-1440-wide.webp",
+   "hash": "0608062844584600460006000860487209b20268061806180650461846184610",
+   "key": "733d16f32b95e334.ea609022.a044c691.1",
+   "sha": "8658758084b3c0ea49f09adf3052e5425c0b4e81186a9fcdaa1e1b16899c63c6",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "dialog confirmDialog in app.js",
+   "time": 1798838092.6574495,
+   "words": "Discard this draft? Keep Writing DISCARD"
+  },
+  "dialog confirmDialog in app.js|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838069.1535313,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/dialog-confirmDialog-in-app-js-b44c98/web-375-wide.webp",
+   "hash": "8b26520714378040d420d64009034b0b75cd6243a60fa2cb8133cc22a40fa083",
+   "key": "733d16f32b95e334.ea609022.a044c691.1",
+   "sha": "a5242b7092aa3a0146ec7c849d1188f7e263d8c682bc7f191fe9d8746040935b",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "dialog confirmDialog in app.js",
+   "time": 1798765857.1274047,
+   "words": "Discard this draft? Keep Writing DISCARD"
+  },
+  "page privacy|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838093.938251,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/page-privacy-8e1804/web-1440-wide.webp",
+   "hash": "300030004b804d30001c1810394239023802398238823d823c02180038603a40",
+   "key": "e7143530c3565a7a.12261956.a044c691.1",
+   "sha": "72cf86f112500f535fafa6aaf488931a3c173038a1d6d6cde85886120dd9c0ce",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page privacy",
+   "time": 1798650512.0107803,
+   "words": "BSKY DREAMS PRIVACY POLICY Last updated: December 29, 2026 \u00b7 Applies to bskydreams.com and the Bsky Dreams iOS app THE SHORT VERSION There is no Bsky Dreams server. Your login goes from your device to Bluesky and nowhere else. The iOS app keeps your login in the Keychain. The web app keeps it in your browser's storage, where the browser does not encrypt it. A few features contact other services, and this page names each one and when. We do not collect analytics, crash reports, or advertising data, and we do not sell or share your data. Your cross-device preferences live in your own Bluesky repository, not ours. You can remove what is on your device at any time, and the steps are below. 1. WHO WE ARE Bsky Dreams is a third-party client for the Bluesky social network, built by Learning is Change. The web app is at bskydreams.com, and the iOS app (iPhone and iPad) is on the App Store. Bsky Dreams is not affiliated with, endorsed by, or operated by Bluesky Social PBC or the AT Protocol team. Questions about this policy: support@bskydreams.com 2. WHAT IS STORED, AND WHERE Bsky Dreams has no account system and no database of its own. Here is everything it stores or sends. YOUR BLUESKY LOGIN You sign in with your Bluesky handle and an App Password. Both are sent to bsky.social to create your session, and to nowhere else. iOS app: your handle, App Password, and session tokens are kept in the iOS Keychain, protected by iOS (available after the device is first unlocked after a restart). Web app: your handle and App Password are saved in your browser's localStorage at sign-in so the app can sign you in again quietly when your session expires. Your browser does not encrypt localStorage, so anyone who can open this browser's developer tools on this device, or any script running on this site, could read it. Use an App Password rather than your main password, and use \"Forget saved login\" in Settings, or Sign out, to remove it. SESSION TOKENS Bluesky issues short-lived access and refresh tokens when you sign in. They are stored beside your login on your device (Keychain on iOS, localStorage on the web) and sent only to Bluesky to prove who you are. A Bluesky token can also be presented to Bluesky's video service when you upload a video from the iOS app. CONTENT YOU CREATE Posts, replies, pictures, videos, and direct messages you write are sent straight to Bluesky. Bsky Dreams keeps no copy; they live on your Bluesky Personal Data Server. If you attach a picture or video, the app asks your device for access to your photo library. iOS may also ask for camera and microphone access, which the app declares for attaching photos and videos. What you pick is sent to Bluesky only when you post it. PREFERENCES, SAVED SEARCHES, AND SEEN POSTS On your device: the web app uses localStorage, and the iOS app uses on-device storage (SwiftData). Between your devices: while you are signed in, preferences and seen-post history are also written to your own Bluesky repository, in the collections app.bsky-dreams.prefs and app.bsky-dreams.seen. The iPhone app writes preferences only if you turn on \"Sync Channels and Filters Publicly\" in Settings. That data sits on Bluesky's infrastructure in your repository. Records in a repository are public: anyone who knows your handle can read them, without signing in. This includes which posts you have seen, your saved searches, and your filter words. WHAT WE DO NOT COLLECT No analytics or usage tracking No crash reports or error logs sent to us No device identifiers (IDFA, IDFV, or similar) No advertising profiles No email address, unless you write to us 3. OTHER SERVICES YOUR DEVICE CONTACTS These requests go from your device straight to the service named. We do not receive them. Each service sees your network address and what is listed. BSKY.SOCIAL, API.BSKY.CHAT, AND VIDEO.BSKY.APP (BLUESKY SOCIAL PBC) Everything social goes here: your feed, posts, profiles, notifications, messages, uploads, and your synced preferences. Bluesky's Privacy Policy governs it. When you block or mute someone a feed showed you, the app also asks the service that runs that feed to show you less like their posts. The request goes through your Bluesky server and names the posts. Most of these feeds are run by Bluesky; two picture feeds are run by other people. Turning off \"Learn from who I block and mute\" stops it. PLC.DIRECTORY (IOS APP) When you upload a video, the iOS app looks up your public Bluesky identifier (your DID) to find your server. No password is sent. API.KLIPY.COM (KLIPY) Only when you open the GIF picker. The search words you type are sent to Klipy, and GIFs you pick load from static.klipy.com. No account information is sent. Klipy's Privacy Policy governs it. ARTICLE READER AND LINK PREVIEWS (WEB APP) The web app cannot read another site's page directly from your browser. When you open an article in the reader, or when a link preview is made while you write a post, the web address is sent to a free relay service, which fetches the page and hands it back. The relays it tries are api.codetabs.com, corsproxy.io, and api.allorigins.win. They see the address you asked for, and they are not run by us. Your login is not sent to them. ARTICLE READER (IOS APP) The iOS app fetches the article from the site that published it, directly from your device, so that site sees your request as it would from any browser. ARCHIVE.PH Only when you choose the Archive option for an article. Your device opens archive.ph with the article's address. IMG.YOUTUBE.COM (IOS APP) When a post links to a YouTube video, the iOS app loads its preview picture from YouTube, so Google sees the request. Tapping the preview opens YouTube. GOOGLE FONTS (WEB APP AND THIS WEBSITE) The web app and these pages load the Syne and Inter fonts from fonts.googleapis.com and fonts.gstatic.com, so Google sees your network address when a page loads. The iOS app bundles its fonts and makes no such request. GITHUB PAGES (WEB APP AND THIS WEBSITE) The site is hosted on GitHub Pages. GitHub may log network addresses and request details under its Privacy Statement. 4. AT A GLANCE WHAT STORED WHERE SENT TO Bluesky handle and App Password iOS Keychain, or web localStorage bsky.social only Session tokens Same place as the login Bluesky only Posts, replies, pictures, videos, messages Your Bluesky server Bluesky Saved searches, seen posts, preferences Your device and your Bluesky repository Bluesky (your own repository) Words learned from the accounts you block and mute Your device only Nobody GIF search words Not stored Klipy Article or link-preview address (web) Not stored One of three relay services Article address (iOS) Not stored The publisher's site Article address, when you choose Archive Not stored archive.ph YouTube preview picture (iOS) Not stored YouTube Analytics, crash reports, advertising identifiers Not collected Nobody 5. IOS APP: SPECIFIC PRACTICES PHOTO LIBRARY, CAMERA, AND MICROPHONE The app asks for photo library access when you tap the attachment button, for write access only when you tap \"Save to Camera Roll\" in the picture viewer, and for the camera and microphone only if you record a photo or video for a post. NOTIFICATIONS If you allow notifications, the app uses iOS Background App Refresh to check Bluesky for new likes, replies, follows, and mentions, and shows them as notifications on your device. The check goes from your device to bsky.social with your session token. No notification passes through a Bsky Dreams server, because there is none, and Apple's push service is not used. SHARE EXTENSION The Share Extension briefly keeps files or links you share into Bsky Dreams in a container on your device. The app reads them right away and clears them. Nothing is sent until you post. 6. DELETING YOUR DATA ON YOUR DEVICE Web app: choose Sign out, or \"Forget saved login\" in Settings, to remove your login. To clear everything it stored, including saved searches and seen posts, clear this site's data in your browser's settings. iOS app: choose Log Out in Settings, and use Clear Seen Posts to clear your viewing history. Deleting the app removes its Keychain entries and on-device data. IN YOUR BLUESKY REPOSITORY The records app.bsky-dreams.prefs and app.bsky-dreams.seen are in your repository, not ours, and the app has no button to delete them. We never hold your login, so we cannot delete them for you. Any AT Protocol tool that can delete records from your repository can remove them. If you would like help, write to support@bskydreams.com. ON BLUESKY Posts, pictures, videos, and messages you sent are on Bluesky, and you can delete them from any Bluesky client. Bluesky's Privacy Policy governs them. Because Bsky Dreams has no accounts of its own, there is nothing else of yours that we hold to delete. 7. CHILDREN'S PRIVACY Bsky Dreams is not directed at children under 13. We do not knowingly collect personal information from children under 13. If you believe a child under 13 has provided personal information through this app, write to support@bskydreams.com. 8. SECURITY Because Bsky Dreams has no server of its own, there is no central database of logins to breach. Your login lives on your device and is sent only to Bluesky, over HTTPS. Use a Bluesky App Password, never your main password. An App Password can be revoked without affecting your account or other apps. Create or revoke an App Password: sign in at bsky.app, then Settings, Privacy and Security, App Passwords. 9. TRACKING AND ADVERTISING Bsky Dreams does not track you across apps or websites, shows no ads, and contains no analytics code in either the web app or the iOS app. 10. CHANGES TO THIS POLICY If this policy changes, the date at the top changes with it. The full history of this page is public in the Bsky Dreams GitHub repository. 11. CONTACT Questions, concerns, or requests about this policy, or help of any kind, are on the support page. Email: support@bskydreams.com Bluesky: @laserdiscleftist.bsky.social GitHub: github.com/bhwilkoff/Bsky-Dreams/issues \u00a9 2026 Learning is Change \u00b7 bskydreams.com \u00b7 support@bskydreams.com"
+  },
+  "page privacy|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838070.438554,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/page-privacy-8e1804/web-375-wide.webp",
+   "hash": "968092802e581d2f1143c020ab0abb829a02b81abb629902ba529982ba629b22",
+   "key": "e7143530c3565a7a.12261956.a044c691.1",
+   "sha": "07121371f561771a24c942ff6f90a4aee061e0bdad75a73f934b58d5a6ca4973",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page privacy",
+   "time": 1798650490.5052104,
+   "words": "BSKY DREAMS PRIVACY POLICY Last updated: December 29, 2026 \u00b7 Applies to bskydreams.com and the Bsky Dreams iOS app THE SHORT VERSION There is no Bsky Dreams server. Your login goes from your device to Bluesky and nowhere else. The iOS app keeps your login in the Keychain. The web app keeps it in your browser's storage, where the browser does not encrypt it. A few features contact other services, and this page names each one and when. We do not collect analytics, crash reports, or advertising data, and we do not sell or share your data. Your cross-device preferences live in your own Bluesky repository, not ours. You can remove what is on your device at any time, and the steps are below. 1. WHO WE ARE Bsky Dreams is a third-party client for the Bluesky social network, built by Learning is Change. The web app is at bskydreams.com, and the iOS app (iPhone and iPad) is on the App Store. Bsky Dreams is not affiliated with, endorsed by, or operated by Bluesky Social PBC or the AT Protocol team. Questions about this policy: support@bskydreams.com 2. WHAT IS STORED, AND WHERE Bsky Dreams has no account system and no database of its own. Here is everything it stores or sends. YOUR BLUESKY LOGIN You sign in with your Bluesky handle and an App Password. Both are sent to bsky.social to create your session, and to nowhere else. iOS app: your handle, App Password, and session tokens are kept in the iOS Keychain, protected by iOS (available after the device is first unlocked after a restart). Web app: your handle and App Password are saved in your browser's localStorage at sign-in so the app can sign you in again quietly when your session expires. Your browser does not encrypt localStorage, so anyone who can open this browser's developer tools on this device, or any script running on this site, could read it. Use an App Password rather than your main password, and use \"Forget saved login\" in Settings, or Sign out, to remove it. SESSION TOKENS Bluesky issues short-lived access and refresh tokens when you sign in. They are stored beside your login on your device (Keychain on iOS, localStorage on the web) and sent only to Bluesky to prove who you are. A Bluesky token can also be presented to Bluesky's video service when you upload a video from the iOS app. CONTENT YOU CREATE Posts, replies, pictures, videos, and direct messages you write are sent straight to Bluesky. Bsky Dreams keeps no copy; they live on your Bluesky Personal Data Server. If you attach a picture or video, the app asks your device for access to your photo library. iOS may also ask for camera and microphone access, which the app declares for attaching photos and videos. What you pick is sent to Bluesky only when you post it. PREFERENCES, SAVED SEARCHES, AND SEEN POSTS On your device: the web app uses localStorage, and the iOS app uses on-device storage (SwiftData). Between your devices: while you are signed in, preferences and seen-post history are also written to your own Bluesky repository, in the collections app.bsky-dreams.prefs and app.bsky-dreams.seen. The iPhone app writes preferences only if you turn on \"Sync Channels and Filters Publicly\" in Settings. That data sits on Bluesky's infrastructure in your repository. Records in a repository are public: anyone who knows your handle can read them, without signing in. This includes which posts you have seen, your saved searches, and your filter words. WHAT WE DO NOT COLLECT No analytics or usage tracking No crash reports or error logs sent to us No device identifiers (IDFA, IDFV, or similar) No advertising profiles No email address, unless you write to us 3. OTHER SERVICES YOUR DEVICE CONTACTS These requests go from your device straight to the service named. We do not receive them. Each service sees your network address and what is listed. BSKY.SOCIAL, API.BSKY.CHAT, AND VIDEO.BSKY.APP (BLUESKY SOCIAL PBC) Everything social goes here: your feed, posts, profiles, notifications, messages, uploads, and your synced preferences. Bluesky's Privacy Policy governs it. When you block or mute someone a feed showed you, the app also asks the service that runs that feed to show you less like their posts. The request goes through your Bluesky server and names the posts. Most of these feeds are run by Bluesky; two picture feeds are run by other people. Turning off \"Learn from who I block and mute\" stops it. PLC.DIRECTORY (IOS APP) When you upload a video, the iOS app looks up your public Bluesky identifier (your DID) to find your server. No password is sent. API.KLIPY.COM (KLIPY) Only when you open the GIF picker. The search words you type are sent to Klipy, and GIFs you pick load from static.klipy.com. No account information is sent. Klipy's Privacy Policy governs it. ARTICLE READER AND LINK PREVIEWS (WEB APP) The web app cannot read another site's page directly from your browser. When you open an article in the reader, or when a link preview is made while you write a post, the web address is sent to a free relay service, which fetches the page and hands it back. The relays it tries are api.codetabs.com, corsproxy.io, and api.allorigins.win. They see the address you asked for, and they are not run by us. Your login is not sent to them. ARTICLE READER (IOS APP) The iOS app fetches the article from the site that published it, directly from your device, so that site sees your request as it would from any browser. ARCHIVE.PH Only when you choose the Archive option for an article. Your device opens archive.ph with the article's address. IMG.YOUTUBE.COM (IOS APP) When a post links to a YouTube video, the iOS app loads its preview picture from YouTube, so Google sees the request. Tapping the preview opens YouTube. GOOGLE FONTS (WEB APP AND THIS WEBSITE) The web app and these pages load the Syne and Inter fonts from fonts.googleapis.com and fonts.gstatic.com, so Google sees your network address when a page loads. The iOS app bundles its fonts and makes no such request. GITHUB PAGES (WEB APP AND THIS WEBSITE) The site is hosted on GitHub Pages. GitHub may log network addresses and request details under its Privacy Statement. 4. AT A GLANCE WHAT STORED WHERE SENT TO Bluesky handle and App Password iOS Keychain, or web localStorage bsky.social only Session tokens Same place as the login Bluesky only Posts, replies, pictures, videos, messages Your Bluesky server Bluesky Saved searches, seen posts, preferences Your device and your Bluesky repository Bluesky (your own repository) Words learned from the accounts you block and mute Your device only Nobody GIF search words Not stored Klipy Article or link-preview address (web) Not stored One of three relay services Article address (iOS) Not stored The publisher's site Article address, when you choose Archive Not stored archive.ph YouTube preview picture (iOS) Not stored YouTube Analytics, crash reports, advertising identifiers Not collected Nobody 5. IOS APP: SPECIFIC PRACTICES PHOTO LIBRARY, CAMERA, AND MICROPHONE The app asks for photo library access when you tap the attachment button, for write access only when you tap \"Save to Camera Roll\" in the picture viewer, and for the camera and microphone only if you record a photo or video for a post. NOTIFICATIONS If you allow notifications, the app uses iOS Background App Refresh to check Bluesky for new likes, replies, follows, and mentions, and shows them as notifications on your device. The check goes from your device to bsky.social with your session token. No notification passes through a Bsky Dreams server, because there is none, and Apple's push service is not used. SHARE EXTENSION The Share Extension briefly keeps files or links you share into Bsky Dreams in a container on your device. The app reads them right away and clears them. Nothing is sent until you post. 6. DELETING YOUR DATA ON YOUR DEVICE Web app: choose Sign out, or \"Forget saved login\" in Settings, to remove your login. To clear everything it stored, including saved searches and seen posts, clear this site's data in your browser's settings. iOS app: choose Log Out in Settings, and use Clear Seen Posts to clear your viewing history. Deleting the app removes its Keychain entries and on-device data. IN YOUR BLUESKY REPOSITORY The records app.bsky-dreams.prefs and app.bsky-dreams.seen are in your repository, not ours, and the app has no button to delete them. We never hold your login, so we cannot delete them for you. Any AT Protocol tool that can delete records from your repository can remove them. If you would like help, write to support@bskydreams.com. ON BLUESKY Posts, pictures, videos, and messages you sent are on Bluesky, and you can delete them from any Bluesky client. Bluesky's Privacy Policy governs them. Because Bsky Dreams has no accounts of its own, there is nothing else of yours that we hold to delete. 7. CHILDREN'S PRIVACY Bsky Dreams is not directed at children under 13. We do not knowingly collect personal information from children under 13. If you believe a child under 13 has provided personal information through this app, write to support@bskydreams.com. 8. SECURITY Because Bsky Dreams has no server of its own, there is no central database of logins to breach. Your login lives on your device and is sent only to Bluesky, over HTTPS. Use a Bluesky App Password, never your main password. An App Password can be revoked without affecting your account or other apps. Create or revoke an App Password: sign in at bsky.app, then Settings, Privacy and Security, App Passwords. 9. TRACKING AND ADVERTISING Bsky Dreams does not track you across apps or websites, shows no ads, and contains no analytics code in either the web app or the iOS app. 10. CHANGES TO THIS POLICY If this policy changes, the date at the top changes with it. The full history of this page is public in the Bsky Dreams GitHub repository. 11. CONTACT Questions, concerns, or requests about this policy, or help of any kind, are on the support page. Email: support@bskydreams.com Bluesky: @laserdiscleftist.bsky.social GitHub: github.com/bhwilkoff/Bsky-Dreams/issues \u00a9 2026 Learning is Change \u00b7 bskydreams.com \u00b7 support@bskydreams.com"
+  },
+  "page support|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838095.2437837,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/page-support-16409f/web-1440-wide.webp",
+   "hash": "300030004e00460004081000392033203980398034403c201b083c0030803080",
+   "key": "12a9f9b530c9d1da.e0ba41c2.a044c691.1",
+   "sha": "d302db84ce280babad3ca84cdee84fd1149483f74e681738da7417d8a7e92996",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page support",
+   "time": 1798650513.2758245,
+   "words": "BSKY DREAMS SUPPORT Help for the web app and the iOS app WRITE TO US The quickest way to reach a person is email: support@bskydreams.com. It helps to say where you use Bsky Dreams (the web app, or the iOS app on an iPhone or iPad), what you were doing, and what happened instead. If you would rather not use email, you can also message @laserdiscleftist.bsky.social on Bluesky, or open an issue on GitHub. Anything you write in a GitHub issue or a public post is public, so keep your handle details and any password out of it. WHERE BSKY DREAMS RUNS Web: bskydreams.com, in any browser, with nothing to install. iOS: the App Store app, for iPhone and iPad, with a layout made for iPhone Duo. Both work the same way and use the same kind of login. SIGNING IN Bsky Dreams signs in with an App Password, not your main Bluesky password. To make one: Sign in at bsky.app. Open Settings, then Privacy and Security, then App Passwords. Add an App Password, and copy it. In Bsky Dreams, enter your Bluesky handle and that App Password. If sign-in fails, check that you used the App Password and not your main password, and that the handle is spelled the way Bluesky shows it. If an App Password is ever exposed, delete it in the same place on Bluesky, which cuts off Bsky Dreams without touching your account. SIGNING OUT AND CLEARING WHAT THE APP KEPT Web: choose Sign out. In Settings, \"Forget saved login\" removes the handle and App Password the app saved in your browser. Clearing this site's data in your browser removes everything else, including saved searches and seen posts. iOS: choose Log Out in Settings. \"Clear Seen Posts\" clears your viewing history. Deleting the app removes its saved login and on-device data. YOUR DATA, AND DELETING IT Bsky Dreams has no accounts of its own and no server that holds your information, so there is no Bsky Dreams account to delete. The privacy policy lists everything the app stores and every service it contacts, and the steps above remove what is on your device. While you are signed in, your preferences and seen-post history are also saved as two collections in your own Bluesky repository (app.bsky-dreams.prefs and app.bsky-dreams.seen). The app has no button to delete them, and we cannot reach your repository, so removing them takes an AT Protocol tool. If you would like help, write to us and we will work through it with you. WHAT BELONGS TO BLUESKY Your Bluesky account, its password, blocks, mutes, moderation, and anything you posted are managed by Bluesky, and Bluesky's own help is the place for problems with the network itself. Bsky Dreams is an independent app and is not affiliated with Bluesky Social, PBC. AN ARTICLE WON'T OPEN IN THE READER The reader fetches the article's page, and some sites refuse. If it will not load, open the article in your browser, or use the Archive option in the reader. ABOUT Bsky Dreams is made by Ben Wilkoff, who makes other apps too. You can see them here. \u00a9 2026 Learning is Change \u00b7 bskydreams.com \u00b7 support@bskydreams.com"
+  },
+  "page support|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838071.7680173,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/page-support-16409f/web-375-wide.webp",
+   "hash": "96809480132023982300c800cc04e560c428a198b540cda0c589c804e9acc478",
+   "key": "12a9f9b530c9d1da.e0ba41c2.a044c691.1",
+   "sha": "6c04c0880bf9b31681c93b70a046c68712169ea298d9d5410c7ac8d8fc4994fe",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page support",
+   "time": 1798650491.8023758,
+   "words": "BSKY DREAMS SUPPORT Help for the web app and the iOS app WRITE TO US The quickest way to reach a person is email: support@bskydreams.com. It helps to say where you use Bsky Dreams (the web app, or the iOS app on an iPhone or iPad), what you were doing, and what happened instead. If you would rather not use email, you can also message @laserdiscleftist.bsky.social on Bluesky, or open an issue on GitHub. Anything you write in a GitHub issue or a public post is public, so keep your handle details and any password out of it. WHERE BSKY DREAMS RUNS Web: bskydreams.com, in any browser, with nothing to install. iOS: the App Store app, for iPhone and iPad, with a layout made for iPhone Duo. Both work the same way and use the same kind of login. SIGNING IN Bsky Dreams signs in with an App Password, not your main Bluesky password. To make one: Sign in at bsky.app. Open Settings, then Privacy and Security, then App Passwords. Add an App Password, and copy it. In Bsky Dreams, enter your Bluesky handle and that App Password. If sign-in fails, check that you used the App Password and not your main password, and that the handle is spelled the way Bluesky shows it. If an App Password is ever exposed, delete it in the same place on Bluesky, which cuts off Bsky Dreams without touching your account. SIGNING OUT AND CLEARING WHAT THE APP KEPT Web: choose Sign out. In Settings, \"Forget saved login\" removes the handle and App Password the app saved in your browser. Clearing this site's data in your browser removes everything else, including saved searches and seen posts. iOS: choose Log Out in Settings. \"Clear Seen Posts\" clears your viewing history. Deleting the app removes its saved login and on-device data. YOUR DATA, AND DELETING IT Bsky Dreams has no accounts of its own and no server that holds your information, so there is no Bsky Dreams account to delete. The privacy policy lists everything the app stores and every service it contacts, and the steps above remove what is on your device. While you are signed in, your preferences and seen-post history are also saved as two collections in your own Bluesky repository (app.bsky-dreams.prefs and app.bsky-dreams.seen). The app has no button to delete them, and we cannot reach your repository, so removing them takes an AT Protocol tool. If you would like help, write to us and we will work through it with you. WHAT BELONGS TO BLUESKY Your Bluesky account, its password, blocks, mutes, moderation, and anything you posted are managed by Bluesky, and Bluesky's own help is the place for problems with the network itself. Bsky Dreams is an independent app and is not affiliated with Bluesky Social, PBC. AN ARTICLE WON'T OPEN IN THE READER The reader fetches the article's page, and some sites refuse. If it will not load, open the article in your browser, or use the Archive option in the reader. ABOUT Bsky Dreams is made by Ben Wilkoff, who makes other apps too. You can see them here. \u00a9 2026 Learning is Change \u00b7 bskydreams.com \u00b7 support@bskydreams.com"
+  },
+  "view analytics|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838085.5756323,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-analytics-51858f/web-1440-wide.webp",
+   "hash": "00003007600f6004700630003104306031609060906030601060609c70807080",
+   "key": "8723b2dd66e42065.d3b775fe.a044c691.1",
+   "sha": "686ed0004b1b3a7c67ce4f80892fdb3508b033abd22bab678d5cf7bfc62c08d1",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view analytics",
+   "time": 1798779249.8209348,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out ANALYTICS MY PROFILE ANALYZE Sam Rivera @samrivera.example 214 FOLLOWERS 188 FOLLOWING 96 POSTS ENGAGEMENT PER POST (LAST 25 POSTS) POST FREQUENCY (LAST 12 WEEKS) M W F Less More TOP POSTS Sort by: Likes Reposts Replies #1 Sam Rivera @samrivera.example 16h Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47 #2 Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 Any handle"
+  },
+  "view analytics|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838059.7202766,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-analytics-51858f/web-375-wide.webp",
+   "hash": "870699268f03a7d59070818c638c9a88e068e2c0e0c0bc30d000c500f108a304",
+   "key": "8723b2dd66e42065.d3b775fe.a044c691.1",
+   "sha": "edf9b66c4cdd8c1ef171cb26a95b4a66bcb82e0a74295651bf55bd14f00103cd",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view analytics",
+   "time": 1798779226.3425157,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out ANALYTICS MY PROFILE ANALYZE Sam Rivera @samrivera.example 214 FOLLOWERS 188 FOLLOWING 96 POSTS ENGAGEMENT PER POST (LAST 25 POSTS) POST FREQUENCY (LAST 12 WEEKS) M W F Less More TOP POSTS Sort by: Likes Reposts Replies #1 Sam Rivera @samrivera.example 16h Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47 #2 Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 Any handle"
+  },
+  "view compose|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838075.9262445,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-compose-764e6f/web-1440-wide.webp",
+   "hash": "0600040884180418463006300000400000000000000000000000400040004000",
+   "key": "e220385b5a705827.554a1d0b.a044c691.1",
+   "sha": "f4e6774200fd0d441d421a7cb1f7cf3988780401273e3beb0d82f6ed23674628",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view compose",
+   "time": 1798779241.2583864,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out NEW POST GIF 300 POST What's on your mind?"
+  },
+  "view compose|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838050.100563,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-compose-764e6f/web-375-wide.webp",
+   "hash": "8f069106c043c94300036943e95390bb80020000000000000000000000000000",
+   "key": "e220385b5a705827.554a1d0b.a044c691.1",
+   "sha": "481be1174d9b6d441c9b9d8d67316587296de05966cc9119e756d76ae892fe12",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view compose",
+   "time": 1798779216.6588972,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out NEW POST GIF 300 POST What's on your mind?"
+  },
+  "view constellation|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-constellation-40c5b6/web-1440-wide.webp",
+   "hash": "00002003600740004000000000004080008000c0808000800040432043104380",
+   "key": "99bbc0afbbe83de7.23ac814d.a044c691.1",
+   "sha": "b8a9f5b60ae6899a8ecc4ba552a4b37c738d33708486aed2333c7c4d699d469f",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view constellation",
+   "time": 1798838091.1910253,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out CONSTELLATION MAP 3 PEOPLE \u00b7 2 MUTUALS @samrivera @anawhitfield @jomarsh Sam Rivera @samrivera.example 214 followers 188 following View profile @samrivera.example"
+  },
+  "view constellation|web, 375 wide": {
+   "build": "web:local",
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-constellation-40c5b6/web-375-wide.webp",
+   "hash": "8b06d706c63adc7ac80000000000010003000300018006001601c407c2071e83",
+   "key": "99bbc0afbbe83de7.23ac814d.a044c691.1",
+   "sha": "1354b8e86cae7a151f9c3631e7092d639ee3213da476d1db205cfe06459e9fc9",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view constellation",
+   "time": 1798838067.7199774,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out CONSTELLATION MAP 3 PEOPLE \u00b7 2 MUTUALS @samrivera @anawhitfield @jomarsh Sam Rivera @samrivera.example 214 followers 188 following View profile @samrivera.example"
+  },
+  "view dms|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838089.6758075,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-dms-5e9259/web-1440-wide.webp",
+   "hash": "0618041046004000400080000000600000000000000000000000400040004000",
+   "key": "2562d1af914898b5.bbdb52af.a044c691.1",
+   "sha": "a5d240699c2709ed27b9e6936e5da5c6a2de634ed10c131c90d9c97c10a84d3e",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view dms",
+   "time": 1798779253.5665486,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out MESSAGES NEW Ana Whitfield 2h @anawhitfield.example The waxwings are back. Bring the binoculars."
+  },
+  "view dms|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838063.801808,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-dms-5e9259/web-375-wide.webp",
+   "hash": "8706911a989a9804294800000000000000000000000000000000000000000000",
+   "key": "2562d1af914898b5.bbdb52af.a044c691.1",
+   "sha": "b6535147c065fa31e6ba4468567defa4b40f4b7798839f2ecc3aad2db5733aba",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view dms",
+   "time": 1798779230.097653,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out MESSAGES NEW Ana Whitfield 2h @anawhitfield.example The waxwings are back. Bring the binoculars."
+  },
+  "view feed|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838073.1780078,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-feed-176edc/web-1440-wide.webp",
+   "hash": "0780070006788608461806500608461806100618062806380610461846084438",
+   "key": "21df545529a68c53.c65a0aa3.a044c691.1",
+   "sha": "c0f65629f38e7a84d9167749fe721bfad1db319d5bda8e159552ebb403d780e8",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view feed",
+   "time": 1798779238.7553926,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out FOLLOWING CONVERSATIONS TRENDING Filters \u25be Ana Whitfield @anawhitfield.example 1h My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. Best class of the year. 2 1 12 Jo Marsh @jomarsh.example 4h Counted eleven cedar waxwings on the serviceberry this morning. They pass berries to each other along the branch. 3 2 19 Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 \ud83d\udcac Active conversation \u00b7 5 replies Ana Whitfield @anawhitfield.example 10h A patron asked for \"the book that is blue and sad.\" We found it. It was green. 5 4 33 \ud83d\udcac Active conversation \u00b7 6 replies Jo Marsh @jomarsh.example 13h Field note: the creek is two inches lower than this day last June. 6 5 40 \ud83d\udcac Active conversation \u00b7 7 replies Sam Rivera @samrivera.example 16h Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47"
+  },
+  "view feed|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838047.363147,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-feed-176edc/web-375-wide.webp",
+   "hash": "9336cf4dee4cd066cc07cab14a931677c92fc85366415617d437c40bd4315a07",
+   "key": "21df545529a68c53.c65a0aa3.a044c691.1",
+   "sha": "0e1c2122da9a1d51b3caafb786bf3a6fa99732dfdf45b80a0556d32f17162444",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view feed",
+   "time": 1798779214.2451236,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out Following Conversations Trending Filters \u25be Ana Whitfield @anawhitfield.example 1h My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. Best class of the year. 2 1 12 Jo Marsh @jomarsh.example 4h Counted eleven cedar waxwings on the serviceberry this morning. They pass berries to each other along the branch. 3 2 19 Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 \ud83d\udcac Active conversation \u00b7 5 replies Ana Whitfield @anawhitfield.example 10h A patron asked for \"the book that is blue and sad.\" We found it. It was green. 5 4 33 \ud83d\udcac Active conversation \u00b7 6 replies Jo Marsh @jomarsh.example 13h Field note: the creek is two inches lower than this day last June. 6 5 40 \ud83d\udcac Active conversation \u00b7 7 replies Sam Rivera @samrivera.example 16h Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47"
+  },
+  "view gallery|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838084.1717927,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-gallery-6ce8f6/web-1440-wide.webp",
+   "hash": "0600040040004180418000008000000000000000000000000000400040004000",
+   "key": "dd8d7b97bd320df9.e09cf80b.a044c691.1",
+   "sha": "dd6b6213b820253182064ec63cd40ecde2b3735dc4cc8cbad9bf3cc30df38e12",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view gallery",
+   "time": 1798779248.5619566,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out GALLERY No images found. TRY AGAIN"
+  },
+  "view gallery|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838058.2730672,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-gallery-6ce8f6/web-375-wide.webp",
+   "hash": "8f06b306a00000000d400c400c00000000000000000000000000000000000000",
+   "key": "dd8d7b97bd320df9.e09cf80b.a044c691.1",
+   "sha": "d697e0ec8f25ce2bf9b3f466ee0afd7e976087f64fd2b3da2e84843fc4fd773b",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view gallery",
+   "time": 1798779224.597781,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out GALLERY No images found. TRY AGAIN"
+  },
+  "view notifications|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838081.456759,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-notifications-a3f647/web-1440-wide.webp",
+   "hash": "0610061046102610061005402000400000000000000000000000400040004000",
+   "key": "eb5f60b88e427e0b.6f635df6.a044c691.1",
+   "sha": "014b8174b22209f30e82eb59b3664b3fe69845641f44b14ce25d30e98cb7256f",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view notifications",
+   "time": 1798779246.1328435,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out NOTIFICATIONS Refresh Ana Whitfield liked your post 1h Jo Marsh followed you 5h Jo Marsh replied to your post 8h Counted eleven cedar waxwings on the serviceberry this morning. They pass berries to each other along the branch."
+  },
+  "view notifications|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838055.5689197,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-notifications-a3f647/web-375-wide.webp",
+   "hash": "93068c1cb41ab603f487b433b142000000000000000000000000000000000000",
+   "key": "eb5f60b88e427e0b.6f635df6.a044c691.1",
+   "sha": "f739656dfa164f86799a116ae5c0d08c34d209e043272c46c543ec74d475cde4",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view notifications",
+   "time": 1798779221.9435744,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out NOTIFICATIONS Refresh Ana Whitfield liked your post 1h Jo Marsh followed you 5h Jo Marsh replied to your post 8h Counted eleven cedar waxwings on the serviceberry this morning. They pass berries to each other along the branch."
+  },
+  "view profile|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838077.3602796,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-profile-5aaeac/web-1440-wide.webp",
+   "hash": "0600060046004600470006000600465806080418061006080618461040004000",
+   "key": "ce4f81af3ce1bada.2944c651.a044c691.1",
+   "sha": "550965277d513fc8b60153b863a29d8e50679fc05ca905b90d949c79dd940b1e",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view profile",
+   "time": 1798779242.4589543,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out BACK Profile Ana Whitfield @anawhitfield.example Librarian. Asks better questions than answers. 410 Posts 301 Following 532 Followers FOLLOW Ana Whitfield @anawhitfield.example 1h My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. Best class of the year. 2 1 12 Ana Whitfield @anawhitfield.example 10h A patron asked for \"the book that is blue and sad.\" We found it. It was green. 5 4 33"
+  },
+  "view profile|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838051.4980805,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-profile-5aaeac/web-375-wide.webp",
+   "hash": "9306ed06e800c700e480c928d90ac64acc17cc07ca9356139677cc2fc9911093",
+   "key": "ce4f81af3ce1bada.2944c651.a044c691.1",
+   "sha": "cdade75f5e38005b6b52f977831963a95cfe6a64b918e0142273d5c755be01f5",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view profile",
+   "time": 1798779217.8919952,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out BACK Profile Ana Whitfield @anawhitfield.example Librarian. Asks better questions than answers. 410 Posts 301 Following 532 Followers FOLLOW Ana Whitfield @anawhitfield.example 1h My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. Best class of the year. 2 1 12 Ana Whitfield @anawhitfield.example 10h A patron asked for \"the book that is blue and sad.\" We found it. It was green. 5 4 33"
+  },
+  "view reader|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838088.3211725,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-reader-3bd37b/web-1440-wide.webp",
+   "hash": "0400040046204180418001800000600000008000200000000000400040004000",
+   "key": "9ba133987677b9bf.66d6c511.a044c691.1",
+   "sha": "30483e3ace76e35cd37c903321ed4d2511f24308a8f7172a5cc262559b6630e8",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view reader",
+   "time": 1798779252.2972121,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out READER DIRECT READABLE ARCHIVE No articles found in your feeds right now. TRY AGAIN"
+  },
+  "view reader|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838062.4275956,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-reader-3bd37b/web-375-wide.webp",
+   "hash": "8b26a3068320820000000e800d400c4000000000000000000000000000000000",
+   "key": "9ba133987677b9bf.66d6c511.a044c691.1",
+   "sha": "f9be9c382d49b646c7541064af6704a90bed9b0a85ccc7eb47a3621a95508f43",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view reader",
+   "time": 1798779228.85613,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out READER DIRECT READABLE ARCHIVE No articles found in your feeds right now. TRY AGAIN"
+  },
+  "view search|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838074.5669582,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-search-0bac41/web-1440-wide.webp",
+   "hash": "06d0061846300670863006780608443806100648070806180650462846184650",
+   "key": "c5aef449ff326b60.5f61eec1.a044c691.1",
+   "sha": "21600f8186fb015a4412a6fce4e7075936ed99f237c4356e2a0ff94db19e4a09",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view search",
+   "time": 1798779240.0368452,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out Search Bluesky Search posts, users, or topics Posts People Latest Hide adult content Advanced \u25be SEARCH Save as channel Ana Whitfield @anawhitfield.example 1h My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. Best class of the year. 2 1 12 Jo Marsh @jomarsh.example 4h Counted eleven cedar waxwings on the serviceberry this morning. They pass berries to each other along the branch. 3 2 19 Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 Ana Whitfield @anawhitfield.example 10h A patron asked for \"the book that is blue and sad.\" We found it. It was green. 5 4 33 Jo Marsh @jomarsh.example 13h Field note: the creek is two inches lower than this day last June. 6 5 40 Sam Rivera @samrivera.example 16h Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47 waxwings on"
+  },
+  "view search|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838048.7442086,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-search-0bac41/web-375-wide.webp",
+   "hash": "8b06bb0fe107c563dcf0c0e4a3afcce7cc17eab356139477c807c253740b5637",
+   "key": "c5aef449ff326b60.5f61eec1.a044c691.1",
+   "sha": "4acd1bcd5783c070b3e5ca14cd624db5e7449d39e3ef23c45808e6b814f016f5",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view search",
+   "time": 1798779215.49999,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out Search Bluesky Search posts, users, or topics Posts People Latest Hide adult content Advanced \u25be SEARCH Save as channel Ana Whitfield @anawhitfield.example 1h My students argued for twenty minutes about whether a seed is alive. I did not interrupt once. Best class of the year. 2 1 12 Jo Marsh @jomarsh.example 4h Counted eleven cedar waxwings on the serviceberry this morning. They pass berries to each other along the branch. 3 2 19 Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 Ana Whitfield @anawhitfield.example 10h A patron asked for \"the book that is blue and sad.\" We found it. It was green. 5 4 33 Jo Marsh @jomarsh.example 13h Field note: the creek is two inches lower than this day last June. 6 5 40 Sam Rivera @samrivera.example 16h Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47 waxwings on"
+  },
+  "view stream|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838080.0931695,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-stream-b77655/web-1440-wide.webp",
+   "hash": "0700074046204720476007202690069087200720072007100630463046304630",
+   "key": "2d1657e806d13475.73c11c54.a044c691.1",
+   "sha": "1408b11f179a9a7a234877a429b20bad53bfc662438a329c11a9e25ff6bb0329",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view stream",
+   "time": 1798779244.9103465,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out Stream One post at a time, full-screen, auto-advancing. FEED SOURCE DISCOVER FOLLOWING START STREAMING STREAM SETTINGS Seconds Per Post 3 5 8 15 30 Content Type ALL TEXT IMAGES Background Color RANDOM Show Post Metrics Show Alt Text Combine Text + Image Show text and image together on one slide Keep Screen Awake Prevent auto-lock while streaming Search a keyword or topic... on on on on"
+  },
+  "view stream|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838054.2041802,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-stream-b77655/web-375-wide.webp",
+   "hash": "8306b406d493b18286728e33898e825ac84293173716d15bd95acc64d084d283",
+   "key": "2d1657e806d13475.73c11c54.a044c691.1",
+   "sha": "e49f5fc28ec260afd560c68c9afab96fe9a043c58f865877a18bb8341258359f",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view stream",
+   "time": 1798779220.3978198,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out Stream One post at a time, full-screen, auto-advancing. FEED SOURCE DISCOVER FOLLOWING START STREAMING STREAM SETTINGS Seconds Per Post 3 5 8 15 30 Content Type ALL TEXT IMAGES Background Color RANDOM Show Post Metrics Show Alt Text Combine Text + Image Show text and image together on one slide Keep Screen Awake Prevent auto-lock while streaming Search a keyword or topic... on on on on"
+  },
+  "view thread|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838082.8089626,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-thread-8925dc/web-1440-wide.webp",
+   "hash": "0600061046284628441806100618461806580610060806180610400040004000",
+   "key": "3fb5e53e99e8d671.16948f5e.a044c691.1",
+   "sha": "4a8120c63a3d57cbe5cea7add1465406bf560d23b10ee6ca93181ef620675f17",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view thread",
+   "time": 1798779247.3728886,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out BACK Conversation Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 \u2212 Ana Whitfield @anawhitfield.example 30m Mine: that a quiet room means nobody is thinking. 0 0 4 Jo Marsh @jomarsh.example 30m That field notes can be short. 0 0 4"
+  },
+  "view thread|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838056.9769588,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-thread-8925dc/web-375-wide.webp",
+   "hash": "9336ed46a8c2c427c40b5a131637c842a607a24b8133cd37e417a4878d07e926",
+   "key": "3fb5e53e99e8d671.16948f5e.a044c691.1",
+   "sha": "15df5da53dacd38975908ded3bcd308d6e238afab498993d71da1ef8cddfb227",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view thread",
+   "time": 1798779223.3828428,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out BACK Conversation Sam Rivera @samrivera.example 7h What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 \u2212 Ana Whitfield @anawhitfield.example 30m Mine: that a quiet room means nobody is thinking. 0 0 4 Jo Marsh @jomarsh.example 30m That field notes can be short. 0 0 4"
+  },
+  "view timeline|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-timeline-7e8d77/web-1440-wide.webp",
+   "hash": "20b328b140004000400000000180418063840102000080008000400040004000",
+   "key": "fdd83989779963d4.3365f69a.a044c691.1",
+   "sha": "1476a07b09f2729c21a3e6d1c76439f5eb2a703038e0968d6e0003c29e6338bf",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view timeline",
+   "time": 1798838086.98482,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out TIMELINE GO \u2212 1d + From To 2AM 4AM 6AM 8AM 10AM 12PM 2PM 4PM 6PM 8PM 10PM 12AM @samrivera.example Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47 @samrivera.example What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 @samrivera.example 2026-06-15T01:00 2026-06-16T01:00"
+  },
+  "view timeline|web, 375 wide": {
+   "build": "web:local",
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-timeline-7e8d77/web-375-wide.webp",
+   "hash": "83068b3954b9558ae903698320200000190018a09864dd440000000000000000",
+   "key": "fdd83989779963d4.3365f69a.a044c691.1",
+   "sha": "fb8dd96b0823432ac2f954df7c8d457571df303dae7abf140db902a3d33494c4",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view timeline",
+   "time": 1798838061.0775812,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out TIMELINE GO \u2212 1d + From To 2AM 4AM 6AM 8AM 10AM 12PM 2PM 4PM 6PM 8PM 10PM 12AM @samrivera.example Tomato seedlings, day forty. Three survivors. They have names now. 7 6 47 @samrivera.example What did you change your mind about this week? I will go first: homework comments are worth more than grades. 4 3 26 @samrivera.example 2026-06-15T01:00 2026-06-16T01:00"
+  },
+  "view tv|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798838078.7178934,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-tv-a36332/web-1440-wide.webp",
+   "hash": "000003c043c043804380030003a0836003e00080000000000000400040004000",
+   "key": "70223fdc2329569a.95db4c17.a044c691.1",
+   "sha": "4c4a6b70ba020101134a7c505bedae6613a04184fd5505094e802e930c66d796",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view tv",
+   "time": 1798779243.6659942,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Settings Sign out BSKY DREAMS TV Continuous video from Bluesky, playing with sound. START BSKY DREAMS TV or pick a topic Nature Travel Music Food Art Photography Animals Sports Gaming Tech Dance Science Search Hide adult content Custom topic\u2026 on"
+  },
+  "view tv|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798838052.8285794,
+   "commit": "59ca3e677b4a9cf4c05062f5767d4241da5e3452",
+   "file": "p/view-tv-a36332/web-375-wide.webp",
+   "hash": "83068d166368e308c314c5bcd694e94ae96ae94ae94aa94aa8da0d4400000000",
+   "key": "70223fdc2329569a.95db4c17.a044c691.1",
+   "sha": "d948a4440431bfc909ac17beeed7eeae7d539b403554304d44f788f4e5492a3e",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "view tv",
+   "time": 1798779219.1029675,
+   "words": "Skip to content BSKY DREAMS Sam Rivera @samrivera.example POST HOME SEARCH 1 NOTIFICATIONS MESSAGES GALLERY TV STREAM READER ANALYTICS CONSTELLATION TIMELINE No channels yet. Search for something and save it as a channel! Sign out BSKY DREAMS TV Continuous video from Bluesky, playing with sound. START BSKY DREAMS TV or pick a topic Nature Travel Music Food Art Photography Animals Sports Gaming Tech Dance Science Search Hide adult content Custom topic\u2026 on"
+  }
+ },
+ "version": 1
+}
