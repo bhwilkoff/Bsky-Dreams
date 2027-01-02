@@ -719,6 +719,7 @@ struct StreamView: View {
                 sourceCard(.following, detail: "Folks you follow")
                 sourceCard(.saved, detail: engagement.saved.isEmpty ? "Nothing saved yet" : "\(engagement.saved.count) worth another look")
             }
+            .fixedSize(horizontal: false, vertical: true)   // one height for all three
             HStack(alignment: .bottom, spacing: 8) {
                 NBTextField(placeholder: "Or pick a topic, a name or a #hashtag", text: $searchInput)
                     .textInputAutocapitalization(.never)
@@ -776,11 +777,11 @@ struct StreamView: View {
                 Text(detail)
                     .font(.inter(12))
                     .opacity(0.8)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(selected ? Color.nbOnAccent : Color.nbBlack)
             .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(selected ? Color.nbAccent : Color.nbWhite)
             .nbBorder()
             .nbShadow(size: selected ? 3 : 0)

@@ -29,8 +29,8 @@ For: go to another part of the app
 
 ## Messages
 
-Files: index.html, js/app.js, css/styles.css
-Views: view dms
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
+Views: view dms, AddPeopleView
 From: Messages
 For: read and answer private messages
 
@@ -53,7 +53,7 @@ For: look through the pictures from people they follow
 
 ## Reader
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view reader
 From: Reader
 For: read the articles people they follow linked to
@@ -135,6 +135,7 @@ For: see a picture at its full size
 | The picture | someone who wants a closer look | zoom in and move around | most visits | |
 | Close | the same | go back to the post | most visits | |
 | Save | someone who likes it | keep a copy | some visits | |
+| The description | someone who cannot make the picture out | read what it shows, over a light picture or a dark one | some visits | |
 
 ## Sign in
 
@@ -174,7 +175,7 @@ For: see when things were posted, along a line of time
 
 ## Search
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view search
 From: Search
 For: find posts and people
@@ -199,8 +200,8 @@ For: sit back and watch videos one after another
 
 ## Stream
 
-Files: index.html, js/app.js, css/styles.css
-Views: view stream
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Views/Stream/StreamView.swift, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
+Views: view stream, StreamView
 From: Stream
 For: sit back and let posts go by, one at a time
 
@@ -212,7 +213,7 @@ For: sit back and let posts go by, one at a time
 
 ## Constellation
 
-Files: index.html, js/app.js, css/styles.css
+Files: index.html, js/app.js, css/styles.css, BskyDreams-iOS/Bsky Dreams/Components/NBNavBar.swift
 Views: view constellation
 From: Constellation
 For: see who talks with whom around one person
@@ -222,6 +223,32 @@ For: see who talks with whom around one person
 | The map | someone curious about a circle of people | see who is close to whom | most visits | |
 | A person's card | the same | learn who one of them is, and open their profile | many visits | |
 | Explore connections | someone following a thread of people | draw the map around that person | some visits | |
+
+## A post that didn't send
+
+Files: BskyDreams-iOS/Bsky Dreams/Utilities/DesignSystem.swift, BskyDreams-iOS/Bsky Dreams/ContentView.swift
+Views: FailedPostPanel
+From: Post > Post
+For: learn their post is not up, and get it back
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| What happened and what to do | someone who thought it was posted | know it is not, and why | rarely | |
+| Retry | the same | get the words and pictures back to send again | rarely | |
+| Close | someone who gives up on it | clear it away | rarely | |
+
+## Home feed
+
+Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift
+Views: TabColumns, ReportSheet
+From: Home
+For: see what the people they follow are saying
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The posts | someone catching up | read what is new | most visits | |
+| Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
+| Report a post, its reason, and Send | someone who sees a post that breaks the rules | tell the people who run moderation | rarely | |
 
 ## Home
 
@@ -233,9 +260,22 @@ For: see what people they follow are saying
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | The posts | someone catching up | read what is new | most visits | |
+| Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
 | Following, Conversations, and Trending | the same | choose which posts come | many visits | |
 | Filters | someone tired of a subject | hide it | rarely | |
 | Show anyway | someone who has read everything | see it again | rarely | |
+
+## A post and its replies
+
+Files: BskyDreams-iOS/Bsky Dreams/Components/PostCardView.swift, BskyDreams-iOS/Bsky Dreams/Views/Thread/ThreadView.swift
+Views: ThreadView
+From: an item
+For: follow one conversation from the start
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The post and its replies | someone who wants the whole exchange | read who said what to whom | most visits | |
+| Reply | someone with something to add | answer in place | some visits | |
 
 ## Settings
 
@@ -246,7 +286,7 @@ For: set the app up the way they like it
 
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
-| Close | the same | go back | most visits | |
+| Close | someone done changing things | go back | most visits | |
 | Color and dark mode | someone making it their own | change the look | rarely | |
 | Feed choices | someone whose home feed is not what they want | change what comes | rarely | |
 
@@ -261,3 +301,14 @@ For: sit back and watch videos
 | --- | --- | --- | --- | --- |
 | Start | someone who wants to be shown something | watch without choosing | most visits | |
 | The topics, and Hide adult content | someone in a mood, or with others in the room | choose what plays | many visits | |
+
+## Channels
+
+Files: BskyDreams-iOS/Bsky Dreams/ContentView.swift
+Views: ChannelsView, DetailView
+From: Sidebar > Channels
+For: go back to a saved search or timeline
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The saved channels | someone who saved a search or a timeline | open it again | some visits | |

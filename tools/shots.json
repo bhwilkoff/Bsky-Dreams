@@ -3,11 +3,11 @@
  "platforms": {
   "ships": {
    "iPhone": "App Store, live 1.51",
-   "iPad": "The same App Store app",
    "Duo": "The same App Store app",
    "web": "bskydreams.com"
   },
   "not_shipped": {
+   "iPad": "Built for iPhone only (TARGETED_DEVICE_FAMILY = 1): an iPad runs the iPhone app in compatibility mode",
    "Mac": "No macOS target: the project builds for iOS only, and the submit workflow offers no Mac",
    "iPhone sideways": "The app holds an iPhone in portrait (AppDelegate in BskyDreamsApp.swift). Only Stream's player turns while it plays, and no screen counted here is that player"
   }
@@ -225,6 +225,12 @@
    },
    "expect": "Muted @leeokafor"
   },
+  "FailedPostPanel": {
+   "apple": {
+    "gallery": true
+   },
+   "expect": "(?i)post didn.t send"
+  },
   "AltTextSheet": {
    "apple": {
     "gallery": true
@@ -337,6 +343,7 @@
   "mac:ComposeView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:ChatView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:NBUndoBanner": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
+  "mac:FailedPostPanel": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:AltTextSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:GifPickerView": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",
   "mac:ArticleReaderSheet": "The Mac runs this iPhone app as it is; a capture build of it cannot be made for a Mac without signing.",

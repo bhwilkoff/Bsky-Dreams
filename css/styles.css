@@ -5183,6 +5183,9 @@ a.post-timestamp:hover {
   .compose-footer:not(.compose-footer--quote) > .compose-actions { margin-left: auto; }
 }
 
+/* The count keeps its distance from the last attach button. */
+.compose-footer-left .char-count { margin-left: var(--space-sm); }
+
 /* PTR indicator: coral color */
 .ptr-indicator {
   color: var(--color-accent-text);

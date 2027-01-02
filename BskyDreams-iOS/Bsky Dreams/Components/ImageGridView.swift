@@ -358,7 +358,10 @@ struct LightboxView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .ignoresSafeArea()
+            // Top and bottom only: across the Duo's side strip the pages stay narrower
+            // than the screen, and the next picture showed beside the current one.
+            .clipped()
+            .ignoresSafeArea(edges: .vertical)
             // safeAreaInset reserves space for bottomChrome so the image content
             // is always constrained ABOVE it — the alt text never overlaps the photo.
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -397,8 +400,10 @@ struct LightboxView: View {
         }
     }
 
+    /// Both at the trailing end: on an iPad the window's own buttons hold the leading corner.
     private var headerBar: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 12) {
+            Spacer()
             Button {
                 Task { await saveCurrentImage() }
             } label: {
@@ -424,9 +429,6 @@ struct LightboxView: View {
             .nbGlass(in: Circle())
             .disabled(isSaving)
             .accessibilityLabel("Save image")
-            .padding(.leading, 16)
-
-            Spacer()
 
             NBGlassButton(label: "Close", systemImage: "xmark", size: 48) { dismiss() }
                 .padding(.trailing, 16)
@@ -471,6 +473,8 @@ struct LightboxView: View {
                 .padding(.vertical, 14)
             }
         }
+        // The photo runs under this: white words need their own dark ground.
+        .background(Color.black.opacity(0.65).ignoresSafeArea(edges: [.horizontal, .bottom]))
     }
 
     // MARK: Save image
