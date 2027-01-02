@@ -6,6 +6,7 @@ AppStore.swift (between the `sync-core` marks) with a driver, using `swiftc`. It
 also checks the iPhone hides the same words as the website.
 """
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -239,11 +240,16 @@ print("ios sync: all checks passed")
 '''
 
 
+# MEASURES (design): Home's posts start under the feed picker, with no large header above them
+# IF RED (2): hold the merge; the header the owner had removed is back on Home
+# SEEN RED: BskyDreams-iOS/Bsky Dreams/Views/Feed/FeedView.swift: `feedModeToggle\n` -> `Text("x").font(.largeTitle)\n`
+# EXPECTS: docs/iOS-DESIGN.md 13.1: "None on Home's three feeds"
+# SOURCE RULE: the app has no test target, and no check here draws Home. It knows the masthead,
+# its kicker, and title-sized or display type in FeedView, not a header built some other way.
 def home_has_no_masthead() -> bool:
-    """Owner, 2027-01-01: no large header on Following, Conversations, or Trending."""
     home = (APP / "Views" / "Feed" / "FeedView.swift").read_text()
     home = home.split("struct FeedView: View {", 1)[1].split("// MARK: - Saved", 1)[0]
-    return not any(mark in home for mark in ("NBMasthead(", "NBKicker(", ".font(.syne("))
+    return not re.search(r"NBMasthead\(|NBKicker\(|\.font\(\.(syne|largeTitle|title)", home)
 
 
 def main() -> int:

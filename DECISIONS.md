@@ -1565,5 +1565,5 @@ every fresh install is a first time. Asked what they wanted, the owner chose "Re
 (January 1, 2027): "Drop these large headers on all three Home feeds; the title bar and feed picker
 already say where you are."
 
-**How to apply:** posts start under the picker. `tools/test_ios_sync.py` fails if a masthead, kicker,
-or display headline returns to `FeedView`. The website never had these headers.
+**How to apply:** posts start under the picker. `tools/test_ios_sync.py` fails if a masthead, its
+kicker, or title-sized or display type returns to `FeedView`. The website never had these headers.

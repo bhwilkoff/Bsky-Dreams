@@ -235,6 +235,7 @@ For: see what the people they follow are saying
 | The posts | someone catching up | read what is new | most visits | |
 | Following, Conversations, and Trending | the same | choose which posts come, and see which they have | many visits | |
 | Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
+| New Post | someone with something to say | write a post | some visits | |
 
 ## Home
 

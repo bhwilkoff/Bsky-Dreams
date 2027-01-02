@@ -620,7 +620,7 @@ Home's three feeds** (Following, Conversations, Trending), not even the first ti
 feed picker names the feed from the first launch, and the posts start under it. Owner
 (2027-01-01), choosing "Remove it everywhere": "Drop these large headers on all three
 Home feeds; the title bar and feed picker already say where you are."
-`tools/test_ios_sync.py` fails if one returns.
+`tools/test_ios_sync.py` fails if the masthead or title-sized type returns to `FeedView`.
 Counts that matter are `NBStat` (big Syne numeral + small caps label): profile stats,
 the conversation's replies/reposts/likes.
 
