@@ -1,6 +1,10 @@
 # Project Scratchpad — Bsky Dreams
 
-## Current Date: 2026-12-29
+## Current Date: 2027-01-01
+
+**No header on the Home feeds (2027-01-01, iOS, rides 1.53):** the owner chose to remove
+"Where the talk is" and its two siblings everywhere; the feed picker names the feed.
+Reader, Gallery, Notifications, Saved, and Messages keep theirs. The web never had one.
 
 **Blocks teach the feeds (2026-12-29, web and iOS, rides 1.53):** the owner kept
 meeting posts from one community in Conversations however many accounts were blocked.

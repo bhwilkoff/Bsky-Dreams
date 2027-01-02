@@ -610,12 +610,17 @@ SYSTEM with rules, not decoration. Owner chose **magazine typography**.
 13.1 **Magazine typography.** Personality is typographic. `NBMasthead` = `NBKicker`
 (accent rule + Syne small caps: the place, and the mode) + Syne headline (≤ 6 words) +
 serif deck (one sentence, Ben's voice). One per screen, at the top of the content,
-scrolling away with it; never sticky. **Shown once:** the first time a place (or Home
-feed) is opened, then never again; the bar title carries the name after that
+scrolling away with it; never sticky. **Shown once:** the first time a place is
+opened, then never again; the bar title carries the name after that
 (`NBMastheadMemory`; Settings → Reset All Tips brings them back). Owner (2026-11-28):
 "get rid of the header text like 'where the talk is' or at least not have it appear
-after the first time you use the app." Used on Home (per feed), Reader, Gallery,
-Notifications, Saved; the Duo's empty pane is a cover built from the same parts.
+after the first time you use the app." Used on Reader, Gallery, Notifications, Saved,
+and Messages; the Duo's empty pane is a cover built from the same parts. **None on
+Home's three feeds** (Following, Conversations, Trending), not even the first time: the
+feed picker names the feed from the first launch, and the posts start under it. Owner
+(2027-01-01), choosing "Remove it everywhere": "Drop these large headers on all three
+Home feeds; the title bar and feed picker already say where you are."
+`tools/test_ios_sync.py` fails if the masthead or title-sized type returns to `FeedView`.
 Counts that matter are `NBStat` (big Syne numeral + small caps label): profile stats,
 the conversation's replies/reposts/likes.
 

@@ -223,6 +223,20 @@ For: see who talks with whom around one person
 | A person's card | the same | learn who one of them is, and open their profile | many visits | |
 | Explore connections | someone following a thread of people | draw the map around that person | some visits | |
 
+## Home feed
+
+Files: BskyDreams-iOS/Bsky Dreams/Views/Feed/FeedView.swift
+Views: TabColumns
+From: Home
+For: see what the people they follow are saying
+
+| Element | Who | Came to | How often | Owner |
+| --- | --- | --- | --- | --- |
+| The posts | someone catching up | read what is new | most visits | |
+| Following, Conversations, and Trending | the same | choose which posts come, and see which they have | many visits | |
+| Reply, repost, and like | someone moved by a post | answer it without leaving | many visits | |
+| New Post | someone with something to say | write a post | some visits | |
+
 ## Home
 
 Files: index.html, js/app.js, css/styles.css

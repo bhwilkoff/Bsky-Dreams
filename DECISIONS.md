@@ -1550,3 +1550,20 @@ fallback could be over the limit. Link card pictures were never sized.
 
 **How to apply:** size stored or sent images with ImageIO. If a UIKit renderer must be used for one, set
 `format.scale`. `tools/test_ios_sync.py` sends a 12 MP picture through `PictureFit`.
+
+---
+
+## [iOS] No header on the Home feeds
+
+**Rule:** Following, Conversations, and Trending have no masthead, not even the first time. The feed
+picker says which feed is showing. Reader, Gallery, Notifications, Saved, and Messages keep theirs,
+shown once (iOS-DESIGN §13.1). The open Duo's empty pane keeps its "Pick a post." cover: it is not a
+feed header.
+
+**Why:** "Where the talk is" still showed, because the November 28 change showed each header once and
+every fresh install is a first time. Asked what they wanted, the owner chose "Remove it everywhere"
+(January 1, 2027): "Drop these large headers on all three Home feeds; the title bar and feed picker
+already say where you are."
+
+**How to apply:** posts start under the picker. `tools/test_ios_sync.py` fails if a masthead, its
+kicker, or title-sized or display type returns to `FeedView`. The website never had these headers.
