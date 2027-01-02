@@ -1,7 +1,8 @@
 # Design plan: after the January 1, 2027 audit, and the iPad app in 1.54
 
 Written January 1, 2027, from the 161 pictures on `main`, the code at `511f063`, and `docs/iOS-DESIGN.md`.
-Every iPhone, Duo, iPad, and web picture was opened; none of them passes the newcomer check yet (`grid.py`: 0 of 115
+The iPhone, Duo, and web pictures were opened one at a time. Most iPad pictures were read several to a sheet, since
+they all show the phone-sized strip that group B replaces. No screen passes the newcomer check yet (`grid.py`: 0 of 115
 pairs passed), because most have not been read by it and the 18 tried each had a finding or a record to fix.
 Nothing here is built. Each step says what the screen is for, the rule it rests on, the files, what it does, and the
 check that fails if it is wrong.
@@ -138,8 +139,25 @@ by removing replies from the sum. Axis test: a maximum of 53 gives 0, 20, 40, 60
   The first card starts above 300px. Date fields are at most 180px on a wide page.
 - **Gallery and Reader, empty:** keep the sentence and Try Again, and add "Open Home", which has posts.
 - **Support and Privacy:** header and body share one left edge.
+- **Home, the line above a post:** it says something new or nothing (iOS-DESIGN §13.8, which the website now follows
+  too). Remove "From someone you follow" and "Active conversation · N replies" from `js/app.js`, and the icon test for
+  the second. A followed person's post then falls through to the lines below it, such as a shared hashtag. Check: a
+  post by someone you follow with nine replies has no such line.
 **Check:** extend `tools/test_web_touch.mjs`, which already measures a drawn page: at 375px the Filters box and the
 Following box share a top edge, and Post and the counter share a row. Seen red by setting `flex-wrap` back.
+
+### A8. A GIF shows its whole self on a wide sheet (Duo open, iPad)
+
+**For:** picking the right GIF, which you can only do if you can see it.
+**Found:** the grid is always three columns and 90pt tall, so on the open Duo each cell is over twice as wide as it is
+tall and the top and bottom of every GIF are cut off.
+**Rule:** density rule 3, "Every cell has the same aspect ratio".
+**Files:** `GifPickerView` and `GifThumbnailView` in `Views/Compose/ComposeView.swift`.
+**Behavior:** the columns are `GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 8)` and the cell is 4:3 at any
+width, in place of the fixed 90pt. The iPhone and the closed Duo keep three columns. The KLIPY field and mark stay,
+since its rules ask for them.
+**Check:** picture on the open Duo: at least four columns, and the face in the first fixture is whole. Seen red on
+today's picture.
 
 ---
 
@@ -281,8 +299,8 @@ overlaps another. UI test: open your own profile on an iPad starting from Home.
 | Stream, Constellation, Timeline | The whole display (§10.4b) |
 | Channels, Settings | One column, capped with `nbReadableWidth(680)`. Channels has no cap today |
 | Write a post, and other sheets | The system's form size. Write a post uses `.presentationSizing(.page)` |
-| A picture | The whole window. Save and Close stay inside the safe area, clear of the window's buttons |
-| Sign in | The 440pt card from #178, centered |
+| A picture | The whole window. #183 already moves Save and Close clear of the window's buttons; only confirm it |
+| Sign in | The 440pt card from #183, centered |
 
 **Rules:** §10.9, "Reading lists cap at ~680pt and centre". A popover never opens another sheet, because on iPad that
 does nothing and Apple has rejected an app for it. Use popovers only for menus and pickers.
@@ -322,6 +340,8 @@ native build. The old ones show the strip and prove nothing. Take SelectedNodePa
 wrong screen and never tried on the Duo. Add doors for the iPhone screens that have no picture on any device:
 Notifications, Gallery, Reader, TV, Timeline, Messages, Saved, Settings, and More.
 Skill: `app-shipping:device-observation-harness`.
+Take ImageGridView on the open Duo again: it is in dark mode, with gray bars over the handles and a patch over the
+corner of the card, so it shows the tool's covering and not the app.
 **Check:** the app's window equals the display in every iPad picture: the four corners are paper, not wallpaper.
 
 ### B7. Before the store
