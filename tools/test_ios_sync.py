@@ -239,7 +239,17 @@ print("ios sync: all checks passed")
 '''
 
 
+def home_has_no_masthead() -> bool:
+    """Owner, 2027-01-01: no large header on Following, Conversations, or Trending."""
+    home = (APP / "Views" / "Feed" / "FeedView.swift").read_text()
+    home = home.split("struct FeedView: View {", 1)[1].split("// MARK: - Saved", 1)[0]
+    return not any(mark in home for mark in ("NBMasthead(", "NBKicker(", ".font(.syne("))
+
+
 def main() -> int:
+    if not home_has_no_masthead():
+        print("FAIL: a Home feed has a large header again (iOS-DESIGN 13.1; owner, 2027-01-01)")
+        return 1
     # The app target copies what is in this folder; a file elsewhere never reaches the phone.
     for name in ("filter-words.json", "lesson-words.json"):
         if (ROOT / "js" / name).read_bytes() != (APP / "Bsky Dreams" / name).read_bytes():

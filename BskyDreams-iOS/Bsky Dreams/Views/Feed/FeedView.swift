@@ -170,11 +170,6 @@ struct FeedView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
 
-                    // The masthead for the chosen feed (§13).
-                    NBMasthead(kicker: "Home · \(feedMode.rawValue)",
-                               headline: feedMasthead.headline, deck: feedMasthead.deck)
-                        .padding(.bottom, 4)
-
                     if items.isEmpty && !isLoading && errorMessage == nil {
                         NBEmptyState(
                             icon: "checkmark.circle",
@@ -340,15 +335,6 @@ struct FeedView: View {
         autoFetchCount = snap.autoFetchCount
         leftOut = snap.leftOut
         return true
-    }
-
-    /// Headline and deck per feed, in Ben's voice (§13).
-    private var feedMasthead: (headline: String, deck: String) {
-        switch feedMode {
-        case .following: ("Your people", "Everyone you follow, newest first. Nothing reordered, nothing left out.")
-        case .conversations: ("Where the talk is", "Posts folks are actually discussing, from your corner of Bluesky.")
-        case .trending: ("What's catching on", "Popular in your network right now. Popular isn't the same as good, so read with care.")
-        }
     }
 
     // MARK: - Feed picker (system segmented control, §12)
